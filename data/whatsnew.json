@@ -16213,5 +16213,213 @@
         }
       }
     ]
+  },
+  "2.63.0": {
+    "date": "2026-11-29",
+    "items": [
+      {
+        "icon": "grid",
+        "title": {
+          "en": "Colours or Series, you pick",
+          "fr": "Couleurs ou Séries, tu choisis",
+          "de": "Farben oder Serien, du entscheidest",
+          "es": "Colores o Series, tú eliges",
+          "it": "Colori o Serie, scegli tu",
+          "zh": "按颜色或按系列，随你选",
+          "pt": "Cores ou Séries, você escolhe",
+          "pt-pt": "Cores ou Séries, tu escolhes",
+          "pl": "Kolory albo Serie, wybierasz",
+          "ru": "Цвета или Серии, решаете вы",
+          "nl": "Kleuren of Series, jij kiest"
+        },
+        "body": {
+          "en": "Inventory, Catalogue and Favorites can now group products by brand and series, each under its own heading. One click on the selector, and back again.",
+          "fr": "L’inventaire, le catalogue et les favoris peuvent regrouper les produits par marque et série, chacune sous son titre. Un clic sur le sélecteur, et retour.",
+          "de": "Inventar, Katalog und Favoriten gruppieren Produkte jetzt nach Marke und Serie, jede unter eigener Überschrift. Ein Klick auf die Auswahl, und zurück.",
+          "es": "Inventario, catálogo y favoritos pueden agrupar los productos por marca y serie, cada una bajo su título. Un clic en el selector y vuelta.",
+          "it": "Inventario, catalogo e preferiti possono raggruppare i prodotti per marca e serie, ognuna sotto il suo titolo. Un clic sul selettore e si torna indietro.",
+          "zh": "库存、目录和收藏现在可以按品牌和系列分组，每个系列有自己的标题。点一下切换，再点一下返回。",
+          "pt": "Estoque, catálogo e favoritos agora podem agrupar os produtos por marca e série, cada uma com seu título. Um clique no seletor e volta.",
+          "pt-pt": "Inventário, catálogo e favoritos podem agrupar os produtos por marca e série, cada uma com o seu título. Um clique no seletor e volta.",
+          "pl": "Inwentarz, katalog i ulubione mogą grupować produkty według marki i serii, każda pod własnym nagłówkiem. Jedno kliknięcie w przełącznik i wracasz.",
+          "ru": "Инвентарь, каталог и избранное теперь могут группировать продукты по бренду и серии, у каждой свой заголовок. Один щелчок по переключателю, и обратно.",
+          "nl": "Inventaris, catalogus en favorieten kunnen producten nu groeperen per merk en serie, elk onder een eigen kop. Eén klik op de keuze en je bent terug."
+        }
+      },
+      {
+        "icon": "tag",
+        "title": {
+          "en": "Click the label, pick what it says",
+          "fr": "Clique l'étiquette, choisis ce qu'elle dit",
+          "de": "Klick aufs Etikett, wähl den Inhalt",
+          "es": "Clic en la etiqueta, elige qué dice",
+          "it": "Clicca l'etichetta, scegli cosa dice",
+          "zh": "点标签，选内容",
+          "pt": "Clique na etiqueta, escolha o que ela diz",
+          "pt-pt": "Clica na etiqueta, escolhe o que diz",
+          "pl": "Kliknij etykietę, wybierz, co mówi",
+          "ru": "Нажмите на этикетку, выберите, что на ней",
+          "nl": "Klik op het etiket, kies wat erop staat"
+        },
+        "body": {
+          "en": "Nozzle, bed, drying, TD, diameter: click a line right on the preview to choose its value. What you see is what prints. The spool’s note can ride along on the formats with room for it.",
+          "fr": "Buse, plateau, séchage, TD, diamètre : clique une ligne directement sur l’aperçu pour choisir sa valeur. Ce que tu vois est ce qui s’imprime. La note de la bobine peut suivre, sur les formats qui ont la place.",
+          "de": "Düse, Bett, Trocknung, TD, Durchmesser: klick direkt in der Vorschau auf eine Zeile, um den Wert zu wählen. Was du siehst, wird gedruckt. Die Notiz der Spule kann auf Formaten mit Platz mitkommen.",
+          "es": "Boquilla, cama, secado, TD, diámetro: haz clic en una línea de la vista previa para elegir su valor. Lo que ves es lo que se imprime. La nota de la bobina puede ir también, en los formatos con espacio.",
+          "it": "Ugello, piatto, essiccazione, TD, diametro: clicca una riga sull’anteprima per scegliere il valore. Quello che vedi è quello che stampa. La nota della bobina può unirsi nei formati con spazio.",
+          "zh": "喷嘴、热床、烘干、TD、直径：直接在预览上点击一行就能选它的值。所见即所印。线盘备注也能印上，只要版式放得下。",
+          "pt": "Bico, mesa, secagem, TD, diâmetro: clique numa linha direto na prévia para escolher o valor. O que você vê é o que imprime. A nota da bobina pode ir junto nos formatos com espaço.",
+          "pt-pt": "Bico, mesa, secagem, TD, diâmetro: clica numa linha diretamente na pré-visualização para escolher o valor. O que vês é o que se imprime. A nota da bobina pode seguir nos formatos com espaço.",
+          "pl": "Dysza, stół, suszenie, TD, średnica: kliknij linię prosto na podglądzie, by wybrać wartość. Co widzisz, to drukujesz. Notatka szpuli może dojechać na formatach z miejscem.",
+          "ru": "Сопло, стол, сушка, TD, диаметр: щёлкните по строке прямо в предпросмотре и выберите значение. Что видите, то и печатается. Заметка катушки может поехать следом на форматах, где есть место.",
+          "nl": "Nozzle, bed, drogen, TD, diameter: klik op een regel in het voorbeeld om de waarde te kiezen. Wat je ziet, wordt geprint. De notitie van de spoel kan mee op formaten met ruimte."
+        }
+      },
+      {
+        "icon": "print-paper",
+        "title": {
+          "en": "A4 sheets and copies, on paper or PDF",
+          "fr": "Planches A4 et copies, papier ou PDF",
+          "de": "A4-Bögen und Kopien, auf Papier oder PDF",
+          "es": "Hojas A4 y copias, en papel o PDF",
+          "it": "Fogli A4 e copie, su carta o PDF",
+          "zh": "A4 整页与多份，纸质或 PDF",
+          "pt": "Folhas A4 e cópias, em papel ou PDF",
+          "pt-pt": "Folhas A4 e cópias, em papel ou PDF",
+          "pl": "Arkusze A4 i kopie, na papierze lub w PDF",
+          "ru": "Листы A4 и копии, на бумаге или в PDF",
+          "nl": "A4-vellen en kopieën, op papier of als PDF"
+        },
+        "body": {
+          "en": "Put a grid of labels on an A4 page, ready to cut, ask for up to 99 copies, and send a whole batch to one PDF.",
+          "fr": "Mets une grille d'étiquettes sur une page A4, prête à découper, demande jusqu'à 99 copies, et envoie tout un lot dans un seul PDF.",
+          "de": "Leg ein Raster Etiketten auf eine A4-Seite, zum Ausschneiden, bestell bis zu 99 Kopien und schick einen ganzen Stapel in ein PDF.",
+          "es": "Pon una cuadrícula de etiquetas en una página A4, lista para cortar, pide hasta 99 copias y manda todo un lote a un solo PDF.",
+          "it": "Metti una griglia di etichette su una pagina A4, pronta da tagliare, chiedi fino a 99 copie e manda un intero lotto in un solo PDF.",
+          "zh": "把一排标签排在 A4 纸上，裁开即用；最多可印 99 份；整批标签还能存成一个 PDF。",
+          "pt": "Coloque uma grade de etiquetas numa página A4, pronta para cortar, peça até 99 cópias e mande um lote inteiro para um único PDF.",
+          "pt-pt": "Põe uma grelha de etiquetas numa página A4, pronta a cortar, pede até 99 cópias e manda um lote inteiro para um só PDF.",
+          "pl": "Ułóż siatkę etykiet na stronie A4, gotową do cięcia, zamów do 99 kopii i wyślij całą partię do jednego PDF.",
+          "ru": "Разместите сетку этикеток на листе A4, готовую к резке, закажите до 99 копий и отправьте всю партию в один PDF.",
+          "nl": "Zet een raster etiketten op een A4-pagina, klaar om te knippen, vraag tot 99 kopieën en stuur een hele batch naar één pdf."
+        }
+      },
+      {
+        "icon": "print-paper",
+        "title": {
+          "en": "Brother QL joins the label printers",
+          "fr": "Les Brother QL rejoignent les imprimantes d'étiquettes",
+          "de": "Brother QL stößt zu den Etikettendruckern",
+          "es": "Las Brother QL se unen a las impresoras de etiquetas",
+          "it": "Le Brother QL entrano tra le stampanti di etichette",
+          "zh": "Brother QL 加入标签打印机",
+          "pt": "As Brother QL entram nas impressoras de etiquetas",
+          "pt-pt": "As Brother QL juntam-se às impressoras de etiquetas",
+          "pl": "Brother QL dołącza do drukarek etykiet",
+          "ru": "Brother QL теперь среди принтеров этикеток",
+          "nl": "Brother QL erbij bij de etikettenprinters"
+        },
+        "body": {
+          "en": "New and modest: Studio finds Brother QL printers on your network, or takes their IP address, and fits the label to the roll inside. Not yet tried on a real one, so tell us how it goes.",
+          "fr": "Nouveau et modeste : Studio trouve les Brother QL de ton réseau, ou prend leur adresse IP, et ajuste l'étiquette au rouleau en place. Pas encore essayé sur une vraie, dis-nous comment ça se passe.",
+          "de": "Neu und bescheiden: Studio findet Brother-QL-Drucker in deinem Netzwerk oder nimmt ihre IP-Adresse und passt das Etikett an die eingelegte Rolle an. Noch nicht an einem echten getestet, sag uns, wie es läuft.",
+          "es": "Nuevo y modesto: Studio encuentra las Brother QL de tu red, o toma su dirección IP, y ajusta la etiqueta al rollo que lleva. Aún no probado en una real, cuéntanos qué tal.",
+          "it": "Nuovo e modesto: Studio trova le Brother QL sulla tua rete, o prende il loro indirizzo IP, e adatta l'etichetta al rotolo inserito. Non ancora provato su una vera, dicci com'è andata.",
+          "zh": "新功能，保持低调：Studio 能在网络中找到 Brother QL 打印机，也可以填 IP 地址，并按装入的纸卷调整标签。还没在真机上试过，用起来如何请告诉我们。",
+          "pt": "Novo e modesto: o Studio encontra as Brother QL da sua rede, ou usa o endereço IP, e ajusta a etiqueta ao rolo instalado. Ainda não testado numa real, conte como foi.",
+          "pt-pt": "Novo e modesto: o Studio encontra as Brother QL da tua rede, ou usa o endereço IP, e ajusta a etiqueta ao rolo instalado. Ainda não testado numa real, conta-nos como correu.",
+          "pl": "Nowość, skromnie: Studio znajduje drukarki Brother QL w sieci albo przyjmuje ich adres IP i dopasowuje etykietę do włożonej rolki. Jeszcze nie testowane na prawdziwej, daj znać, jak działa.",
+          "ru": "Новинка, скромно: Studio находит принтеры Brother QL в сети или берёт их IP-адрес и подгоняет этикетку под вставленный рулон. На реальном ещё не проверяли, расскажите, как работает.",
+          "nl": "Nieuw en bescheiden: Studio vindt Brother QL-printers op je netwerk, of neemt hun IP-adres, en past het etiket aan op de rol erin. Nog niet op een echte geprobeerd, laat weten hoe het gaat."
+        }
+      },
+      {
+        "icon": "qr",
+        "title": {
+          "en": "Scan a barcode from anywhere",
+          "fr": "Scanne un code-barres de n'importe où",
+          "de": "Scanne einen Barcode von überall",
+          "es": "Escanea un código desde cualquier sitio",
+          "it": "Scansiona un codice da qualsiasi punto",
+          "zh": "随处扫码",
+          "pt": "Escaneie um código de qualquer lugar",
+          "pt-pt": "Digitaliza um código de qualquer lado",
+          "pl": "Skanuj kod z dowolnego miejsca",
+          "ru": "Сканируйте код где угодно",
+          "nl": "Scan een code vanaf elke plek"
+        },
+        "body": {
+          "en": "Barcode or QR scanner in hand, no need to click a search field first: the spool or the product opens. It copes with a US-layout scanner on an AZERTY keyboard too.",
+          "fr": "Scanner de code-barres ou QR en main, plus besoin de cliquer un champ de recherche : la bobine ou le produit s'ouvre. Même un scanner en disposition US sur un clavier AZERTY s'en sort.",
+          "de": "Barcode- oder QR-Scanner in der Hand, ohne vorher ein Suchfeld anzuklicken: Spule oder Produkt öffnet sich. Auch ein US-Scanner an einer AZERTY-Tastatur klappt.",
+          "es": "Con el lector de códigos de barras o QR en la mano, sin hacer clic antes en un campo de búsqueda: se abre la bobina o el producto. Hasta un lector en disposición US con teclado AZERTY se las apaña.",
+          "it": "Con lo scanner di codici a barre o QR in mano, senza cliccare prima un campo di ricerca: si apre la bobina o il prodotto. Funziona anche con uno scanner US su tastiera AZERTY.",
+          "zh": "手持条码或二维码扫描枪，不必先点搜索框：线盘或产品直接打开。美式布局的扫描枪配 AZERTY 键盘也没问题。",
+          "pt": "Com o leitor de código de barras ou QR na mão, sem precisar clicar num campo de busca: a bobina ou o produto abre. Até leitor em layout US com teclado AZERTY se vira.",
+          "pt-pt": "Com o leitor de código de barras ou QR na mão, sem precisares de clicar num campo de pesquisa: abre-se a bobina ou o produto. Até um leitor em layout US com teclado AZERTY se safa.",
+          "pl": "Czytnik kodów kreskowych lub QR w dłoni, bez klikania w pole wyszukiwania: otwiera się szpula lub produkt. Poradzi sobie nawet czytnik z układem US na klawiaturze AZERTY.",
+          "ru": "Сканер штрихкодов или QR в руке, и не нужно сначала нажимать на поле поиска: открывается катушка или продукт. Справляется даже сканер с раскладкой US на клавиатуре AZERTY.",
+          "nl": "Met de barcode- of QR-scanner in de hand hoef je niet eerst op een zoekveld te klikken: de spoel of het product gaat open. Zelfs een US-scanner op een AZERTY-toetsenbord redt zich."
+        }
+      },
+      {
+        "icon": "list-check",
+        "title": {
+          "en": "Tick several items in a list",
+          "fr": "Coche plusieurs éléments d'une liste",
+          "de": "Mehrere Einträge in einer Liste ankreuzen",
+          "es": "Marca varios elementos de una lista",
+          "it": "Spunta più elementi in una lista",
+          "zh": "在清单里一次勾选多项",
+          "pt": "Marque vários itens de uma lista",
+          "pt-pt": "Seleciona vários itens de uma lista",
+          "pl": "Zaznacz kilka pozycji na liście",
+          "ru": "Отмечайте несколько позиций в списке",
+          "nl": "Vink meerdere items aan in een lijst"
+        },
+        "body": {
+          "en": "A box on each row, shift-click for a range, then one bar to reorder, favourite, tag, price or remove them all at once.",
+          "fr": "Une case par ligne, maj-clic pour une plage, puis une seule barre pour tout commander, mettre en favori, taguer, chiffrer ou retirer d'un coup.",
+          "de": "Ein Kästchen pro Zeile, Shift-Klick für einen Bereich, dann eine Leiste, um alles auf einmal nachzubestellen, zu favorisieren, zu taggen, zu bepreisen oder zu entfernen.",
+          "es": "Una casilla por fila, mayús-clic para un rango y una sola barra para pedir, marcar favorito, etiquetar, poner precio o quitar todo de golpe.",
+          "it": "Una casella per riga, maiusc-clic per un intervallo, poi una sola barra per riordinare, preferire, taggare, prezzare o rimuovere tutto insieme.",
+          "zh": "每行一个复选框，按住 Shift 点击可选一段，然后用一条栏一次性补货、收藏、加标签、标价或移除。",
+          "pt": "Uma caixa por linha, shift-clique para um intervalo e uma única barra para repor, favoritar, etiquetar, dar preço ou remover tudo de uma vez.",
+          "pt-pt": "Uma caixa por linha, shift-clique para um intervalo e uma só barra para reencomendar, favoritar, etiquetar, dar preço ou remover tudo de uma vez.",
+          "pl": "Pole wyboru przy każdym wierszu, Shift-klik dla zakresu i jeden pasek, by zamówić, dodać do ulubionych, otagować, wycenić lub usunąć wszystko naraz.",
+          "ru": "Флажок в каждой строке, Shift-клик для диапазона, а затем одна панель, чтобы заказать, добавить в избранное, пометить тегом, назначить цену или убрать всё сразу.",
+          "nl": "Een vakje per rij, shift-klik voor een bereik en één balk om alles in één keer te bestellen, favoriet te maken, te taggen, een prijs te geven of te verwijderen."
+        }
+      },
+      {
+        "icon": "camera",
+        "title": {
+          "en": "One key for every camera",
+          "fr": "Une touche pour toutes les caméras",
+          "de": "Eine Taste für alle Kameras",
+          "es": "Una tecla para todas las cámaras",
+          "it": "Un tasto per tutte le telecamere",
+          "zh": "一个键管所有摄像头",
+          "pt": "Uma tecla para todas as câmeras",
+          "pt-pt": "Uma tecla para todas as câmaras",
+          "pl": "Jeden przycisk do wszystkich kamer",
+          "ru": "Одна кнопка для всех камер",
+          "nl": "Eén knop voor alle camera's"
+        },
+        "body": {
+          "en": "On the Printers board, a play or pause key beside Cameras starts or stops every feed at once. Handy when you want your bandwidth back.",
+          "fr": "Sur le tableau Imprimantes, une touche lecture ou pause à côté de Caméras lance ou coupe tous les flux d'un coup. Pratique pour récupérer ta bande passante.",
+          "de": "Auf dem Druckerboard startet oder stoppt eine Play-/Pause-Taste neben Kameras alle Streams auf einmal. Praktisch, wenn du deine Bandbreite zurückwillst.",
+          "es": "En el tablero de impresoras, una tecla de reproducir o pausa junto a Cámaras inicia o detiene todos los streams a la vez. Útil para recuperar tu ancho de banda.",
+          "it": "Sulla bacheca Stampanti, un tasto play o pausa accanto a Telecamere avvia o ferma tutti i flussi insieme. Comodo per riavere la tua banda.",
+          "zh": "在打印机看板上，摄像头旁的播放/暂停键可一次开启或关闭所有画面。想把带宽要回来时很方便。",
+          "pt": "No painel de impressoras, uma tecla de play ou pausa ao lado de Câmeras liga ou desliga todos os feeds de uma vez. Útil para recuperar sua banda.",
+          "pt-pt": "No painel de impressoras, uma tecla de play ou pausa ao lado de Câmaras liga ou desliga todos os feeds de uma vez. Útil para recuperares a tua largura de banda.",
+          "pl": "Na tablicy drukarek przycisk play lub pauza obok Kamer włącza lub wyłącza wszystkie podglądy naraz. Przydatne, gdy chcesz odzyskać łącze.",
+          "ru": "На доске принтеров кнопка play или пауза рядом с Камерами запускает или останавливает все потоки разом. Удобно, когда хочется вернуть себе трафик.",
+          "nl": "Op het printerbord start of stopt een play- of pauzeknop naast Camera's alle beelden tegelijk. Handig als je je bandbreedte terug wilt."
+        }
+      }
+    ]
   }
 }

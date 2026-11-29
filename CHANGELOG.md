@@ -5,6 +5,112 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## v2.63.0 — 2026-11-29
+
+### Added
+- **Colours | Series view.** Inventory, Catalogue and Favorites (grid and list) get a Colours | Series
+  selector in the view bar beside Select (`#gridGroupSeg`, sliding `.eac-seg--slide`), one choice per
+  section kept on this computer (`tigertag.gridGroup`). Series draws one section per brand + series
+  with a full-width heading (name, brand, count), the chosen sort still ordering the products inside
+  (`_bySection`, stable sort). In a list the heading is a full-width row (`_seriesHeadRowHTML`,
+  `.series-head-tr`); the inventory's in-place filter skips headings and hides one whose rows are all
+  filtered out (`_syncSeriesHeads`); the Favorites list keeps its column sort inside each series. The
+  inventory sort menu gains "Series" (brand, series, colour round the wheel via `_hueRank`), and the
+  catalogue's "Sort by: Series" now orders a series by that hue. The catalogue's virtualised grid
+  draws sections with `_catViewSeriesRender` (heading and card rows measured once, binary search,
+  only the visible rows plus a buffer in the DOM). `_productAsRow` carries the label's series. Keys
+  `seriesNone`, `gridGroupColors`, `gridGroupSeries`, `gridGroupAria`.
+- **Label card: values chosen on the preview** (#339; idea from #343 by juditech3D, rewritten). Each
+  values line of the real preview is a key laid over the paper from the format's own `LAYOUTS`
+  `.slots`; one more empty line adds a value. A value the spool lacks keeps its line and title blank
+  (`buildLabel` `usedSlots`). A key opens the app's `.rp-menu` listing every value with what it prints
+  for this spool, the line's own ticked, and Empty; a value already on another line swaps places. The
+  preview no longer opens the QR page on click (Copy / Share stay under it). Removed `labelSlots`,
+  `labelOpenLink`, `.lbl-slots`, `.lbl-paper--link`, `.lbl-open-hint`.
+- **Label card: the spool's note.** Prints on the free line under the colour name on Classic, Large,
+  Compact, Vertical, Vertical bold, Vertical compact and For slicers (each layout's `note`). For
+  slicers also gets four values lines left of the QR (`slots: 4`). One `drawSlots` serves both layout
+  families. Off by default, switched from a key on the preview line (offered while the spool has a
+  note), kept in `tigertag.label` `note`; batches and the AI assistant's `labelFor` follow it.
+- **Label card: Sheet, Copies, batches to PDF.** A Sheet choice for Print and PDF: the label's own
+  size, A4 from the top-left corner (2 mm apart) or A4 on a grid centred in 10 mm margins (4 mm
+  apart), kept as `tigertag.label` `sheet`; Copies 1-99 (this card only, also sent to a label
+  printer); batches printed or saved as one PDF (PNG / SVG stay one spool at a time). Several labels
+  make one document (`sheetDoc`, `main.js` `label:render` `doc` → `_labelDoc`), the count shown under
+  the choice. A printed or saved label is titled after its file (`_labelTitled`). Idea from #346
+  (juditech3D), rewritten. Checked: 30-label A4 layouts (grid and corner) and a two-page PDF.
+  Keys `labelSheet*`, `labelCopies`, `labelSheetCount` (plural), `labelBatchPngSvg`; removed
+  `labelBatchBleOnly`, `labelBlePrintTo`, `labelBlePrintN`.
+- **Label printers: Brother QL on the network** (#314; protocol and roll table from #345 by
+  juditech3D, rewritten on the v2.62.0 flow). The window, now "Label printers", lists under the
+  Bluetooth ones the Brother QL announced on the LAN (mDNS `_pdl-datastream` / `_ipp` / `_printer`,
+  one browser per interface) or takes an IP address (kept only when it answers). A picked one is the
+  default printer (`tigertag.blePrinter` `net:<host>`, `net`) with its own roll template and a Wi-Fi
+  icon on the print key. A print reads the roll (raster status `ESC i S`, else SNMP v1
+  `prtInputMediaName` for the QL-580N), draws at 300 dpi turned a quarter when that keeps the label
+  larger, scales down only when it does not fit, and sends Brother raster to TCP 9100 (mirrored,
+  auto cut). Batches go the same way; messages for no answer, unknown roll and the printer's error
+  light. Checked against a stand-in printer on 127.0.0.1:9100 and byte for byte against #345's jobs;
+  not yet on a real QL. New `services/ql-printer.js`, `renderer/labels/ql-printer.js`; IPC
+  `ql:discover`, `ql:roll`, `ql:print`. Keys `labelNet*`, `labelBlePickTitle` reworded.
+- **Barcode / QR scanner anywhere** (#310; idea from #344 by juditech3D, rewritten). A burst of keys
+  outside any field (45 ms apart at most, 6+ characters, no auto-repeat) closed by Enter or Tab is a
+  scan (`_codeScanned`): a qr.tigertag.io link opens what it designates (`_qrLinkOpen`); a code a
+  spool carries shows those spools; a code only the catalogue knows (barcode, SKU, id) opens the
+  Catalogue on it (`_codeToCatalogue`, also on Enter in the search bar outside the Catalogue); an
+  unknown code stays a search and says so (`scanUnknownCode`). US-layout scanner on an AZERTY
+  computer: digits read from `e.code` outside a field, and a code typed as the unshifted digit row is
+  put back into digits on Enter in the search bar (`_azertyDigits`).
+- **Printers board: cameras play / pause key** (#272; idea from #336 / #340 by juditech3D,
+  rewritten). A pause or play icon beside "Cameras" (aria-label "Stop all cameras" / "Show all
+  cameras"). Show all plays every camera each card's play key could, with the same kick; Stop all
+  puts every machine back on its play key and closes its stream (Bambu Lab, Creality, FlashForge,
+  Anycubic) except the one open in the side panel, pauses the external camera cards
+  (`extCamBoardPauseAll` / `extCamBoardResumeAll`) and holds `camAutoStart` until the board is left
+  (`_camAutoHeld`). The key is re-read after a play and on every live tick (`_syncCamAllKey`). Keys
+  `boardCamAllLabel`, `boardCamStopAll`, `boardCamPlayAll`.
+- **Lists: multi-select** (#357 by AKurka, merged). A checkbox per row, a master box beside the
+  list's name, shift-click for a range, and the shared bulk bar (To order, Favorite, Add to a list,
+  Tags, Price, Remove from list; Remove only takes items off the list). Ends when another list or the
+  grid is shown; own lists only.
+- **Tiles: Select All** (#342 by juditech3D, merged; closes #337). A key beside "Select" ticks every
+  spool the filter shows (again: unticks). `#btnSelectAll`, `_syncSelAllHeader`, `.inv-select-all`.
+- **Detached camera wall: translated.** The window speaks the app's language (title, heading, count
+  with plurals, waiting / offline / unknown texts) and follows a switch without restarting a feed;
+  it reads `../locales/<lang>.json` + `en.json`, language passed by `?lang=` and `cam:lang`
+  (`camWindowLang`). Idea from #354 (juditech3D), rewritten. Keys `camWindowTitle`, `camWindowWaiting`,
+  `camWindowCount`, `camWindowOffline`, `camWindowUnknown`.
+
+### Changed
+- Label card layout: the print key reads "Print" (or "Print N labels") over the default printer's
+  model; Copies sits in its row (40 px, rounded); Sheet sits under Print / PDF, with the count only
+  from two labels. The system Print key gets `icon-print-paper` (Lucide "printer"; `icon-printer` is
+  a 3D printer).
+- Catalogue "Sort by: Series" orders a series by hue.
+
+### Fixed
+- Lists and To order: photos fade out and back in while scrolling instead of vanishing, and load as
+  they near the screen (`loading="lazy"`); the tile `.pv-thumb--photo` keeps the spool's colour
+  (`_productThumbHTML`). (#358 by AKurka, merged)
+- Bulk bar: while a price is typed, To order and Favorite no longer stay beside the price field.
+- Lists: a list redrawn after a change keeps its scroll position.
+- Catalogue brands card: closing it saved its draft even when nothing was ticked, overwriting the
+  account's real choice when brands were asked before it loaded. It saves only after a change
+  (`_cbpTouched`) and follows the choice as it arrives (`_cbpFollow`).
+- Printers board and camera wall: a plan whose cards all fit on screen no longer scrolls (`.is-plan-fit`,
+  `_planFit`, `_planWatch`), laid out again on card resize or window resize; below the floating bar in
+  a narrow window. Idea from #341 (juditech3D), rewritten.
+- Bambu Lab: stopping a camera forgets its last picture (`bambuStopCam`), so a restart right after
+  a stop works and no card draws a frozen frame.
+
+### i18n
+- Added in 11 locales: the keys named above, plus `labelSlotsHint`, `labelSlotAdd`, `labelNote`,
+  `labelNoteAdd`, `labelNetTitle`, `labelNetSearch`, `labelNetNone`, `labelNetAddressPh`,
+  `labelNetAdd`, `labelNetNoAnswer`, `labelNetNoRoll`, `labelNetError`, `labelSheetLabel`,
+  `labelSheetCorner`, `labelSheetGrid`.
+
+---
+
 ## v2.62.0 — 2026-11-28
 
 ### Added
