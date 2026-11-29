@@ -199,7 +199,7 @@ function getSlots(p) {
   const conn = klipperGetConn(p);
   if (!conn || conn.status !== "connected" || !conn.ready) return [];
   return conn.data.filaments.map((f, i) => ({
-    key: f.key, label: f.label, color: f.color, material: f.material, vendor: null,
+    key: f.key, label: f.label, color: f.color, material: f.material, vendor: f.vendor || null,
     empty: !!f.empty || (!f.color && !f.material), loaded: !f.empty && !!(f.color || f.material), index: i,
   }));
 }

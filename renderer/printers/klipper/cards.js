@@ -148,8 +148,9 @@ export function renderKlipperFilamentCard(p, conn) {
   const cards = fils.map(f => {
     const style = f.color ? `background:${ctx.esc(f.color)};color:${ctx.esc(ctx.snapTextColor(f.color))};` : "";
     const main = f.empty ? "—" : (f.material || (f.unknown ? "?" : "—"));
-    // A Happy Hare gate or an AFC lane keeps its filament: click to edit it (filament-edit.js).
-    const edit = f.gate != null || f.lane ? ` snap-fil--editable" data-klp-fil="${ctx.esc(f.key)}" role="button" tabindex="0` : "";
+    // A Happy Hare gate, an AFC lane or an extruder with TigerSpool's macro keeps
+    // its filament: click to edit it (filament-edit.js).
+    const edit = f.gate != null || f.lane || f.macroTool != null ? ` snap-fil--editable" data-klp-fil="${ctx.esc(f.key)}" role="button" tabindex="0` : "";
     return `
       <div class="snap-fil${f.isActive ? " snap-fil--active" : ""}${edit}">
         <div class="snap-fil-tag">${ctx.esc(f.label)}</div>

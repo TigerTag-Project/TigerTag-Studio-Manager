@@ -171,6 +171,14 @@ One slot per `extruderN`. Klipper keeps no filament identity of its own: the
 slot shows what Studio (or Spoolman, 7b) knows. Writing = Studio-side only, or
 Spoolman's active spool.
 
+With TigerSpool's `klipper/tigertag.cfg` included (object
+`gcode_macro TIGERTAG_SPOOL` in `printer.objects.list`), each extruder keeps a
+spool after all: the macro's `spools` variable, `{ "<tool>": { material, brand,
+color: "RRGGBB", nozzle_min/max, bed_min/max, uid } }`, is queried and shown,
+and an edit is written with `TIGERTAG_SPOOL TOOL=<n> MATERIAL=<m> COLOR=<RRGGBB>`.
+Without `UID=` the macro merges into the tool's spool; the TigerSpool box sends
+`UID=` on a scan, which replaces it.
+
 ### 7b. Spoolman (Moonraker `[spoolman]` component)
 
 Detected by `GET /server/spoolman/status` → `{spoolman_connected, pending_reports, spool_id}`

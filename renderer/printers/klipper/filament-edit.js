@@ -12,6 +12,7 @@
 import { ctx } from '../context.js';
 import { klipperGetConn, klipperWriteSlot } from './core.js';
 import { questBump } from '../../quests/index.js';
+import { openFilamentEditSheet } from '../snapmaker/index.js';
 
 // The Generic material list of the other editors, plus what Klipper users run.
 const MATERIALS = ["PLA", "PETG", "ABS", "ASA", "TPU", "PA", "PC", "PLA-CF", "PETG-CF", "ABS-CF", "ASA-CF", "PA-CF", "PVA", "HIPS"];
@@ -106,6 +107,18 @@ function renderColors() {
 export function openKlipperFilamentEdit(printer, key) {
   const slot = klipperGetConn(printer)?.data?.filaments?.find(s => s.key === key);
   if (!slot) return;
+  // A TigerTag spool (TigerSpool's macro): the full editor of the other
+  // brands — vendor and material, colour, sub-type.
+  if (slot.macroTool != null) {
+    return openFilamentEditSheet(
+      { vendor: slot.vendor || "", type: slot.material || "", subType: slot.subType || "", color: slot.color || "" },
+      async v => {
+        const res = await klipperWriteSlot(printer, key, { material: v.material, vendor: v.vendor, subType: v.subType, color: v.color });
+        if (res.ok) questBump("slotAssign", 1, printer);
+        return res;
+      },
+      { demo: printer.demo === true });
+  }
   ensureSheet();
   _edit = { printer, key, material: slot.material || "PLA", color: (slot.color || "#FFFFFF").toUpperCase() };
   // "Happy Hare · 2" / "AFC · 3": which changer, which slot.
