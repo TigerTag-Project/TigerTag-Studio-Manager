@@ -4383,6 +4383,7 @@ import { initScreenTools } from './ai/screen-tools.js';
   $("bulkTags")?.addEventListener("click", _openBulkTags);
   // The selected spools' labels in one go (renderer/labels openLabelBatch): one card, one print.
   $("bulkLabels")?.addEventListener("click", () => openLabelBatch([...state.selectedSpools].map(id => state.rows.find(r => r.spoolId === id)).filter(Boolean).map(r => ({ ...r, idProduct: r.raw?.id_product }))));
+  $("btnSelectAll")?.addEventListener("click", () => _toggleSelectAllVisible());
   setupHoldToConfirm($("bulkDelete"), 1500, () => { _bulkCtx().del().catch(e => reportError("bulk.delete", e)); }, { hint: true });
   // Bulk ★ Favorite / ❤ Love (materials selection; also the only bulk actions in a friend view).
   $("bulkFavorite")?.addEventListener("click", () => _bulkApplyFlag("favorite").catch(e => reportError("bulk.favorite", e)));
@@ -14393,6 +14394,8 @@ import { initScreenTools } from './ai/screen-tools.js';
       el.classList.toggle("is-some", some);
       el.setAttribute("aria-checked", all ? "true" : some ? "mixed" : "false");
     });
+    const allBtn = $("btnSelectAll");
+    if (allBtn) { allBtn.classList.toggle("active", all); allBtn.setAttribute("aria-pressed", String(all)); }
   }
 
   // Printer selection (button-triggered checkboxes in printer grid + table).
