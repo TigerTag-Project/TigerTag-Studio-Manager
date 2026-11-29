@@ -2030,6 +2030,7 @@
   "viewGroupPrinters": "打印机",
   "viewGroupCatalog": "产品库",
   "catalogTypeUnsupported": "{{type}} 产品目前只能浏览，还不能添加。",
+  "scanUnknownCode": "没有代码为 {{code}} 的线轴或产品。",
   "camDetach": "分离窗口",
   "friendViewInv": "查看库存",
   "avatarPromptTitle": "你独一无二，让大家看见。",
@@ -2084,8 +2085,11 @@
   "labelKindProduct": "耗材标签",
   "labelNoQr": "这卷耗材使用旧编号，没有二维码链接：标签打印时不带二维码。",
   "labelTemplate": "尺寸",
-  "labelSlots": "数值",
   "labelSlotNone": "空",
+  "labelSlotsHint": "点击标签上的一行，选择它显示的内容。",
+  "labelSlotAdd": "添加数值",
+  "labelNote": "备注",
+  "labelNoteAdd": "添加线轴备注",
   "labelSlotTd": "TD",
   "labelPrint": "打印",
   "labelBle": "蓝牙标签打印机",
@@ -2095,21 +2099,32 @@
   "labelBleDone": "已在 {{name}} 上打印。",
   "labelBleNone": "没找到打印机。它开着吗？没被手机占用吧？",
   "labelBleChoose": "附近有好几台打印机。用哪台？",
-  "labelBlePrintTo": "在 {{name}} 上打印",
   "labelBleChange": "更换",
-  "labelBlePickTitle": "蓝牙打印机",
+  "labelBlePickTitle": "标签打印机",
   "labelBleDefault": "默认",
   "labelBleCompat": "兼容的打印机",
-  "bulkLabels": "标签",
-  "labelBlePrintN": {
-    "one": "在 {{name}} 上打印 {{n}} 张标签",
-    "other": "在 {{name}} 上打印 {{n}} 张标签"
+  "labelNetTitle": "网络中",
+  "labelNetSearch": "正在查找 Brother QL 打印机…",
+  "labelNetNone": "网络中没有发现 Brother QL。请在下方输入其地址。",
+  "labelNetAddressPh": "打印机 IP 地址",
+  "labelNetAdd": "使用",
+  "labelNetNoAnswer": "{{host}} 没有 Brother QL 响应。它开机了吗？在这个网络中吗？",
+  "labelNetNoRoll": "打印机没有报告所装的标签卷。请确认是正确安装的 Brother DK 标签卷。",
+  "labelNetError": "打印机处于错误状态（指示灯亮）。按一下电源键，然后重新打印。",
+  "labelSheet": "纸张",
+  "labelSheetLabel": "标签",
+  "labelSheetCorner": "A4 · 左上角",
+  "labelSheetGrid": "A4 · 网格",
+  "labelCopies": "份数",
+  "labelSheetCount": {
+    "one": "{{labels}} 个标签，1 张 A4",
+    "other": "{{labels}} 个标签，{{n}} 张 A4"
   },
+  "bulkLabels": "标签",
   "labelBatchCount": {
     "one": "{{n}} 张标签",
     "other": "{{n}} 张标签"
   },
-  "labelOpenLink": "查看二维码页面",
   "labelCopyLink": "复制链接",
   "labelExportFailed": "标签没有生成，请再试一次。",
   "labelTpl_classic": "经典",
@@ -3460,6 +3475,6 @@
     "other": "已在 {{name}} 上打印 {{n}} 张标签。"
   },
   "labelBatchFailed": "打印机在 {{done}} / {{total}} 后掉线了。检查一下再继续。",
-  "labelBatchBleOnly": "批量打印只发送到蓝牙标签打印机。需要 PDF、PNG 或 SVG 时，请打开单个线轴的标签。",
-  "camWindowUnknown": "未知的摄像头类型"
+  "camWindowUnknown": "未知的摄像头类型",
+  "labelBatchPngSvg": "PNG 和 SVG：请打开单个线轴的标签。"
 }

@@ -60,6 +60,8 @@
  * smudged (2026-11-26). Its newer `1F C0 …` / zlib form is ACKed but blank.
  */
 
+import { printLabelsNet } from "./ql-printer.js";
+
 const NIIM_SERVICE = "e7810a71-73ae-499d-8c15-faa9aef0c3f2";
 const NIIM_CHAR = "bef8d6c9-9c21-4c9e-b632-bd58c1009f9f";
 const FF00 = 0xff00;
@@ -97,13 +99,23 @@ export function labelPrinterModel(bleName) {
   return null;
 }
 
-// tigertag.blePrinter: { name: the default printer (used or chosen last),
-// templates: { modelName: templateId } } — older entries keyed by a Bluetooth name are still read.
+// tigertag.blePrinter: { name: the default printer (used or chosen last) — a Bluetooth
+// name, or "net:<host>" for a Brother QL on the network, then described by `net`
+// { host, port, model, name } (ql-printer.js) — templates: { modelName: templateId } }.
+// Older entries keyed by a Bluetooth name are still read.
 function memo() { try { return JSON.parse(localStorage.getItem(PREFS_KEY) || "{}") || {}; } catch (_) { return {}; } }
 function saveMemo(m) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(m)); } catch (_) {} }
 export function lastBlePrinter() { return memo().name || ""; }
 export function setDefaultBlePrinter(name) { if (labelPrinterModel(name)) saveMemo({ ...memo(), name }); }
+// The default printer when it is a Brother QL on the network, else null.
+const netPrinter = () => { const m = memo(); return String(m.name || "").startsWith("net:") && m.net?.host ? m.net : null; };
+export function setDefaultNetPrinter(p) {
+  if (!p?.host) return;
+  const model = /^brother/i.test(p.model || "") ? p.model : `Brother ${p.model || "QL"}`;
+  saveMemo({ ...memo(), name: `net:${p.host}`, net: { host: p.host, port: p.port || 9100, model, name: p.name || model } });
+}
 export function modelTemplate(name) {
+  if (String(name).startsWith("net:")) { const n = netPrinter(); return n ? (memo().templates || {})[n.model] || null : null; }
   const model = labelPrinterModel(name);
   if (!model) return null;
   if (model.turned) return "slim";
@@ -111,11 +123,14 @@ export function modelTemplate(name) {
   return t[model.name] || t[name] || null;
 }
 export function defaultBlePrinter() {
-  const name = lastBlePrinter(), model = labelPrinterModel(name);
+  const name = lastBlePrinter(), net = netPrinter();
+  if (net) return { name, model: net.model, template: modelTemplate(name), turned: false, net };
+  const model = labelPrinterModel(name);
   return model ? { name, model: model.name, template: modelTemplate(name), turned: !!model.turned } : null;
 }
 export function rememberPrinterTemplate(name, template) {
-  const model = labelPrinterModel(name);
+  const net = String(name).startsWith("net:") ? netPrinter() : null;
+  const model = net ? { name: net.model } : labelPrinterModel(name);
   if (!model || !template || model.turned) return;
   const m = memo();
   m.templates = { ...(m.templates || {}), [model.name]: template };
@@ -427,6 +442,13 @@ async function requestPrinter(onStep, { list = false } = {}) {
 // stop() ends after the current one. An error carries `printed` (how many went
 // through), so a batch can resume from the next one.
 export async function printLabelsBle(makers, { onStep, onProgress, stop } = {}) {
+  // The default printer is a Brother QL on the network: the same labels, sent over the LAN.
+  const net = netPrinter();
+  if (net) {
+    const res = await printLabelsNet(makers, net, modelTemplate(memo().name), { onStep, onProgress, stop });
+    rememberPrinterTemplate(memo().name, res.template);
+    return res;
+  }
   if (!navigator.bluetooth) throw new Error("Web Bluetooth unavailable");
   if (!makers?.length) throw new Error("nothing to print");
   onStep?.("search");

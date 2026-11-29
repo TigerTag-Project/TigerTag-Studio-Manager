@@ -4398,8 +4398,30 @@ ipcMain.handle('ble:choose', (_evt, id) => {
 });
 ipcMain.handle('ble:cancel', () => { _bleCancelPick(); return true; });
 
+// A Brother QL label printer on the network (services/ql-printer.js): found by mDNS,
+// its loaded roll asked, then the label's bitmap sent as raster to its raw port.
+// The address comes from the renderer (found, or typed by the user): an IPv4 or a
+// host name, port 1-65535; nothing else is reached.
+const _qlHost = h => typeof h === 'string' && /^[a-z0-9.-]{1,253}$/i.test(h) ? h : null;
+const _qlPort = p => (Number.isInteger(p) && p > 0 && p < 65536 ? p : 9100);
+ipcMain.handle('ql:discover', async () => {
+  try { return await require('./services/ql-printer').discover(2500); } catch (e) { console.warn('[ql] discover:', e.message); return []; }
+});
+ipcMain.handle('ql:roll', async (_evt, { host, port, model } = {}) => {
+  if (!_qlHost(host)) return null;
+  try { return await require('./services/ql-printer').roll(host, _qlPort(port), String(model || '')); } catch (e) { console.warn('[ql] roll:', e.message); return null; }
+});
+ipcMain.handle('ql:print', async (_evt, { host, port, model, bitmap, media } = {}) => {
+  if (!_qlHost(host)) return { ok: false, reason: 'bad address' };
+  try { return await require('./services/ql-printer').print({ host, port: _qlPort(port), model: String(model || ''), bitmap, media }); }
+  catch (e) { console.warn('[ql] print:', e.message); return { ok: false, reason: e.message }; }
+});
+
 ipcMain.handle('label:render', async (_evt, opts = {}) => {
-  const { html, svg, wDots, hDots, mmW, mmH, dpi, format, fileName } = opts || {};
+  const { html, svg, wDots, hDots, mmW, mmH, dpi, format, fileName, doc } = opts || {};
+  // `doc`: several labels already laid out on pages (renderer/labels sheetDoc) — copies,
+  // a batch, an A4 sheet: { html, mmW, mmH } (the page size), for print and PDF only.
+  if (doc) return _labelDoc(doc, format, fileName);
   if (format === 'svg' && typeof svg !== 'string') return { ok: false, reason: 'bad label' };
   if (format !== 'svg' && (typeof html !== 'string' || !(wDots > 0 && hDots > 0 && mmW > 0 && mmH > 0))) return { ok: false, reason: 'bad label' };
   let filePath = null;
@@ -4415,7 +4437,7 @@ ipcMain.handle('label:render', async (_evt, opts = {}) => {
   try {
     // PDF and print lay the page out at 96 CSS px per inch: scale the dots down to it.
     const page = format === 'png' ? html
-      : html.replace('<body>', `<body><style>@page{size:${mmW}mm ${mmH}mm;margin:0}html,body{width:${mmW}mm;height:${mmH}mm;overflow:hidden}.lbl{transform:scale(${96 / (dpi || 203)});transform-origin:0 0}</style>`);
+      : _labelTitled(html, fileName).replace('<body>', `<body><style>@page{size:${mmW}mm ${mmH}mm;margin:0}html,body{width:${mmW}mm;height:${mmH}mm;overflow:hidden}.lbl{transform:scale(${96 / (dpi || 203)});transform-origin:0 0}</style>`);
     await win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(page));
     if (format === 'png') {
       let img = await win.webContents.capturePage({ x: 0, y: 0, width: Math.ceil(wDots), height: Math.ceil(hDots) });
@@ -4448,6 +4470,34 @@ ipcMain.handle('label:render', async (_evt, opts = {}) => {
     if (!win.isDestroyed()) win.destroy();
   }
 });
+
+// A printed or saved label is named after its file (the print queue, the PDF's title),
+// not after the page's data URL.
+const _labelTitled = (html, name) => String(html).replace('<head>', `<head><title>${String(name || 'TigerTag label').replace(/[<&>"]/g, '')}</title>`);
+async function _labelDoc(doc, format, fileName) {
+  if (!(format === 'pdf' || format === 'print') || typeof doc.html !== 'string' || !(doc.mmW > 0 && doc.mmH > 0 && doc.mmW <= 1000 && doc.mmH <= 1000)) return { ok: false, reason: 'bad label' };
+  let filePath = null;
+  if (format === 'pdf') { filePath = await _askLabelPath('pdf', fileName); if (!filePath) return { ok: false, reason: 'cancelled' }; }
+  const px = mm => Math.ceil(mm / 25.4 * 96);
+  const win = new BrowserWindow({ show: false, width: px(doc.mmW), height: px(doc.mmH), useContentSize: true, webPreferences: { javascript: false, sandbox: true } });
+  try {
+    await win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(_labelTitled(doc.html, fileName)));
+    if (format === 'pdf') {
+      const pdf = await win.webContents.printToPDF({ pageSize: { width: doc.mmW / 25.4, height: doc.mmH / 25.4 }, margins: { top: 0, bottom: 0, left: 0, right: 0 }, printBackground: true });
+      fs.writeFileSync(filePath, Buffer.from(pdf));
+      return { ok: true, path: filePath };
+    }
+    return await new Promise(resolve => win.webContents.print({
+      silent: false, printBackground: true, margins: { marginType: 'none' },
+      pageSize: { width: Math.round(doc.mmW * 1000), height: Math.round(doc.mmH * 1000) },
+    }, (ok, reason) => resolve({ ok, reason: ok ? undefined : reason })));
+  } catch (e) {
+    log.warn(`[label] ${format} sheet ${fileName || ''} failed: ${e.message}`);
+    return { ok: false, reason: e.message };
+  } finally {
+    if (!win.isDestroyed()) win.destroy();
+  }
+}
 
 // ── Timelapse download ───────────────────────────────────────────────────────
 // Shows a native Save dialog then streams the video from the printer over HTTP.

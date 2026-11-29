@@ -2035,6 +2035,7 @@
   "viewGroupPrinters": "Impressoras",
   "viewGroupCatalog": "Catálogo",
   "catalogTypeUnsupported": "Os produtos {{type}} são só para ver por enquanto — dá para olhar, ainda não para adicionar.",
+  "scanUnknownCode": "Nenhum carretel nem produto com o código {{code}}.",
   "camDetach": "Destacar",
   "friendViewInv": "Ver inventário",
   "avatarPromptTitle": "Você é único. Que se veja.",
@@ -2089,8 +2090,11 @@
   "labelKindProduct": "Etiqueta do filamento",
   "labelNoQr": "Esta bobina tem um identificador antigo sem link QR: a etiqueta sai sem código.",
   "labelTemplate": "Formato",
-  "labelSlots": "Valores",
   "labelSlotNone": "Vazio",
+  "labelSlotsHint": "Clique em uma linha da etiqueta para escolher o que ela mostra.",
+  "labelSlotAdd": "Adicionar um valor",
+  "labelNote": "Nota",
+  "labelNoteAdd": "Adicionar a nota do carretel",
   "labelSlotTd": "TD",
   "labelPrint": "Imprimir",
   "labelBle": "Impressora de etiquetas Bluetooth",
@@ -2100,21 +2104,32 @@
   "labelBleDone": "Impressa na {{name}}.",
   "labelBleNone": "Nenhuma impressora à vista. Ela está ligada e não está presa no celular?",
   "labelBleChoose": "Várias impressoras por perto. Qual delas?",
-  "labelBlePrintTo": "Imprimir na {{name}}",
   "labelBleChange": "Trocar",
-  "labelBlePickTitle": "Impressoras Bluetooth",
+  "labelBlePickTitle": "Impressoras de etiquetas",
   "labelBleDefault": "Padrão",
   "labelBleCompat": "Impressoras compatíveis",
-  "bulkLabels": "Etiquetas",
-  "labelBlePrintN": {
-    "one": "Imprimir {{n}} etiqueta na {{name}}",
-    "other": "Imprimir {{n}} etiquetas na {{name}}"
+  "labelNetTitle": "Na rede",
+  "labelNetSearch": "Procurando impressoras Brother QL…",
+  "labelNetNone": "Nenhuma Brother QL anunciada na rede. Digite o endereço abaixo.",
+  "labelNetAddressPh": "Endereço IP da impressora",
+  "labelNetAdd": "Usar",
+  "labelNetNoAnswer": "Nenhuma Brother QL respondeu em {{host}}. Ela está ligada e nesta rede?",
+  "labelNetNoRoll": "A impressora não informou qual rolo tem. Verifique se é um rolo Brother DK bem colocado.",
+  "labelNetError": "A impressora está em erro (a luz está acesa). Aperte uma vez o botão Liga, depois imprima de novo.",
+  "labelSheet": "Folha",
+  "labelSheetLabel": "Etiqueta",
+  "labelSheetCorner": "A4 · canto",
+  "labelSheetGrid": "A4 · grade",
+  "labelCopies": "Cópias",
+  "labelSheetCount": {
+    "one": "{{labels}} etiquetas em 1 folha A4",
+    "other": "{{labels}} etiquetas em {{n}} folhas A4"
   },
+  "bulkLabels": "Etiquetas",
   "labelBatchCount": {
     "one": "{{n}} etiqueta",
     "other": "{{n}} etiquetas"
   },
-  "labelOpenLink": "Ver a página do QR",
   "labelCopyLink": "Copiar link",
   "labelExportFailed": "A etiqueta não saiu. Tente de novo.",
   "labelTpl_classic": "Clássico",
@@ -3472,6 +3487,6 @@
     "other": "{{n}} etiquetas impressas na {{name}}."
   },
   "labelBatchFailed": "A impressora caiu depois de {{done}} / {{total}}. Confira e retome.",
-  "labelBatchBleOnly": "Um lote vai para uma impressora de etiquetas Bluetooth. Para PDF, PNG ou SVG, abra a etiqueta de um só carretel.",
-  "camWindowUnknown": "Tipo de câmera desconhecido"
+  "camWindowUnknown": "Tipo de câmera desconhecido",
+  "labelBatchPngSvg": "PNG e SVG: abra a etiqueta de um único carretel."
 }

@@ -2047,6 +2047,7 @@
   "viewGroupPrinters": "Принтеры",
   "viewGroupCatalog": "Каталог",
   "catalogTypeUnsupported": "Товары типа {{type}} пока доступны только для просмотра — смотреть можно, добавлять пока нельзя.",
+  "scanUnknownCode": "Нет катушки или товара с кодом {{code}}.",
   "camDetach": "Открепить",
   "friendViewInv": "Смотреть инвентарь",
   "avatarPromptTitle": "Вы уникальны. Пусть это будет видно.",
@@ -2101,8 +2102,11 @@
   "labelKindProduct": "Этикетка филамента",
   "labelNoQr": "У этой катушки старый идентификатор без QR-ссылки: этикетка печатается без кода.",
   "labelTemplate": "Формат",
-  "labelSlots": "Значения",
   "labelSlotNone": "Пусто",
+  "labelSlotsHint": "Нажми на строку этикетки, чтобы выбрать, что в ней показано.",
+  "labelSlotAdd": "Добавить значение",
+  "labelNote": "Заметка",
+  "labelNoteAdd": "Добавить заметку катушки",
   "labelSlotTd": "TD",
   "labelPrint": "Печать",
   "labelBle": "Bluetooth-принтер этикеток",
@@ -2112,21 +2116,34 @@
   "labelBleDone": "Напечатано на {{name}}.",
   "labelBleNone": "Принтеров не видно. Он включён и не занят телефоном?",
   "labelBleChoose": "Рядом несколько принтеров. Какой?",
-  "labelBlePrintTo": "Печать на {{name}}",
   "labelBleChange": "Сменить",
-  "labelBlePickTitle": "Bluetooth-принтеры",
+  "labelBlePickTitle": "Принтеры этикеток",
   "labelBleDefault": "По умолчанию",
   "labelBleCompat": "Совместимые принтеры",
-  "bulkLabels": "Этикетки",
-  "labelBlePrintN": {
-    "one": "Напечатать {{n}} этикетку на {{name}}",
-    "other": "Напечатать этикетки на {{name}}: {{n}}"
+  "labelNetTitle": "В сети",
+  "labelNetSearch": "Ищем принтеры Brother QL…",
+  "labelNetNone": "В сети не найдено ни одного Brother QL. Введите его адрес ниже.",
+  "labelNetAddressPh": "IP-адрес принтера",
+  "labelNetAdd": "Выбрать",
+  "labelNetNoAnswer": "По адресу {{host}} не ответил ни один Brother QL. Он включён и в этой сети?",
+  "labelNetNoRoll": "Принтер не сообщил, какой рулон установлен. Проверьте, что это рулон Brother DK и он вставлен правильно.",
+  "labelNetError": "Принтер в состоянии ошибки (горит индикатор). Нажмите один раз кнопку питания и напечатайте снова.",
+  "labelSheet": "Лист",
+  "labelSheetLabel": "Этикетка",
+  "labelSheetCorner": "A4 · угол",
+  "labelSheetGrid": "A4 · сетка",
+  "labelCopies": "Копии",
+  "labelSheetCount": {
+    "one": "{{labels}} этикеток на 1 листе A4",
+    "few": "{{labels}} этикеток на {{n}} листах A4",
+    "many": "{{labels}} этикеток на {{n}} листах A4",
+    "other": "{{labels}} этикеток на {{n}} листах A4"
   },
+  "bulkLabels": "Этикетки",
   "labelBatchCount": {
     "one": "{{n}} этикетка",
     "other": "Этикеток: {{n}}"
   },
-  "labelOpenLink": "Открыть страницу QR-кода",
   "labelCopyLink": "Копировать ссылку",
   "labelExportFailed": "Этикетка не получилась. Попробуйте ещё раз.",
   "labelTpl_classic": "Классический",
@@ -3510,6 +3527,6 @@
     "other": "Напечатано этикеток на {{name}}: {{n}}."
   },
   "labelBatchFailed": "Принтер отвалился после {{done}} / {{total}}. Проверь его и продолжи.",
-  "labelBatchBleOnly": "Пакет печатается на Bluetooth-принтере этикеток. Для PDF, PNG или SVG открой этикетку одной катушки.",
-  "camWindowUnknown": "Неизвестный тип камеры"
+  "camWindowUnknown": "Неизвестный тип камеры",
+  "labelBatchPngSvg": "PNG и SVG: откройте этикетку одной катушки."
 }

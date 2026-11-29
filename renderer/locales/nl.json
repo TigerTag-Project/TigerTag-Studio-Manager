@@ -2035,6 +2035,7 @@
   "viewGroupPrinters": "Printers",
   "viewGroupCatalog": "Catalogus",
   "catalogTypeUnsupported": "{{type}}-producten zijn voorlopig alleen om te bekijken — kijken kan, toevoegen nog niet.",
+  "scanUnknownCode": "Geen spoel of product met de code {{code}}.",
   "camDetach": "Loskoppelen",
   "friendViewInv": "Inventaris bekijken",
   "avatarPromptTitle": "Je bent uniek. Laat het zien.",
@@ -2089,8 +2090,11 @@
   "labelKindProduct": "Filamentlabel",
   "labelNoQr": "Deze spoel heeft een oude id zonder QR-link: het etiket wordt zonder code afgedrukt.",
   "labelTemplate": "Formaat",
-  "labelSlots": "Waarden",
   "labelSlotNone": "Leeg",
+  "labelSlotsHint": "Klik op een regel van het etiket om te kiezen wat die toont.",
+  "labelSlotAdd": "Waarde toevoegen",
+  "labelNote": "Notitie",
+  "labelNoteAdd": "Notitie van de spoel toevoegen",
   "labelSlotTd": "TD",
   "labelPrint": "Afdrukken",
   "labelBle": "Bluetooth-labelprinter",
@@ -2100,21 +2104,32 @@
   "labelBleDone": "Geprint op {{name}}.",
   "labelBleNone": "Geen printer in zicht. Staat hij aan, en houdt de telefoon hem niet bezet?",
   "labelBleChoose": "Meerdere printers binnen bereik. Welke?",
-  "labelBlePrintTo": "Afdrukken op {{name}}",
   "labelBleChange": "Wisselen",
-  "labelBlePickTitle": "Bluetooth-printers",
+  "labelBlePickTitle": "Etiketprinters",
   "labelBleDefault": "Standaard",
   "labelBleCompat": "Compatibele printers",
-  "bulkLabels": "Labels",
-  "labelBlePrintN": {
-    "one": "{{n}} label afdrukken op {{name}}",
-    "other": "{{n}} labels afdrukken op {{name}}"
+  "labelNetTitle": "Op het netwerk",
+  "labelNetSearch": "Brother QL-printers zoeken…",
+  "labelNetNone": "Geen Brother QL op het netwerk gevonden. Typ hieronder het adres.",
+  "labelNetAddressPh": "IP-adres van de printer",
+  "labelNetAdd": "Gebruiken",
+  "labelNetNoAnswer": "Geen Brother QL antwoordde op {{host}}. Staat hij aan en op dit netwerk?",
+  "labelNetNoRoll": "De printer meldde niet welke rol erin zit. Controleer of het een Brother DK-rol is, goed geplaatst.",
+  "labelNetError": "De printer staat in fout (het lampje brandt). Druk één keer op de aan-knop en print opnieuw.",
+  "labelSheet": "Vel",
+  "labelSheetLabel": "Etiket",
+  "labelSheetCorner": "A4 · hoek",
+  "labelSheetGrid": "A4 · raster",
+  "labelCopies": "Kopieën",
+  "labelSheetCount": {
+    "one": "{{labels}} etiketten op 1 A4-vel",
+    "other": "{{labels}} etiketten op {{n}} A4-vellen"
   },
+  "bulkLabels": "Labels",
   "labelBatchCount": {
     "one": "{{n}} label",
     "other": "{{n}} labels"
   },
-  "labelOpenLink": "Bekijk de pagina van de QR",
   "labelCopyLink": "Link kopiëren",
   "labelExportFailed": "Het etiket kwam er niet uit. Probeer het opnieuw.",
   "labelTpl_classic": "Klassiek",
@@ -3472,6 +3487,6 @@
     "other": "{{n}} labels afgedrukt op {{name}}."
   },
   "labelBatchFailed": "De printer haakte af na {{done}} / {{total}}. Check hem en ga verder.",
-  "labelBatchBleOnly": "Een reeks gaat naar een Bluetooth-labelprinter. Voor PDF, PNG of SVG open je het label van één spoel.",
-  "camWindowUnknown": "Onbekend cameratype"
+  "camWindowUnknown": "Onbekend cameratype",
+  "labelBatchPngSvg": "PNG en SVG: open het etiket van één spoel."
 }

@@ -2035,6 +2035,7 @@
   "viewGroupPrinters": "Stampanti",
   "viewGroupCatalog": "Catalogo",
   "catalogTypeUnsupported": "I prodotti {{type}} sono solo consultabili per ora — puoi guardarli, non ancora aggiungerli.",
+  "scanUnknownCode": "Nessuna bobina né prodotto con il codice {{code}}.",
   "camDetach": "Stacca",
   "friendViewInv": "Vedi inventario",
   "avatarPromptTitle": "Sei unico. Fallo vedere.",
@@ -2089,8 +2090,11 @@
   "labelKindProduct": "Etichetta filamento",
   "labelNoQr": "Questa bobina ha un vecchio identificativo senza link QR: la sua etichetta si stampa senza codice.",
   "labelTemplate": "Formato",
-  "labelSlots": "Valori",
   "labelSlotNone": "Vuoto",
+  "labelSlotsHint": "Fai clic su una riga dell’etichetta per scegliere cosa mostra.",
+  "labelSlotAdd": "Aggiungi un valore",
+  "labelNote": "Nota",
+  "labelNoteAdd": "Aggiungi la nota della bobina",
   "labelSlotTd": "TD",
   "labelPrint": "Stampa",
   "labelBle": "Stampante di etichette Bluetooth",
@@ -2100,21 +2104,32 @@
   "labelBleDone": "Stampata su {{name}}.",
   "labelBleNone": "Nessuna stampante in vista. È accesa, e non se la tiene il telefono?",
   "labelBleChoose": "Più stampanti nei paraggi. Quale?",
-  "labelBlePrintTo": "Stampa su {{name}}",
   "labelBleChange": "Cambia",
-  "labelBlePickTitle": "Stampanti Bluetooth",
+  "labelBlePickTitle": "Stampanti di etichette",
   "labelBleDefault": "Predefinita",
   "labelBleCompat": "Stampanti compatibili",
-  "bulkLabels": "Etichette",
-  "labelBlePrintN": {
-    "one": "Stampa {{n}} etichetta su {{name}}",
-    "other": "Stampa {{n}} etichette su {{name}}"
+  "labelNetTitle": "In rete",
+  "labelNetSearch": "Ricerca di stampanti Brother QL…",
+  "labelNetNone": "Nessuna Brother QL annunciata in rete. Digita il suo indirizzo qui sotto.",
+  "labelNetAddressPh": "Indirizzo IP della stampante",
+  "labelNetAdd": "Usa",
+  "labelNetNoAnswer": "Nessuna Brother QL ha risposto a {{host}}. È accesa e su questa rete?",
+  "labelNetNoRoll": "La stampante non ha detto quale rotolo contiene. Controlla che sia un rotolo Brother DK, ben inserito.",
+  "labelNetError": "La stampante è in errore (la spia è accesa). Premi una volta il tasto di accensione, poi stampa di nuovo.",
+  "labelSheet": "Foglio",
+  "labelSheetLabel": "Etichetta",
+  "labelSheetCorner": "A4 · angolo",
+  "labelSheetGrid": "A4 · griglia",
+  "labelCopies": "Copie",
+  "labelSheetCount": {
+    "one": "{{labels}} etichette su 1 foglio A4",
+    "other": "{{labels}} etichette su {{n}} fogli A4"
   },
+  "bulkLabels": "Etichette",
   "labelBatchCount": {
     "one": "{{n}} etichetta",
     "other": "{{n}} etichette"
   },
-  "labelOpenLink": "Vedi la pagina del QR",
   "labelCopyLink": "Copia link",
   "labelExportFailed": "L'etichetta non è uscita. Riprova.",
   "labelTpl_classic": "Classico",
@@ -3472,6 +3487,6 @@
     "other": "{{n}} etichette stampate su {{name}}."
   },
   "labelBatchFailed": "La stampante si è fermata dopo {{done}} / {{total}}. Controllala, poi riprendi.",
-  "labelBatchBleOnly": "Un lotto va a una stampante di etichette Bluetooth. Per PDF, PNG o SVG, apri l'etichetta di una sola bobina.",
-  "camWindowUnknown": "Tipo di telecamera sconosciuto"
+  "camWindowUnknown": "Tipo di telecamera sconosciuto",
+  "labelBatchPngSvg": "PNG e SVG: apri l’etichetta di una sola bobina."
 }

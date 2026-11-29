@@ -49,11 +49,11 @@
 | `labelTitle` / `labelToolbox` / `labelToolboxTip` / `labelProductCta` / `roTabLabel` | Label card title; the spool toolbox row that opens it and its ⓘ; the "Print its label" button (catalogue card, QR buttons); the product sheet's "QR label" tab |
 | `labelKindSpool` / `labelKindProduct` / `labelNoQr` | Label card: spool or product label; a legacy id printed without a QR |
 | `labelTemplate` / `labelTpl_classic` / `labelTpl_expanded` / `labelTpl_compact` / `labelTpl_slim` / `labelTpl_slicer` / `labelTpl_vertical` / `labelTpl_verticalBold` / `labelTpl_verticalCompact` / `labelTpl_qrOnly` | Label card: the nine templates |
-| `labelSlots` / `labelSlotNone` / `labelSlotTd` | Label card: the value slots (nozzle, bed, drying reuse `lbNozzle`, `lbBed`, `addProductDrying`; diameter `detDiameter`) |
-| `labelPrint` / `labelOpenLink` / `labelExportFailed` | Label card: Print button, the preview's "see the QR's page" hint, export error |
+| `labelSlotsHint` / `labelSlotAdd` / `labelSlotNone` / `labelSlotTd` / `labelNote` / `labelNoteAdd` | Label card: the values lines and the note line, chosen on the preview itself (the hint under it, the empty line's aria-label, the menu's Empty, the note entry and its key's aria-label; nozzle, bed, drying reuse `lbNozzle`, `lbBed`, `addProductDrying`; diameter `detDiameter`) |
+| `labelPrint` / `labelExportFailed` | Label card: Print button, export error |
 | `labelBle` / `labelBleSearch` / `labelBleChoose` / `labelBleConnect` / `labelBlePrinting` / `labelBleDone` / `labelBleNone` | Label card: the Bluetooth label printer button and its steps (searching, which printer when several are in range, connecting, printing, printed on `{{name}}`, no printer found) |
-| `labelBlePrintTo` / `labelBleChange` / `labelBlePickTitle` / `labelBleDefault` / `labelBleCompat` | Label card: the main key "Print on `{{name}}`" (the default printer's model, Bluetooth icon), the aria-label of the Bluetooth-icon key beside it that changes it, the window listing the printers in range (title "Bluetooth printers", the "Default" pill) and the link to the wiki's compatible printers page |
-| `bulkLabels` / `labelBatchCount` / `labelBlePrintN` / `labelBatchPrint` / `labelBatchStop` / `labelBatchProgress` / `labelBatchResume` / `labelBatchStopped` / `labelBatchDone` / `labelBatchFailed` / `labelBatchBleOnly` | Labels in a batch: the bulk bar's key, the card's count, "Print N labels on `{{name}}`" (or without a default printer), Stop, "Label `{{done}}` / `{{total}}`…", resume from label `{{n}}`, stopped / printed / dropped messages, and the note that a batch is Bluetooth only |
+| `labelBleChange` / `labelBlePickTitle` / `labelBleDefault` / `labelBleCompat` | Label card: the main key reads `labelPrint` (or `labelBatchPrint`) over the default printer's model on a second line; the aria-label of the key beside it that changes the printer, the window listing the label printers (title "Label printers", the "Default" pill) and the link to the wiki's compatible printers page |
+| `bulkLabels` / `labelBatchCount` / `labelBatchPrint` / `labelBatchStop` / `labelBatchProgress` / `labelBatchResume` / `labelBatchStopped` / `labelBatchDone` / `labelBatchFailed` | Labels in a batch: the bulk bar's key, the card's count, "Print N labels" (the printer's model under it), Stop, "Label `{{done}}` / `{{total}}`…", resume from label `{{n}}`, stopped / printed / dropped messages |
 | `linkValuesUpdate` / `linkValuesUpdateNote` / `linkValuesInfo` / `linkValuesHoldTip` / `spoolLinkNotMine` | Spool links (QR, `?spool=`, `tigertag://spool/`): the held banner proposing a link's weight / note, its ⓘ and hold tip; a link to a spool not in the inventory(no answer from qr.tigertag.io) |
 | `spoolLinkForeign` / `spoolLinkPrivate` / `qrLinkNoProduct` / `qrLinkNewer` | A pasted or scanned qr.tigertag.io link: the product card's line for someone else's spool, that spool having no product to show (404), a product link to no product (or one unknown), a label from a newer version |
 | `toolFormatRfid` / `toolFormatRfid2` / `toolFormatRfidTip` | Toolbox "Erase the {{tier}}" action — 1 chip / 2 chips label (`{{tier}}` = TigerTag / TigerTag+) + ⓘ info bubble (writes the official TigerTag Init payload → reusable TigerTag) |
@@ -276,3 +276,12 @@ One key on the board's bar: `boardCamAllLabel` beside a pause or play icon, with
 
 ### Series sections (inventory and catalogue grids, Colours | Series)
 The Colours | Series selector: `gridGroupColors`, `gridGroupSeries`, its aria-label `gridGroupAria`. A heading shows the series name, the brand and the count (no key); `seriesNone` names the section of products without a series. The inventory sort menu's Series entry reuses `thSeries`.
+
+### Barcode / QR scanner anywhere (renderer/inventory.js `_codeScanned`)
+`scanUnknownCode` (`{{code}}`): a scan outside any field that no spool and no catalogue product carries.
+
+### Brother QL on the network (renderer/labels/index.js `printerChooser`, ql-printer.js)
+`labelNetTitle` (the window's network section), `labelNetSearch` / `labelNetNone` (the mDNS look and its empty answer), `labelNetAddressPh` / `labelNetAdd` (an address typed), `labelNetNoAnswer` (`{{host}}`), `labelNetNoRoll`, `labelNetError` (the print's message line). The window's title `labelBlePickTitle` covers both kinds of printer.
+
+### Label card: sheet and copies (renderer/labels/index.js)
+`labelSheet` (the choice's heading), `labelSheetLabel` / `labelSheetCorner` / `labelSheetGrid` (its three options), `labelCopies` (the − n + control's aria-label), `labelSheetCount` (plural on `{{n}}` sheets, `{{labels}}`), `labelBatchPngSvg` (a batch's hint: PNG and SVG one spool at a time).

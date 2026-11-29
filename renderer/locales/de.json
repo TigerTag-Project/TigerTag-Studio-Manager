@@ -2035,6 +2035,7 @@
   "viewGroupPrinters": "Drucker",
   "viewGroupCatalog": "Katalog",
   "catalogTypeUnsupported": "{{type}}-Produkte kannst du vorerst nur ansehen, noch nicht hinzufügen.",
+  "scanUnknownCode": "Keine Spule und kein Produkt mit dem Code {{code}}.",
   "camDetach": "Abdocken",
   "friendViewInv": "Inventar ansehen",
   "avatarPromptTitle": "Sie sind einzigartig. Zeigen Sie es.",
@@ -2089,8 +2090,11 @@
   "labelKindProduct": "Filament-Etikett",
   "labelNoQr": "Diese Spule hat eine alte ID ohne QR-Link: Ihr Etikett wird ohne Code gedruckt.",
   "labelTemplate": "Format",
-  "labelSlots": "Werte",
   "labelSlotNone": "Leer",
+  "labelSlotsHint": "Klicke auf eine Zeile des Etiketts, um zu wählen, was sie zeigt.",
+  "labelSlotAdd": "Wert hinzufügen",
+  "labelNote": "Notiz",
+  "labelNoteAdd": "Notiz der Spule hinzufügen",
   "labelSlotTd": "TD",
   "labelPrint": "Drucken",
   "labelBle": "Bluetooth-Etikettendrucker",
@@ -2100,21 +2104,32 @@
   "labelBleDone": "Gedruckt auf {{name}}.",
   "labelBleNone": "Kein Drucker in Sicht. Ist er an und nicht vom Handy belegt?",
   "labelBleChoose": "Mehrere Drucker in Reichweite. Welcher?",
-  "labelBlePrintTo": "Auf {{name}} drucken",
   "labelBleChange": "Wechseln",
-  "labelBlePickTitle": "Bluetooth-Drucker",
+  "labelBlePickTitle": "Etikettendrucker",
   "labelBleDefault": "Standard",
   "labelBleCompat": "Kompatible Drucker",
-  "bulkLabels": "Etiketten",
-  "labelBlePrintN": {
-    "one": "{{n}} Etikett auf {{name}} drucken",
-    "other": "{{n}} Etiketten auf {{name}} drucken"
+  "labelNetTitle": "Im Netzwerk",
+  "labelNetSearch": "Suche nach Brother-QL-Druckern…",
+  "labelNetNone": "Kein Brother QL im Netzwerk angekündigt. Gib unten seine Adresse ein.",
+  "labelNetAddressPh": "IP-Adresse des Druckers",
+  "labelNetAdd": "Verwenden",
+  "labelNetNoAnswer": "Unter {{host}} hat kein Brother QL geantwortet. Ist er an und in diesem Netzwerk?",
+  "labelNetNoRoll": "Der Drucker hat nicht gemeldet, welche Rolle eingelegt ist. Prüfe, ob es eine Brother-DK-Rolle ist und richtig sitzt.",
+  "labelNetError": "Der Drucker meldet einen Fehler (Lampe leuchtet). Drücke einmal seine Ein-Taste und drucke dann erneut.",
+  "labelSheet": "Blatt",
+  "labelSheetLabel": "Etikett",
+  "labelSheetCorner": "A4 · Ecke",
+  "labelSheetGrid": "A4 · Raster",
+  "labelCopies": "Kopien",
+  "labelSheetCount": {
+    "one": "{{labels}} Etiketten auf 1 A4-Blatt",
+    "other": "{{labels}} Etiketten auf {{n}} A4-Blättern"
   },
+  "bulkLabels": "Etiketten",
   "labelBatchCount": {
     "one": "{{n}} Etikett",
     "other": "{{n}} Etiketten"
   },
-  "labelOpenLink": "Seite des QR-Codes ansehen",
   "labelCopyLink": "Link kopieren",
   "labelExportFailed": "Das Etikett kam nicht heraus. Versuch es nochmal.",
   "labelTpl_classic": "Klassisch",
@@ -3472,6 +3487,6 @@
     "other": "{{n}} Etiketten auf {{name}} gedruckt."
   },
   "labelBatchFailed": "Der Drucker ist nach {{done}} / {{total}} ausgestiegen. Prüf ihn und mach dann weiter.",
-  "labelBatchBleOnly": "Ein Stapel geht an einen Bluetooth-Etikettendrucker. Für PDF, PNG oder SVG öffne das Etikett einer einzelnen Spule.",
-  "camWindowUnknown": "Unbekannter Kameratyp"
+  "camWindowUnknown": "Unbekannter Kameratyp",
+  "labelBatchPngSvg": "PNG und SVG: öffne das Etikett einer einzelnen Spule."
 }

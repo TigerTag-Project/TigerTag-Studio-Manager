@@ -5229,6 +5229,7 @@ import { initScreenTools } from './ai/screen-tools.js';
         series: clean(r.series), material: clean(r.material),
         hexes: _productHexList(r).map(h => h.slice(0, 7)),
         name: clean(r.colorName) || clean(r.productName) || [clean(r.aspect1), clean(r.aspect2)].filter(Boolean).join(" "),
+        note: clean(r.note),   // the spool's own note, printed under the name when switched on
         values: {
           nozzle: rng(tp.nozzleMin, tp.nozzleMax), bed: rng(tp.bedMin, tp.bedMax),
           dry: tp.dryTemp ? `${tp.dryTemp} °C${tp.dryTime ? " · " + tp.dryTime + " h" : ""}` : "",
@@ -16492,7 +16493,14 @@ import { initScreenTools } from './ai/screen-tools.js';
     return true;
   };
   $("searchInv").addEventListener("keydown", e => {
-    if (e.key === "Enter" && _qrLinkEntered(e.target, _qrTypedReader(e.target))) e.preventDefault();
+    if (e.key !== "Enter") return;
+    // A US-layout scanner on an AZERTY computer typed the digits as their
+    // punctuation ("&é\"'(-è_çà"): put the code back before anything reads it.
+    const fixed = _azertyDigits(e.target.value);
+    if (fixed !== e.target.value) { e.target.value = fixed; state.search = fixed.trim(); _refreshSearchClearVisibility(fixed); _onFilterChange(); }
+    if (_qrLinkEntered(e.target, _qrTypedReader(e.target))) { e.preventDefault(); return; }
+    // A code none of the spools carries: the catalogue product that does, ready to add.
+    if (_codeToCatalogue(e.target.value.trim())) e.preventDefault();
   });
   $("searchInv").addEventListener("input", e => {
     const v = e.target.value;
@@ -16512,6 +16520,85 @@ import { initScreenTools } from './ai/screen-tools.js';
     _refreshSearchClearVisibility(v);
     _onFilterChange();
   });
+  /* ── A barcode / QR scanner, anywhere in the app (#310) ──────────────────────
+     A USB scanner is a keyboard: it types the code in a burst and ends it with
+     Enter (some models: Tab). Into the search bar it is a search like any other.
+     With no field focused it used to go nowhere: a burst of quick keys outside
+     any field, closed by Enter / Tab, is now taken as a scan (`_codeScanned`).
+     A focused field keeps every key, and typing by hand (keys more than 45 ms
+     apart) or a held key (auto-repeat) is never taken for one.
+     The order is the search's own: a QR link opens what it designates
+     (`_qrLinkOpen`); a code one of the spools carries shows those spools; a code
+     only the catalogue knows opens that product, ready to add (`_codeToCatalogue`).
+     Idea from #344 (juditech3D), rewritten. */
+  const SCAN_GAP_MS = 45, SCAN_MIN_LEN = 6;
+  let _scanBuf = "", _scanAt = 0;
+  // A digit is read from the key PRESSED, not the character it gave: a scanner set to
+  // the US layout on an AZERTY computer presses the digit keys without Shift, which
+  // type "&é\"'(-è_çà" there. `e.code` names the physical key whatever the layout.
+  const _scanChar = e => /^(?:Digit|Numpad)(\d)$/.exec(e.code || "")?.[1] ?? (e.key.length === 1 ? e.key : "");
+  const _isEditable = el => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+  document.addEventListener("keydown", e => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || _isEditable(e.target)) { _scanBuf = ""; return; }
+    const now = performance.now();
+    if (now - _scanAt > SCAN_GAP_MS) _scanBuf = "";
+    _scanAt = now;
+    if (e.key === "Enter" || e.key === "Tab") {
+      const code = _scanBuf.trim();
+      _scanBuf = "";
+      if (code.length < SCAN_MIN_LEN) return;
+      e.preventDefault();          // the scan's Enter must not also press the focused button
+      e.stopPropagation();
+      _codeScanned(code);
+      return;
+    }
+    _scanBuf += _scanChar(e);
+  }, true);
+  // The AZERTY digit row typed unshifted (see `_scanChar`), back to digits — only
+  // when the whole text is made of it, so a real word is never touched.
+  const _AZ_DIGITS = { "&": "1", "é": "2", '"': "3", "'": "4", "(": "5", "-": "6", "è": "7", "_": "8", "ç": "9", "à": "0" };
+  const _azertyDigits = v => /^[&é"'(\-è_çà]{6,}$/.test(String(v || "").trim()) ? String(v).trim().replace(/./g, c => _AZ_DIGITS[c]) : v;
+  // A scan outside any field: the search bar's own path, as if it had been scanned there.
+  function _codeScanned(code) {
+    const link = /qr\.tigertag\.io\//i.test(code) ? parseQrLink(code) : null;
+    if (link) { _qrLinkOpen(link, "qr_scanner"); return; }
+    if (_codeToCatalogue(code)) return;
+    // A spool's code — or an unknown one, searched and said so: the inventory shows it.
+    if (!["grid", "table"].includes(state.viewMode)) setViewMode("grid");
+    const inp = $("searchInv");
+    if (inp) inp.value = code;
+    state.search = code;
+    state.locateUid = null;
+    _refreshSearchClearVisibility(code);
+    _onFilterChange();
+    if (!state.rows.some(r => !r.deleted && _rowIsExactCode(r, code.toLowerCase()))) _flashMessage(t("scanUnknownCode", { code }));
+  }
+  /* A code none of the spools carries but a catalogue product does (barcode, SKU
+     or id, exactly): the Catalogue view on it, its card open when it is the only
+     one — scanning the same box again keeps that card. In the Catalogue already,
+     the search there finds it; one product still gets its card. False when the
+     code is a spool's, or no product's. */
+  function _codeToCatalogue(code) {
+    if (!code || code.includes(" ") || !_catCodeish(code)) return false;
+    const q = code.toLowerCase();
+    const inCatalogue = _isCatalogMode(state.viewMode);
+    if (!inCatalogue && state.rows.some(r => !r.deleted && _rowIsExactCode(r, q))) return false;
+    if (!_catalogIndex.length) _catalogLoadCache();
+    const hits = _catalogIndex.filter(e => [e.it.barcode, e.it.sku, e.it.id].some(v => String(v ?? "").toLowerCase() === q)).map(e => e.it);
+    if (!hits.length) return false;
+    if (!inCatalogue) setViewMode("catalogGrid");
+    const inp = $("searchInv");
+    if (inp) inp.value = code;
+    state.search = code;
+    _refreshSearchClearVisibility(code);
+    _onFilterChange();
+    if (hits.length === 1) {
+      _catViewSelectedId = String(hits[0].id);   // selected outright: a second scan keeps the card
+      requestAnimationFrame(() => _catViewPaintSelection());
+      _catViewProductCard(hits[0]).catch(e => console.warn("[scan] product card:", e?.message));
+    }
+    return true;
+  }
   // Clear button — wipes the input, refocuses for further typing, and
   // re-renders the inventory immediately. We dispatch an `input` event
   // too so anything else listening (e.g. future autocomplete) sees the

@@ -214,7 +214,7 @@ Manual spool creation: full chip-schema editor with bottom-sheets. All helpers p
 
 ---
 
-## RFID encode / burn modal — cem (L16468-17088)
+## RFID encode / burn modal — cem (L16468-17436)
 | L | What | Anchors |
 |---|---|---|
 | 6025-6116 | **`_burnRfid(r)`** — writes a chip from a row | `_burnRfid` |

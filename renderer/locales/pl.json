@@ -2047,6 +2047,7 @@
   "viewGroupPrinters": "Drukarki",
   "viewGroupCatalog": "Katalog",
   "catalogTypeUnsupported": "Produkty {{type}} można na razie tylko oglądać — dodawanie jeszcze nie działa.",
+  "scanUnknownCode": "Brak szpuli ani produktu z kodem {{code}}.",
   "camDetach": "Odłącz",
   "friendViewInv": "Zobacz asortyment",
   "avatarPromptTitle": "Jesteś jedyny w swoim rodzaju. Pokaż to.",
@@ -2101,8 +2102,11 @@
   "labelKindProduct": "Etykieta filamentu",
   "labelNoQr": "Ta szpula ma stary identyfikator bez linku QR: jej etykieta drukuje się bez kodu.",
   "labelTemplate": "Format",
-  "labelSlots": "Wartości",
   "labelSlotNone": "Puste",
+  "labelSlotsHint": "Kliknij wiersz etykiety, aby wybrać, co pokazuje.",
+  "labelSlotAdd": "Dodaj wartość",
+  "labelNote": "Notatka",
+  "labelNoteAdd": "Dodaj notatkę szpuli",
   "labelSlotTd": "TD",
   "labelPrint": "Drukuj",
   "labelBle": "Drukarka etykiet Bluetooth",
@@ -2112,21 +2116,34 @@
   "labelBleDone": "Wydrukowano na {{name}}.",
   "labelBleNone": "Żadnej drukarki w zasięgu. Jest włączona i nie zajął jej telefon?",
   "labelBleChoose": "Kilka drukarek w zasięgu. Która?",
-  "labelBlePrintTo": "Drukuj na {{name}}",
   "labelBleChange": "Zmień",
-  "labelBlePickTitle": "Drukarki Bluetooth",
+  "labelBlePickTitle": "Drukarki etykiet",
   "labelBleDefault": "Domyślna",
   "labelBleCompat": "Zgodne drukarki",
-  "bulkLabels": "Etykiety",
-  "labelBlePrintN": {
-    "one": "Drukuj {{n}} etykietę na {{name}}",
-    "other": "Drukuj etykiety na {{name}}: {{n}}"
+  "labelNetTitle": "W sieci",
+  "labelNetSearch": "Szukam drukarek Brother QL…",
+  "labelNetNone": "W sieci nie ogłasza się żadna Brother QL. Wpisz jej adres poniżej.",
+  "labelNetAddressPh": "Adres IP drukarki",
+  "labelNetAdd": "Użyj",
+  "labelNetNoAnswer": "Pod adresem {{host}} nie odpowiedziała żadna Brother QL. Czy jest włączona i w tej sieci?",
+  "labelNetNoRoll": "Drukarka nie podała, jaka rolka jest założona. Sprawdź, czy to rolka Brother DK, poprawnie założona.",
+  "labelNetError": "Drukarka zgłasza błąd (świeci lampka). Naciśnij raz jej przycisk zasilania i wydrukuj ponownie.",
+  "labelSheet": "Arkusz",
+  "labelSheetLabel": "Etykieta",
+  "labelSheetCorner": "A4 · róg",
+  "labelSheetGrid": "A4 · siatka",
+  "labelCopies": "Kopie",
+  "labelSheetCount": {
+    "one": "{{labels}} etykiet na 1 arkuszu A4",
+    "few": "{{labels}} etykiet na {{n}} arkuszach A4",
+    "many": "{{labels}} etykiet na {{n}} arkuszach A4",
+    "other": "{{labels}} etykiet na {{n}} arkuszach A4"
   },
+  "bulkLabels": "Etykiety",
   "labelBatchCount": {
     "one": "{{n}} etykieta",
     "other": "Etykiety: {{n}}"
   },
-  "labelOpenLink": "Zobacz stronę kodu QR",
   "labelCopyLink": "Kopiuj link",
   "labelExportFailed": "Etykieta nie wyszła. Spróbuj jeszcze raz.",
   "labelTpl_classic": "Klasyczny",
@@ -3510,6 +3527,6 @@
     "other": "Wydrukowano etykiety na {{name}}: {{n}}."
   },
   "labelBatchFailed": "Drukarka odpadła po {{done}} / {{total}}. Sprawdź ją i wznów.",
-  "labelBatchBleOnly": "Partia trafia na drukarkę etykiet Bluetooth. PDF, PNG lub SVG: otwórz etykietę jednej szpuli.",
-  "camWindowUnknown": "Nieznany typ kamery"
+  "camWindowUnknown": "Nieznany typ kamery",
+  "labelBatchPngSvg": "PNG i SVG: otwórz etykietę jednej szpuli."
 }

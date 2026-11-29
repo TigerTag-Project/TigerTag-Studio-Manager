@@ -393,6 +393,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   blePrefer: (opts) => ipcRenderer.invoke('ble:prefer', opts || {}),
   bleChoose: (id) => ipcRenderer.invoke('ble:choose', id),
   bleCancel: () => ipcRenderer.invoke('ble:cancel'),
+  // A Brother QL label printer on the network (renderer/labels/ql-printer.js).
+  qlDiscover: () => ipcRenderer.invoke('ql:discover'),
+  qlRoll: (printer) => ipcRenderer.invoke('ql:roll', printer),
+  qlPrint: (job) => ipcRenderer.invoke('ql:print', job),
   onBleDevices: (callback) => { const h = (_e, list) => callback(list); ipcRenderer.on('ble:devices', h); return () => ipcRenderer.removeListener('ble:devices', h); },
   onBleGaveUp: (callback) => { const h = () => callback(); ipcRenderer.on('ble:gave-up', h); return () => ipcRenderer.removeListener('ble:gave-up', h); },
   // A TigerTag+ backup decoded: { ok, certified, raw } (the Restore card's preview).

@@ -102,6 +102,7 @@
   .icon-emoji         { -webkit-mask-image: url('../../assets/svg/icons/icon_emoji.svg'); mask-image: url('../../assets/svg/icons/icon_emoji.svg'); }
   .icon-image     { -webkit-mask-image: url('../../assets/svg/icons/icon_image.svg');        mask-image: url('../../assets/svg/icons/icon_image.svg'); }
   .icon-printer   { -webkit-mask-image: url('../../assets/svg/icons/icon_printer.svg');      mask-image: url('../../assets/svg/icons/icon_printer.svg'); }
+  .icon-print-paper { -webkit-mask-image: url('../../assets/svg/icons/icon_print_paper.svg'); mask-image: url('../../assets/svg/icons/icon_print_paper.svg'); }   /* a paper printer (Lucide "printer"); icon-printer is a 3D printer */
   .icon-qr        { -webkit-mask-image: url('../../assets/svg/icons/icon_qr.svg');           mask-image: url('../../assets/svg/icons/icon_qr.svg'); }
   /* Extra illustration icons (What's New + general use). */
   .icon-mail      { -webkit-mask-image: url('../../assets/svg/icons/icon_mail.svg');         mask-image: url('../../assets/svg/icons/icon_mail.svg'); }

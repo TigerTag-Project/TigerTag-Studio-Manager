@@ -2035,6 +2035,7 @@
   "viewGroupPrinters": "Printers",
   "viewGroupCatalog": "Catalogue",
   "catalogTypeUnsupported": "{{type}} products are browse-only for now — you can look, not add yet.",
+  "scanUnknownCode": "No spool or product with the code {{code}}.",
   "camDetach": "Detach",
   "friendViewInv": "View inventory",
   "avatarPromptTitle": "You're unique. Look like it.",
@@ -2089,8 +2090,11 @@
   "labelKindProduct": "Filament Label",
   "labelNoQr": "This spool has an old id with no QR link: its label prints without a code.",
   "labelTemplate": "Format",
-  "labelSlots": "Values",
   "labelSlotNone": "Empty",
+  "labelSlotsHint": "Click a line of the label to choose what it shows.",
+  "labelSlotAdd": "Add a value",
+  "labelNote": "Note",
+  "labelNoteAdd": "Add the spool’s note",
   "labelSlotTd": "TD",
   "labelPrint": "Print",
   "labelBle": "Bluetooth label printer",
@@ -2100,21 +2104,32 @@
   "labelBleDone": "Printed on {{name}}.",
   "labelBleNone": "No printer in sight. Is it on, and not hogged by the phone?",
   "labelBleChoose": "Several printers in range. Which one?",
-  "labelBlePrintTo": "Print on {{name}}",
   "labelBleChange": "Change",
-  "labelBlePickTitle": "Bluetooth printers",
+  "labelBlePickTitle": "Label printers",
   "labelBleDefault": "Default",
   "labelBleCompat": "Compatible printers",
-  "bulkLabels": "Labels",
-  "labelBlePrintN": {
-    "one": "Print {{n}} label on {{name}}",
-    "other": "Print {{n}} labels on {{name}}"
+  "labelNetTitle": "On the network",
+  "labelNetSearch": "Looking for Brother QL printers…",
+  "labelNetNone": "No Brother QL announced on the network. Type its address below.",
+  "labelNetAddressPh": "Printer IP address",
+  "labelNetAdd": "Use",
+  "labelNetNoAnswer": "No Brother QL answered at {{host}}. Is it on, and on this network?",
+  "labelNetNoRoll": "The printer did not say which roll it holds. Check the roll is a Brother DK one, properly loaded.",
+  "labelNetError": "The printer is in error (its light is on). Press its Power button once, then print again.",
+  "labelSheet": "Sheet",
+  "labelSheetLabel": "Label",
+  "labelSheetCorner": "A4 · corner",
+  "labelSheetGrid": "A4 · grid",
+  "labelCopies": "Copies",
+  "labelSheetCount": {
+    "one": "{{labels}} labels on 1 A4 sheet",
+    "other": "{{labels}} labels on {{n}} A4 sheets"
   },
+  "bulkLabels": "Labels",
   "labelBatchCount": {
     "one": "{{n}} label",
     "other": "{{n}} labels"
   },
-  "labelOpenLink": "See the QR's page",
   "labelCopyLink": "Copy link",
   "labelExportFailed": "The label didn't come out. Try again.",
   "labelTpl_classic": "Classic",
@@ -3472,6 +3487,6 @@
     "other": "{{n}} labels printed on {{name}}."
   },
   "labelBatchFailed": "The printer dropped out after {{done}} / {{total}}. Check it, then resume.",
-  "labelBatchBleOnly": "A batch goes to a Bluetooth label printer. For PDF, PNG or SVG, open one spool's label.",
-  "camWindowUnknown": "Unknown camera type"
+  "camWindowUnknown": "Unknown camera type",
+  "labelBatchPngSvg": "PNG and SVG: open one spool’s label."
 }

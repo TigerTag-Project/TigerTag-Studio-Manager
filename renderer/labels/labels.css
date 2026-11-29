@@ -19,6 +19,21 @@
 .lbl-seg--kind:has(.lbl-seg-btn:last-child.is-active)::before { transform: translateX(100%); }
 .lbl-seg--kind .lbl-seg-btn.lbl-seg-btn { border: 0; background: transparent; border-radius: 9px; transition: color .18s; }
 .lbl-seg--kind .lbl-seg-btn.is-active { background: transparent; color: var(--on-accent); }
+/* Copies: the plans' − n + control, in the print key's row and as tall as the key. */
+.lbl-ble-row .lbl-copies.rv-plan-zoom { flex: 0 0 auto; height: 40px; box-sizing: border-box; }
+.lbl-ble-row .lbl-copies button { width: 26px; min-width: 0; height: 26px; padding: 0; }
+.lbl-copies .lbl-copies-n.val.val { width: 22px; text-align: center; }
+.lbl-copies .lbl-copies-n { min-width: 18px; text-align: center; font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--text); }
+.lbl-copies button:disabled { opacity: .35; cursor: default; }
+/* The sheet, under Print / PDF (the outputs it changes): a slim line, the same sliding pill. */
+.lbl-sheet-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.lbl-sheet-lbl { flex: 0 0 auto; font-size: 12px; color: var(--muted); }
+.lbl-seg--sheet { flex: 1; min-width: 0; }
+.lbl-seg--sheet .lbl-seg-btn.lbl-seg-btn { padding: 5px 4px; font-size: 11.5px; white-space: nowrap; }
+.lbl-seg--kind.lbl-seg--sheet::before { width: calc(33.333% - 1.4px); }
+.lbl-seg--kind.lbl-seg--sheet:has(.lbl-seg-btn:nth-child(2).is-active)::before { transform: translateX(100%); }
+.lbl-seg--kind.lbl-seg--sheet:has(.lbl-seg-btn:nth-child(3).is-active)::before { transform: translateX(200%); }
+.lbl-hint.lbl-hint--sheet { text-align: center; margin: 6px 0 0; }
 .lbl-seg-btn.lbl-seg-btn { height: auto; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s; }
 .lbl-seg-btn:hover { border-color: var(--primary); }
 .lbl-seg-btn.is-active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--surface-2)); }
@@ -32,12 +47,6 @@
 /* While the preview loads: the paper is blank and a spinner turns on it (spin: 70-detail-misc.css). */
 .lbl-paper.is-loading .lbl-frame { opacity: 0; }
 .lbl-paper.is-loading::after { content: ""; position: absolute; inset: 0; margin: auto; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); border-top-color: transparent; animation: spin .8s linear infinite; }
-/* With a QR link, the paper is a button: it opens the page a scan lands on. */
-.lbl-paper--link.lbl-paper--link { padding: 0; border: 0; cursor: pointer; transition: transform .15s, box-shadow .15s; }
-.lbl-paper--link:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
-.lbl-open-hint { position: absolute; left: 50%; bottom: 6px; transform: translate(-50%, 4px); display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px; background: var(--primary); color: var(--on-accent); font-size: 11.5px; font-weight: 700; white-space: nowrap; opacity: 0; transition: opacity .15s, transform .15s; pointer-events: none; }
-.lbl-open-hint .icon { background-color: currentColor; }
-.lbl-paper--link:hover .lbl-open-hint, .lbl-paper--link:focus-visible .lbl-open-hint { opacity: 1; transform: translate(-50%, 0); }
 
 .lbl-tpls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }   /* nine templates, three rows of three */
 .lbl-tpl.lbl-tpl { height: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 9px 4px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; transition: border-color .15s, background .15s; }
@@ -46,7 +55,19 @@
 .lbl-tpl b { font-size: 12px; line-height: 1.2; text-align: center; }
 .lbl-tpl small { font-size: 10.5px; color: var(--muted); }
 
-.lbl-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* The values lines, chosen on the preview itself: a key over each line where it
+   prints (from the format's layout), shown on hover / focus; the empty one says +. */
+.lbl-stage { position: relative; }
+.lbl-hots { position: absolute; inset: 0; pointer-events: none; }
+.lbl-hot { position: absolute; pointer-events: auto; display: flex; align-items: center; justify-content: center; padding: 0; height: auto; min-height: 0; border: 1.5px dashed transparent; border-radius: 4px; background: transparent; cursor: pointer; transition: background .15s, border-color .15s; }
+.lbl-stage:hover .lbl-hot { border-color: color-mix(in srgb, var(--primary) 55%, transparent); }
+.lbl-hot:hover, .lbl-hot:focus-visible, .lbl-hot[aria-expanded="true"] { border-style: solid; border-color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, transparent); outline: none; }
+.lbl-hot .icon { background-color: var(--primary); opacity: 0; transition: opacity .15s; }
+.lbl-stage:hover .lbl-hot.is-empty .icon, .lbl-hot.is-empty:focus-visible .icon { opacity: 1; }
+.lbl-hint.lbl-hint--slots { text-align: center; margin: -2px 0 8px; }
+/* Its menu: the app's own (.rp-menu), each value with what it prints for this spool. */
+.lbl-menu .icon.is-off { visibility: hidden; }
+.lbl-menu-val { margin-left: 12px; color: var(--muted); font-size: 12px; white-space: nowrap; }
 /* The QR's link, copied: under the preview, which opens it on a click. */
 .lbl-linkrow { display: flex; justify-content: center; gap: 8px; margin: -4px 0 8px; }
 .lbl-linkrow .icon { background-color: currentColor; }
@@ -59,6 +80,11 @@
 /* Bluetooth first: the default printer's key, and the switch to another one beside it. */
 .lbl-ble-row { flex: 1 1 100%; display: flex; gap: 8px; }
 .lbl-ble-row .lbl-ble { flex: 1; min-height: 40px; font-size: 13.5px; }
+.lbl-ble-txt { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; line-height: 1.15; text-align: left; }
+.lbl-ble-txt b { font-weight: 700; white-space: nowrap; }
+.lbl-ble-txt small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 500; opacity: .85; }
+/* The copies: the same look as the printer key beside them (40 px, rounded 12). */
+.lbl-ble-row .lbl-copies.rv-plan-zoom { border-radius: 12px; background: var(--surface-2); padding: 0 5px; }
 .lbl-ble-row .lbl-ble-switch.lbl-ble-switch { flex: 0 0 40px; min-height: 40px; padding: 0; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-weight: 600; transition: border-color .15s, background .15s; }
 .lbl-ble-row .lbl-ble-switch.lbl-ble-switch:hover { border-color: var(--primary); }
 .lbl-ble-row .lbl-ble .icon, .lbl-ble-row .lbl-ble-switch .icon { width: 16px; height: 16px; }
@@ -82,6 +108,14 @@
 .lbl-ble-list { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 2px; text-align: left; }
 .lbl-ble-wait { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0; font-size: 12.5px; color: var(--muted); }
 .lbl-ble-wait .ttc-spinner { position: static; width: 16px; height: 16px; margin: 0; }
+/* The Brother QL printers on the network, under the Bluetooth ones (ql-printer.js). */
+.lbl-net { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); text-align: left; }
+.lbl-net-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.lbl-net-head .icon { background-color: var(--muted); }
+.lbl-net-add { display: flex; gap: 8px; margin-top: 8px; }
+.lbl-net-add .lbl-net-ip { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; }
+.lbl-net-add .lbl-net-ip:focus { outline: none; border-color: var(--primary); }
+.lbl-net-msg { min-height: 1em; margin: 6px 0 0; font-size: 12px; color: var(--muted); }
 .lbl-ble-dev { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var(--border);
   border-radius: 10px; background: var(--surface-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
 .lbl-ble-dev:hover { background: var(--surface-hover); border-color: var(--primary); }
