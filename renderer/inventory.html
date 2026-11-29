@@ -363,6 +363,12 @@
                reads as a headline figure, like the stat tiles above. Shown only
                in those views, via `body.catalog-filters`. -->
           <div class="cv-count" id="catalogViewStatus"></div>
+          <!-- Inventory and catalogue grids: by colour (one flat grid, the sort as
+               chosen) or by series (a section per brand + series, the sort inside). -->
+          <div class="eac-seg eac-seg--slide grid-group-seg" id="gridGroupSeg" role="tablist" data-i18n-aria="gridGroupAria" hidden>
+            <button type="button" class="eac-seg-btn" role="tab" data-group="colors" data-i18n="gridGroupColors">Colours</button>
+            <button type="button" class="eac-seg-btn" role="tab" data-group="series" data-i18n="gridGroupSeries">Series</button>
+          </div>
           <!-- Multi-select toggle → checkboxes + bulk-delete bar (own inventory only). -->
           <button id="btnSelectMode" class="inv-select-btn js-select-toggle" type="button" title="Select multiple">
             <span class="icon icon-check icon-13"></span>
@@ -431,6 +437,7 @@
           <select id="gridSort" class="inv-brand-filter" data-i18n-title="sortBy" title="Sort by">
             <option value="brand"           data-i18n="thBrand">Brand</option>
             <option value="material"        data-i18n="thMaterial">Material</option>
+            <option value="series"          data-i18n="thSeries">Series</option>
             <option value="colorName"       data-i18n="thName">Name</option>
             <option value="isPlus"          data-i18n="thType">Type</option>
             <option value="weightAvailable" data-i18n="thWeight">Weight avail.</option>

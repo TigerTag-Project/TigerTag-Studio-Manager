@@ -1306,6 +1306,11 @@
   /* Grid-only sort control: the column select (reuses .inv-brand-filter) + a
      square asc/desc toggle, matching the filter pills. */
   .inv-grid-sort { display: flex; gap: 4px; flex-shrink: 0; }
+  /* Colours | Series (#gridGroupSeg): the sliding segmented control, in the view
+     bar's actions beside Select and as tall as it (36 px). */
+  .eac-seg.eac-seg--slide.grid-group-seg { flex-shrink: 0; height: 36px; box-sizing: border-box; align-items: center; }
+  .eac-seg.eac-seg--slide.grid-group-seg .eac-seg-btn { height: 30px; }
+  .grid-group-seg[hidden] { display: none; }
   .inv-grid-sort[hidden] { display: none; }
   .inv-sort-dir {
     flex-shrink: 0; width: 40px; height: 40px; box-sizing: border-box;
@@ -1859,6 +1864,20 @@
      as far from the colour bars as the inventory grid did. The distance
      belongs to the view container, once. */
   .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: min-content; align-content: start; gap: 8px; }
+  /* Sorted by series (inventory and catalogue grids): one full-width heading per
+     brand + series, as on tigersystem.io's "Séries" view. */
+  .grid-series-head {
+    grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px;
+    padding: 14px 2px 2px; min-width: 0;
+  }
+  .grid-series-head:first-child { padding-top: 2px; }
+  .gsh-name { font-size: 15px; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gsh-brand { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .gsh-count { font-size: 12px; font-weight: 600; color: var(--muted); }
+  /* The same heading in a list view: a row across every column, no row chrome. */
+  .series-head-tr.series-head-tr > td { padding: 0 10px; border: none; background: transparent; cursor: default; }
+  .series-head-tr.series-head-tr:hover > td { background: transparent; }
+  .series-head-tr:first-child .grid-series-head { padding-top: 6px; }
   .spool-card {
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
     overflow: hidden; cursor: pointer; transition: box-shadow .15s, transform .1s, border-color .15s;

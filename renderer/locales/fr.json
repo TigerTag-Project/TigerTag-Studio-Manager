@@ -602,6 +602,10 @@
   "thMaterial": "Matière",
   "thBrand": "Marque",
   "thSeries": "Série",
+  "seriesNone": "Sans série",
+  "gridGroupColors": "Couleurs",
+  "gridGroupSeries": "Séries",
+  "gridGroupAria": "Afficher la grille par couleur ou par série",
   "thPrice": "Prix",
   "thMinQty": "Qté min.",
   "thName": "Nom",
@@ -1578,6 +1582,9 @@
   "boardTempTitle": "Température",
   "boardJobTitle": "Impression",
   "boardCamPlay": "Afficher le flux",
+  "boardCamAllLabel": "Caméras",
+  "boardCamPlayAll": "Afficher toutes les caméras",
+  "boardCamStopAll": "Couper toutes les caméras",
   "boardUnitsTitle": "Stockage filament",
   "boardWidgets": "Widgets",
   "unitsSplit": "Dégrouper les unités",
@@ -1884,6 +1891,13 @@
   "encOverwriteAccept": "Je comprends, écraser",
   "camWallEmptyTitle": "Aucune caméra en ligne",
   "camWallEmptySub": "Ajoute une imprimante avec caméra pour voir les flux en direct ici.",
+  "camWindowTitle": "Mur des caméras",
+  "camWindowWaiting": "En attente des caméras…",
+  "camWindowOffline": "Caméra hors ligne",
+  "camWindowCount": {
+    "one": "{{n}} caméra",
+    "other": "{{n}} caméras"
+  },
   "tutoStepXOfY": "Étape {{n}} sur {{total}}",
   "tutoPrev": "Précédent",
   "tutoNext": "Suivant",
@@ -3458,5 +3472,6 @@
     "other": "{{n}} étiquettes imprimées sur {{name}}."
   },
   "labelBatchFailed": "L'imprimante a décroché après {{done}} / {{total}}. Vérifie-la, puis reprends.",
-  "labelBatchBleOnly": "Un lot part sur une imprimante d'étiquettes Bluetooth. Pour un PDF, PNG ou SVG, ouvre l'étiquette d'une seule bobine."
+  "labelBatchBleOnly": "Un lot part sur une imprimante d'étiquettes Bluetooth. Pour un PDF, PNG ou SVG, ouvre l'étiquette d'une seule bobine.",
+  "camWindowUnknown": "Type de caméra inconnu"
 }

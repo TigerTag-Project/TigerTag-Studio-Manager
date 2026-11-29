@@ -612,6 +612,10 @@
   "thMaterial": "Материал",
   "thBrand": "Бренд",
   "thSeries": "Серия",
+  "seriesNone": "Без серии",
+  "gridGroupColors": "Цвета",
+  "gridGroupSeries": "Серии",
+  "gridGroupAria": "Показать сетку по цвету или по серии",
   "thPrice": "Цена",
   "thMinQty": "Мин. кол-во",
   "thName": "Название",
@@ -1588,6 +1592,9 @@
   "boardTempTitle": "Температура",
   "boardJobTitle": "Печать",
   "boardCamPlay": "Показать трансляцию",
+  "boardCamAllLabel": "Камеры",
+  "boardCamPlayAll": "Показать все камеры",
+  "boardCamStopAll": "Остановить все камеры",
   "boardUnitsTitle": "Хранение филамента",
   "boardWidgets": "Виджеты",
   "unitsSplit": "Разделить блоки",
@@ -1894,6 +1901,15 @@
   "encOverwriteAccept": "Понимаю, перезаписать",
   "camWallEmptyTitle": "Нет камер онлайн",
   "camWallEmptySub": "Добавьте принтер с камерой, чтобы видеть трансляции здесь.",
+  "camWindowTitle": "Стена камер",
+  "camWindowWaiting": "Ждём камеры…",
+  "camWindowOffline": "Камера не в сети",
+  "camWindowCount": {
+    "one": "{{n}} камера",
+    "few": "{{n}} камеры",
+    "many": "{{n}} камер",
+    "other": "{{n}} камеры"
+  },
   "tutoStepXOfY": "Шаг {{n}} из {{total}}",
   "tutoPrev": "Назад",
   "tutoNext": "Далее",
@@ -3494,5 +3510,6 @@
     "other": "Напечатано этикеток на {{name}}: {{n}}."
   },
   "labelBatchFailed": "Принтер отвалился после {{done}} / {{total}}. Проверь его и продолжи.",
-  "labelBatchBleOnly": "Пакет печатается на Bluetooth-принтере этикеток. Для PDF, PNG или SVG открой этикетку одной катушки."
+  "labelBatchBleOnly": "Пакет печатается на Bluetooth-принтере этикеток. Для PDF, PNG или SVG открой этикетку одной катушки.",
+  "camWindowUnknown": "Неизвестный тип камеры"
 }

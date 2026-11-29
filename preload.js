@@ -443,7 +443,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // ── Detached camera wall window ──────────────────────────────────────────
   // Opens (or focuses) a standalone window displaying all online printer cameras.
   // cameras: CamDescriptor[] — built by inventory.js _serializeCamerasForDetach()
-  openCamWindow: (cameras) => ipcRenderer.invoke('cam:open-detached', cameras),
+  // lang: the app's language — the window reads its own texts from the locale files.
+  openCamWindow: (cameras, lang) => ipcRenderer.invoke('cam:open-detached', cameras, lang),
+  // The app's language changed: the detached camera wall follows (no-op when closed).
+  camWindowLang: (lang) => ipcRenderer.send('cam:lang', lang),
   // Show native Save dialog and stream a timelapse video from the printer to disk.
   downloadTimelapse: (url, filename) => ipcRenderer.invoke('timelapse:download', url, filename),
   // Show native Save dialog and download an image (e.g. a QR code) to disk.

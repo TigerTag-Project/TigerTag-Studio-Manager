@@ -612,6 +612,10 @@
   "thMaterial": "Materiał",
   "thBrand": "Marka",
   "thSeries": "Seria",
+  "seriesNone": "Bez serii",
+  "gridGroupColors": "Kolory",
+  "gridGroupSeries": "Serie",
+  "gridGroupAria": "Pokaż siatkę według koloru lub serii",
   "thPrice": "Cena",
   "thMinQty": "Min. ilość",
   "thName": "Nazwa",
@@ -1588,6 +1592,9 @@
   "boardTempTitle": "Temperatura",
   "boardJobTitle": "Wydruk",
   "boardCamPlay": "Pokaż podgląd",
+  "boardCamAllLabel": "Kamery",
+  "boardCamPlayAll": "Pokaż wszystkie kamery",
+  "boardCamStopAll": "Zatrzymaj wszystkie kamery",
   "boardUnitsTitle": "Magazyn filamentu",
   "boardWidgets": "Widżety",
   "unitsSplit": "Rozdziel jednostki",
@@ -1894,6 +1901,15 @@
   "encOverwriteAccept": "Rozumiem, nadpisz",
   "camWallEmptyTitle": "Brak kamer online",
   "camWallEmptySub": "Dodaj drukarkę z kamerą, aby zobaczyć tutaj transmisje na żywo.",
+  "camWindowTitle": "Ściana kamer",
+  "camWindowWaiting": "Czekam na kamery…",
+  "camWindowOffline": "Kamera offline",
+  "camWindowCount": {
+    "one": "{{n}} kamera",
+    "few": "{{n}} kamery",
+    "many": "{{n}} kamer",
+    "other": "{{n}} kamery"
+  },
   "tutoStepXOfY": "Krok {{n}} z {{total}}",
   "tutoPrev": "Wstecz",
   "tutoNext": "Dalej",
@@ -3494,5 +3510,6 @@
     "other": "Wydrukowano etykiety na {{name}}: {{n}}."
   },
   "labelBatchFailed": "Drukarka odpadła po {{done}} / {{total}}. Sprawdź ją i wznów.",
-  "labelBatchBleOnly": "Partia trafia na drukarkę etykiet Bluetooth. PDF, PNG lub SVG: otwórz etykietę jednej szpuli."
+  "labelBatchBleOnly": "Partia trafia na drukarkę etykiet Bluetooth. PDF, PNG lub SVG: otwórz etykietę jednej szpuli.",
+  "camWindowUnknown": "Nieznany typ kamery"
 }

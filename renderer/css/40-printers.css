@@ -53,6 +53,9 @@
     flex: 1; min-height: 0; overflow: auto;
     position: relative;
   }
+  /* Watching a plan whose cards all fit (#341): nothing to scroll to, so the
+     wheel cannot slide the cards away (`_planFit`). */
+  .printers-scroll.printers-scroll.is-plan-fit { overflow: hidden; }
   /* The wheel scrolls the board (Ctrl / ⌘ + wheel zooms, #323): thin bars show where you are. */
   .printers-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
   .printers-scroll::-webkit-scrollbar-track, .printers-scroll::-webkit-scrollbar-corner { background: transparent; }
@@ -77,6 +80,8 @@
   /* Only the controls themselves take the pointer; the strip between them must
      not swallow a rubber band started near the top of the board. */
   .pv-plan-bar > * { pointer-events: auto; }
+  /* "Show all / Stop all cameras" hides while it has nothing to do. */
+  .pv-plan-bar > .rv-plan-btn[hidden] { display: none; }
 
 
   /* Connect / Disconnect button in the printer side-card header.
@@ -3516,6 +3521,9 @@ details[open] .pba-step-chev { transform: rotate(90deg); }
 .xc-gear:hover { background: color-mix(in srgb, var(--on-dark) 32%, transparent); }
 .xc-gear .icon { background-color: var(--on-dark); }
 .xc-view { position: relative; aspect-ratio: 16 / 9; background: var(--media-bg); }
+/* A card paused by the board's "Stop all cameras": its play key alone, centred. */
+.xc-view > .cam-play { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.xc-view > .cam-play:active { transform: translate(-50%, -50%) scale(.94); }
 .xc-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; }
 .xc-overlay {
   position: absolute; inset: 0; z-index: 2; display: none; flex-direction: column;

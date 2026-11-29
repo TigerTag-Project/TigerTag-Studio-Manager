@@ -602,6 +602,10 @@
   "thMaterial": "Material",
   "thBrand": "Marke",
   "thSeries": "Serie",
+  "seriesNone": "Ohne Serie",
+  "gridGroupColors": "Farben",
+  "gridGroupSeries": "Serien",
+  "gridGroupAria": "Raster nach Farbe oder nach Serie anzeigen",
   "thPrice": "Preis",
   "thMinQty": "Min. Menge",
   "thName": "Name",
@@ -1578,6 +1582,9 @@
   "boardTempTitle": "Temperatur",
   "boardJobTitle": "Druck",
   "boardCamPlay": "Stream anzeigen",
+  "boardCamAllLabel": "Kameras",
+  "boardCamPlayAll": "Alle Kameras zeigen",
+  "boardCamStopAll": "Alle Kameras stoppen",
   "boardUnitsTitle": "Filamentlager",
   "boardWidgets": "Widgets",
   "unitsSplit": "Einheiten trennen",
@@ -1884,6 +1891,13 @@
   "encOverwriteAccept": "Verstanden, überschreiben",
   "camWallEmptyTitle": "Keine Kameras online",
   "camWallEmptySub": "Fügen Sie einen Drucker mit Kamera hinzu, um Live-Übertragungen hier zu sehen.",
+  "camWindowTitle": "Kamerawand",
+  "camWindowWaiting": "Warte auf Kameras…",
+  "camWindowOffline": "Kamera offline",
+  "camWindowCount": {
+    "one": "{{n}} Kamera",
+    "other": "{{n}} Kameras"
+  },
   "tutoStepXOfY": "Schritt {{n}} von {{total}}",
   "tutoPrev": "Zurück",
   "tutoNext": "Weiter",
@@ -3458,5 +3472,6 @@
     "other": "{{n}} Etiketten auf {{name}} gedruckt."
   },
   "labelBatchFailed": "Der Drucker ist nach {{done}} / {{total}} ausgestiegen. Prüf ihn und mach dann weiter.",
-  "labelBatchBleOnly": "Ein Stapel geht an einen Bluetooth-Etikettendrucker. Für PDF, PNG oder SVG öffne das Etikett einer einzelnen Spule."
+  "labelBatchBleOnly": "Ein Stapel geht an einen Bluetooth-Etikettendrucker. Für PDF, PNG oder SVG öffne das Etikett einer einzelnen Spule.",
+  "camWindowUnknown": "Unbekannter Kameratyp"
 }

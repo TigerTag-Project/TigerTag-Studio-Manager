@@ -597,6 +597,10 @@
   "thMaterial": "材料",
   "thBrand": "品牌",
   "thSeries": "系列",
+  "seriesNone": "无系列",
+  "gridGroupColors": "颜色",
+  "gridGroupSeries": "系列",
+  "gridGroupAria": "按颜色或按系列显示网格",
   "thPrice": "价格",
   "thMinQty": "最低数量",
   "thName": "名称",
@@ -1573,6 +1577,9 @@
   "boardTempTitle": "温度",
   "boardJobTitle": "打印",
   "boardCamPlay": "显示画面",
+  "boardCamAllLabel": "摄像头",
+  "boardCamPlayAll": "显示所有摄像头",
+  "boardCamStopAll": "停止所有摄像头",
   "boardUnitsTitle": "耗材存储",
   "boardWidgets": "小组件",
   "unitsSplit": "拆分单元",
@@ -1879,6 +1886,13 @@
   "encOverwriteAccept": "我了解，覆盖",
   "camWallEmptyTitle": "没有在线摄像头",
   "camWallEmptySub": "添加带摄像头的打印机即可在此处查看实时画面。",
+  "camWindowTitle": "摄像头墙",
+  "camWindowWaiting": "正在等待摄像头…",
+  "camWindowOffline": "摄像头离线",
+  "camWindowCount": {
+    "one": "{{n}} 个摄像头",
+    "other": "{{n}} 个摄像头"
+  },
   "tutoStepXOfY": "第 {{n}} 步，共 {{total}} 步",
   "tutoPrev": "上一步",
   "tutoNext": "下一步",
@@ -3446,5 +3460,6 @@
     "other": "已在 {{name}} 上打印 {{n}} 张标签。"
   },
   "labelBatchFailed": "打印机在 {{done}} / {{total}} 后掉线了。检查一下再继续。",
-  "labelBatchBleOnly": "批量打印只发送到蓝牙标签打印机。需要 PDF、PNG 或 SVG 时，请打开单个线轴的标签。"
+  "labelBatchBleOnly": "批量打印只发送到蓝牙标签打印机。需要 PDF、PNG 或 SVG 时，请打开单个线轴的标签。",
+  "camWindowUnknown": "未知的摄像头类型"
 }

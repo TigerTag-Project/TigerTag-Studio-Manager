@@ -602,6 +602,10 @@
   "thMaterial": "Material",
   "thBrand": "Marca",
   "thSeries": "Série",
+  "seriesNone": "Sem série",
+  "gridGroupColors": "Cores",
+  "gridGroupSeries": "Séries",
+  "gridGroupAria": "Mostrar a grade por cor ou por série",
   "thPrice": "Preço",
   "thMinQty": "Qtd. mín.",
   "thName": "Nome",
@@ -1578,6 +1582,9 @@
   "boardTempTitle": "Temperatura",
   "boardJobTitle": "Impressão",
   "boardCamPlay": "Mostrar o vídeo",
+  "boardCamAllLabel": "Câmeras",
+  "boardCamPlayAll": "Mostrar todas as câmeras",
+  "boardCamStopAll": "Parar todas as câmeras",
   "boardUnitsTitle": "Armazenamento de filamento",
   "boardWidgets": "Widgets",
   "unitsSplit": "Separar unidades",
@@ -1884,6 +1891,13 @@
   "encOverwriteAccept": "Entendo, sobrescrever",
   "camWallEmptyTitle": "Nenhuma câmera online",
   "camWallEmptySub": "Adicione uma impressora com câmera para ver as transmissões ao vivo aqui.",
+  "camWindowTitle": "Mural de câmeras",
+  "camWindowWaiting": "Aguardando as câmeras…",
+  "camWindowOffline": "Câmera offline",
+  "camWindowCount": {
+    "one": "{{n}} câmera",
+    "other": "{{n}} câmeras"
+  },
   "tutoStepXOfY": "Passo {{n}} de {{total}}",
   "tutoPrev": "Anterior",
   "tutoNext": "Próximo",
@@ -3458,5 +3472,6 @@
     "other": "{{n}} etiquetas impressas na {{name}}."
   },
   "labelBatchFailed": "A impressora caiu depois de {{done}} / {{total}}. Confira e retome.",
-  "labelBatchBleOnly": "Um lote vai para uma impressora de etiquetas Bluetooth. Para PDF, PNG ou SVG, abra a etiqueta de um só carretel."
+  "labelBatchBleOnly": "Um lote vai para uma impressora de etiquetas Bluetooth. Para PDF, PNG ou SVG, abra a etiqueta de um só carretel.",
+  "camWindowUnknown": "Tipo de câmera desconhecido"
 }

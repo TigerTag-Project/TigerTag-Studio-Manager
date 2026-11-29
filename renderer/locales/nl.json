@@ -602,6 +602,10 @@
   "thMaterial": "Materiaal",
   "thBrand": "Merk",
   "thSeries": "Serie",
+  "seriesNone": "Zonder serie",
+  "gridGroupColors": "Kleuren",
+  "gridGroupSeries": "Series",
+  "gridGroupAria": "Raster tonen per kleur of per serie",
   "thPrice": "Prijs",
   "thMinQty": "Min. aantal",
   "thName": "Naam",
@@ -1578,6 +1582,9 @@
   "boardTempTitle": "Temperatuur",
   "boardJobTitle": "Print",
   "boardCamPlay": "Beeld tonen",
+  "boardCamAllLabel": "Camera’s",
+  "boardCamPlayAll": "Alle camera’s tonen",
+  "boardCamStopAll": "Alle camera’s stoppen",
   "boardUnitsTitle": "Filamentopslag",
   "boardWidgets": "Widgets",
   "unitsSplit": "Eenheden splitsen",
@@ -1884,6 +1891,13 @@
   "encOverwriteAccept": "Ik begrijp het, overschrijven",
   "camWallEmptyTitle": "Geen camera's online",
   "camWallEmptySub": "Voeg een printer met camera toe om hier livebeelden te zien.",
+  "camWindowTitle": "Camerawand",
+  "camWindowWaiting": "Wachten op camera’s…",
+  "camWindowOffline": "Camera offline",
+  "camWindowCount": {
+    "one": "{{n}} camera",
+    "other": "{{n}} camera’s"
+  },
   "tutoStepXOfY": "Stap {{n}} van {{total}}",
   "tutoPrev": "Vorige",
   "tutoNext": "Volgende",
@@ -3458,5 +3472,6 @@
     "other": "{{n}} labels afgedrukt op {{name}}."
   },
   "labelBatchFailed": "De printer haakte af na {{done}} / {{total}}. Check hem en ga verder.",
-  "labelBatchBleOnly": "Een reeks gaat naar een Bluetooth-labelprinter. Voor PDF, PNG of SVG open je het label van één spoel."
+  "labelBatchBleOnly": "Een reeks gaat naar een Bluetooth-labelprinter. Voor PDF, PNG of SVG open je het label van één spoel.",
+  "camWindowUnknown": "Onbekend cameratype"
 }

@@ -313,6 +313,12 @@ function watchLive(cam, el) {
 }
 
 function wireCards(root) {
+  // A card the board's "Stop all cameras" paused: its own play key brings that one back.
+  root.querySelectorAll("[data-xc-play]").forEach(b => b.addEventListener("click", e => {
+    e.preventDefault(); e.stopPropagation();
+    _boardPaused.delete(b.dataset.xcPlay);
+    _api.onChange();   // the card's markup changed, so the board redraws it
+  }));
   root.querySelectorAll(".xc-board-card").forEach(card => {
     const cam = _cams.find(c => c.id === card.dataset.id);
     const el = card.querySelector(".xc-media");
@@ -402,13 +408,30 @@ export async function extCamBoardSave(cam, x, y, z) {
   catch (e) { console.warn("[ext-cam] board position save failed:", e?.code || e?.message); }
 }
 
+/* The board's "Stop all cameras" pauses these cards too: a paused card draws no
+   picture element, so nothing reads it and the sweeper closes its stream. Session
+   only, like the printers' play keys: Studio reopened shows them live again. */
+const _boardPaused = new Set();
+const _boardCams = () => _cams.filter(c => !_api.linkedIds().has(c.id));
+/** True while an external camera card of the board is streaming. */
+export const extCamBoardLive = () => _boardCams().some(c => !_boardPaused.has(c.id));
+/** True while an external camera card of the board is paused. */
+export const extCamBoardPaused = () => _boardCams().some(c => _boardPaused.has(c.id));
+/** Pause every external camera card of the board; the caller redraws the board. */
+export function extCamBoardPauseAll() { _boardCams().forEach(c => _boardPaused.add(c.id)); }
+/** Bring every paused card back; the caller redraws the board. */
+export function extCamBoardResumeAll() { _boardPaused.clear(); }
+
 function boardCardHtml(c) {
   const { esc, t } = ctx;
-  const media = c.protocol === "webrtc"
+  const paused = _boardPaused.has(c.id);
+  const media = paused
+    ? `<button type="button" class="cam-play" data-xc-play="${esc(c.id)}" aria-label="${esc(t("boardCamPlay"))}"><span class="icon icon-play icon-18"></span></button>`
+    : c.protocol === "webrtc"
     ? `<video class="xc-media" muted playsinline autoplay></video>`
     : `<img class="xc-media" alt="" draggable="false"/>`;
   return `
-    <div class="xc-board-card" data-board-id="${esc(BOARD_PREFIX + c.id)}" data-id="${esc(c.id)}" data-state="connecting">
+    <div class="xc-board-card" data-board-id="${esc(BOARD_PREFIX + c.id)}" data-id="${esc(c.id)}" data-state="${paused ? "paused" : "connecting"}">
       <div class="rp-rack-head printer-card-head">
         <div class="rp-rack-info">
           <div class="printer-card-name">

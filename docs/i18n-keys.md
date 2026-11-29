@@ -267,3 +267,12 @@ Generic labels only: `trophyTier_<tier>`, `trophyFamilyAll`, `trophyFilter_<all|
 
 ### Anycubic Cloud session (renderer/printers/anycubic/index.js)
 `acuCloudAuthSoon` (plural, `{{n}}` days: banner on the printer's live block from 14 days before the token's `exp`), `acuCloudAuthSoonToast` (plural, `{{n}}`: one toast per launch in the last 7 days), `acuCloudAuthExpired` (banner once the session has ended), `acuCloudBadgeExpired` (the printer badge), `acuCloudCamExpired` (in the camera box), `acuCloudReconnect` (the banners' key and the sign-in panel's title in reconnect mode), `acuCloudTokenStale` (toast when the cloud rejects the token), `acuCloudTokenRefreshed`.
+
+### Detached camera wall window (renderer/cam/cam.js)
+That window reads the locale files itself (`../locales/<lang>.json`, language from `?lang=` and the `cam:lang` IPC): `camWindowTitle` (heading and window title), `camWindowWaiting` (before the first list), `camWindowCount` (plural, `{{n}}`), `camWindowOffline`, `camWindowUnknown`; the empty wall reuses `camWallEmptyTitle`.
+
+### Printers board: all cameras at once (renderer/inventory.js `_syncCamAllKey`)
+One key on the board's bar: `boardCamAllLabel` beside a pause or play icon, with `boardCamStopAll` (pause, while a feed plays) or `boardCamPlayAll` (play, while one could be played) as its aria-label; a paused external camera card reuses `boardCamPlay` on its play key.
+
+### Series sections (inventory and catalogue grids, Colours | Series)
+The Colours | Series selector: `gridGroupColors`, `gridGroupSeries`, its aria-label `gridGroupAria`. A heading shows the series name, the brand and the count (no key); `seriesNone` names the section of products without a series. The inventory sort menu's Series entry reuses `thSeries`.

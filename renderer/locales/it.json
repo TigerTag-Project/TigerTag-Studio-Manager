@@ -602,6 +602,10 @@
   "thMaterial": "Materiale",
   "thBrand": "Marca",
   "thSeries": "Serie",
+  "seriesNone": "Senza serie",
+  "gridGroupColors": "Colori",
+  "gridGroupSeries": "Serie",
+  "gridGroupAria": "Mostra la griglia per colore o per serie",
   "thPrice": "Prezzo",
   "thMinQty": "Qtà min.",
   "thName": "Nome",
@@ -1578,6 +1582,9 @@
   "boardTempTitle": "Temperatura",
   "boardJobTitle": "Stampa",
   "boardCamPlay": "Mostra il flusso",
+  "boardCamAllLabel": "Telecamere",
+  "boardCamPlayAll": "Mostra tutte le telecamere",
+  "boardCamStopAll": "Ferma tutte le telecamere",
   "boardUnitsTitle": "Deposito filamento",
   "boardWidgets": "Widget",
   "unitsSplit": "Separa unità",
@@ -1884,6 +1891,13 @@
   "encOverwriteAccept": "Capito, sovrascrivi",
   "camWallEmptyTitle": "Nessuna telecamera online",
   "camWallEmptySub": "Aggiungi una stampante con telecamera per vedere i flussi in diretta qui.",
+  "camWindowTitle": "Parete delle telecamere",
+  "camWindowWaiting": "In attesa delle telecamere…",
+  "camWindowOffline": "Telecamera offline",
+  "camWindowCount": {
+    "one": "{{n}} telecamera",
+    "other": "{{n}} telecamere"
+  },
   "tutoStepXOfY": "Passo {{n}} di {{total}}",
   "tutoPrev": "Indietro",
   "tutoNext": "Avanti",
@@ -3458,5 +3472,6 @@
     "other": "{{n}} etichette stampate su {{name}}."
   },
   "labelBatchFailed": "La stampante si è fermata dopo {{done}} / {{total}}. Controllala, poi riprendi.",
-  "labelBatchBleOnly": "Un lotto va a una stampante di etichette Bluetooth. Per PDF, PNG o SVG, apri l'etichetta di una sola bobina."
+  "labelBatchBleOnly": "Un lotto va a una stampante di etichette Bluetooth. Per PDF, PNG o SVG, apri l'etichetta di una sola bobina.",
+  "camWindowUnknown": "Tipo di telecamera sconosciuto"
 }

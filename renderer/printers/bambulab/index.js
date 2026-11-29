@@ -261,8 +261,16 @@ export function bambuConnect(printer, { skipCam = false } = {}) {
 
 /** Stop only the camera stream (JPEG TCP + RTSP); keep the MQTT session alive. */
 export function bambuStopCam(key) {
-  if (!_bambuConns.has(key)) return;
-  _bambuConns.get(key).camAskedAt = 0;   // a deliberate stop: the next start is never held back
+  const conn = _bambuConns.get(key);
+  if (!conn) return;
+  conn.camAskedAt = 0;   // a deliberate stop: the next start is never held back
+  /* Forget the last picture too, as Anycubic does. Kept, it made the camera look
+     running to bambuConnect (_camRunning) for 20 s, so "Show all cameras" right
+     after "Stop all cameras" started nothing, and a card drew that frozen frame. */
+  if (_camRafs.has(key)) { cancelAnimationFrame(_camRafs.get(key)); _camRafs.delete(key); }
+  if (conn.data?.lastCamUrl) URL.revokeObjectURL(conn.data.lastCamUrl);
+  if (conn.data) { conn.data.lastCamUrl = null; conn.data.lastCamBuf = null; }
+  conn.camFrameAt = 0;
   window.bambulab?.camStop(key);
   window.bambulab?.camStopRtsp(key);
 }

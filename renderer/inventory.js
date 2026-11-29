@@ -100,7 +100,8 @@ import { renderPrusaCamBanner, renderPrusaCamWallBanner, prusaCamStopAll } from 
 import { openPrusaAddFlow } from './printers/prusa/add-flow.js';
 import { initExtCam, extCamSubscribe, extCamUnsubscribe, openExtCamAddFlow, openExtCamEditor,
          extCamBoardObj, extCamMaxZ, extCamBoardSave, extCamBoardCardsHtml, wireExtCamBoard,
-         EXTCAM_BRAND, extCamWallItems, extCamProtoLabel, extCamWallHtml, wireExtCamWall, extCamWallSave, extCamList, extCamForDetach, extCamEmbedHtml } from './ext-cam/ext-cam.js';
+         EXTCAM_BRAND, extCamWallItems, extCamProtoLabel, extCamWallHtml, wireExtCamWall, extCamWallSave, extCamList, extCamForDetach, extCamEmbedHtml,
+         extCamBoardLive, extCamBoardPaused, extCamBoardPauseAll, extCamBoardResumeAll } from './ext-cam/ext-cam.js';
 // Self-contained printer plugins (renderer/printers/<id>/plugin.js) — see docs/PRINTER-PLUGINS.md.
 import { printerPlugin, printerPlugins, printerPluginIds, mergePluginStrings } from './printers/plugins.js';
 import { betaBadgeInlineHtml } from './printers/beta-badge.js';
@@ -1239,6 +1240,8 @@ import { initScreenTools } from './ai/screen-tools.js';
 
   function applyTranslations() {
     document.documentElement.lang = state.lang;
+    // The detached camera wall reads the same locale files: tell it the language.
+    try { window.electronAPI?.camWindowLang?.(state.lang); } catch (_) {}
     // The device glyphs' hover text is drawn in JS — redraw it in the new
     // language (and once the locales have loaded at all: the first draw can
     // happen before, and would keep showing the raw key).
@@ -10351,8 +10354,93 @@ import { initScreenTools } from './ai/screen-tools.js';
     console.log(`[twinManualLink] unpaired spoolId=${row.spoolId}${twinId ? " ↔ " + twinId : ""}`);
   }
 
+  /* ── Series sections, like tigersystem.io's "Séries" view ─────────────────
+     Sorted by series, the inventory and catalogue grids draw a full-width
+     heading per brand + series (its name, the brand, its count) with that
+     series' colours under it, laid out around the colour wheel. */
+  const _seriesKey = (brand, series) => `${brand || ""}\u0001${series || ""}`;
+  /* A colour's place in its series: by hue from red round to pink, then the
+     near-neutrals from light to dark (white, greys, black). */
+  function _hueRank(hex) {
+    const m = /^#?([0-9a-f]{6})/i.exec(String(hex || ""));
+    if (!m) return 2000;
+    const n = parseInt(m[1], 16);
+    const r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    if (d < 0.12) return 1000 + (1 - (max + min) / 2) * 100;
+    let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+    return h >= 345 ? h - 360 : h;   // the reds just below 360° open the wheel
+  }
+  function _seriesHeadHTML(key, brand, series, n) {
+    return `<div class="grid-series-head" data-series-key="${esc(key)}">`
+      + `<span class="gsh-name">${esc(series || t("seriesNone"))}</span>`
+      + (brand ? `<span class="gsh-brand">${esc(brand)}</span>` : "")
+      + `<span class="gsh-count">${n}</span></div>`;
+  }
+  /* A filter hides cards / rows in place, without a redraw: a series heading
+     then shows only while something of its series is still on screen. */
+  function _syncSeriesHeads(container) {
+    if (!container) return;
+    let head = null, any = false;
+    const close = () => { if (head) head.classList.toggle("hidden", !any); };
+    for (const el of container.children) {
+      if (el.classList.contains("grid-series-head") || el.classList.contains("series-head-tr")) { close(); head = el; any = false; }
+      else if (!el.classList.contains("hidden")) any = true;
+    }
+    close();
+  }
+  // The same heading as a table row, across every column of a list view.
+  const _seriesHeadRowHTML = (key, brand, series, n, cols) =>
+    `<tr class="series-head-tr" data-series-key="${esc(key)}"><td colspan="${cols}">${_seriesHeadHTML(key, brand, series, n)}</td></tr>`;
+  const _coll = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+  /* COLOURS | SERIES (#gridGroupSeg), per grid: by colour is one flat grid in the
+     chosen sort; by series is a section per brand + series, the chosen sort
+     still ordering the products inside each one. Kept on this machine. */
+  const _gridGroup = (() => {
+    const pick = v => v === "series" ? "series" : "colors";
+    try { const g = JSON.parse(localStorage.getItem("tigertag.gridGroup") || "{}"); return { inv: pick(g.inv), cat: pick(g.cat), fav: pick(g.fav) }; }
+    catch { return { inv: "colors", cat: "colors", fav: "colors" }; }
+  })();
+  // One choice per section, its grid and its list alike.
+  const _gridGroupScope = () => {
+    const m = state.viewMode;
+    return (m === "grid" || m === "table") ? "inv" : (m === "catalogGrid" || m === "catalogTable") ? "cat"
+      : (m === "favesGrid" || m === "favesTable") ? "fav" : null;
+  };
+  const _gridBySeries = scope => _gridGroupScope() === scope && _gridGroup[scope] === "series";
+  /* Sections in order (brand, then series, products without one last), each
+     keeping the order the list arrived in — the sort chosen in "Sort by". */
+  function _bySection(list, brandOf, seriesOf) {
+    return list.slice().sort((a, b) =>
+      _coll.compare(String(brandOf(a) || ""), String(brandOf(b) || ""))
+      || (!seriesOf(a) - !seriesOf(b))
+      || _coll.compare(String(seriesOf(a) || ""), String(seriesOf(b) || "")));
+  }
+  function _syncGridGroupSeg() {
+    const seg = $("gridGroupSeg");
+    if (!seg) return;
+    const scope = _gridGroupScope();
+    seg.hidden = !scope;
+    if (!scope) return;
+    seg.querySelectorAll("[data-group]").forEach(b => {
+      const on = b.dataset.group === _gridGroup[scope];
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+  }
+
   function sortRows(rows) {
     if (!state.sortCol) return rows;
+    if (state.sortCol === "series") {
+      // Brand, series (in the chosen direction), then the series' colours round the wheel.
+      const dir = state.sortDir === "asc" ? 1 : -1;
+      return rows.slice().sort((a, b) =>
+        dir * (_coll.compare(String(a.brand || ""), String(b.brand || ""))
+            || _coll.compare(String(a.series || "~"), String(b.series || "~")))
+        || _hueRank(a.colorHex) - _hueRank(b.colorHex)
+        || _coll.compare(String(a.colorName || ""), String(b.colorName || "")));
+    }
     const dir = state.sortDir === "asc" ? 1 : -1;
     return rows.slice().sort((a, b) => {
       let va, vb;
@@ -11131,6 +11219,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     const groupMatchCount = new Map();   // groupKey → number of matching members
     const headerRows = [];
     document.querySelectorAll("#invBody tr").forEach(el => {
+      if (el.dataset.seriesKey != null) return;   // series headings follow their rows (_syncSeriesHeads)
       if (el.dataset.groupKey) { headerRows.push(el); return; }
       const r = rowsById.get(el.dataset.id);
       const gk = el.dataset.group || null;
@@ -11186,6 +11275,8 @@ import { initScreenTools } from './ai/screen-tools.js';
       if (matches) visible++;
     });
 
+    _syncSeriesHeads($("invGrid"));
+    _syncSeriesHeads($("invBody"));
     const nodes = document.querySelectorAll("#invGrid .spool-card, #invBody tr");
     // Empty-state swap — only when a filter is active AND nothing matches.
     // Without a filter we always have at least one card; the no-inventory
@@ -13014,7 +13105,9 @@ import { initScreenTools } from './ai/screen-tools.js';
 
   function _sortGroupedItems(items) {
     const col = state.sortCol;
-    if (!col) return items;
+    // Series: brand → series → colour is already the rows' order (sortRows), and a
+    // group's members share it; a re-sort on the series name alone would mix brands.
+    if (!col || col === "series") return items;
     const dir = state.sortDir === "asc" ? 1 : -1;
     const valOf = (it) => {
       const rep = it.type === "group" ? it.rep : it.row;
@@ -13292,6 +13385,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       const k = el.dataset.groupKey ? "grp:" + el.dataset.groupKey : el.dataset.id;
       existing.set(k, el);
     });
+    grid.querySelectorAll(".grid-series-head").forEach(el => existing.set("sec:" + el.dataset.seriesKey, el));
     const seen = new Set();
     let idx = 0;
     const place = node => {
@@ -13299,7 +13393,35 @@ import { initScreenTools } from './ai/screen-tools.js';
       if (expected !== node) grid.insertBefore(node, expected || null);
       idx++;
     };
-    groupRows(rows).forEach(item => {
+    /* By series (#gridGroupSeg): a heading opens each brand + series, the chosen
+       sort ordering the cards inside it. Headings are kept by key like the
+       cards, redrawn only when their count moves. */
+    const bySeries = _gridBySeries("inv");
+    const secOf = item => { const r = item.type === "single" ? item.row : item.rep; return { key: _seriesKey(r.brand, r.series), brand: r.brand, series: r.series }; };
+    let items = groupRows(rows);
+    if (bySeries) items = _bySection(items, it => secOf(it).brand, it => secOf(it).series);
+    const secCount = new Map();
+    if (bySeries) items.forEach(item => { const k = secOf(item).key; secCount.set(k, (secCount.get(k) || 0) + (item.type === "single" ? 1 : item.count)); });
+    let lastSec = null;
+    items.forEach(item => {
+      if (bySeries) {
+        const sec = secOf(item);
+        if (sec.key !== lastSec) {
+          lastSec = sec.key;
+          const k = "sec:" + sec.key, html = _seriesHeadHTML(sec.key, sec.brand, sec.series, secCount.get(sec.key));
+          seen.add(k);
+          let head = existing.get(k);
+          if (!head || head._html !== html) {
+            const tpl = document.createElement("template");
+            tpl.innerHTML = html;
+            const fresh = tpl.content.firstElementChild;
+            fresh._html = html;
+            if (head) head.replaceWith(fresh);
+            head = fresh;
+          }
+          place(head);
+        }
+      }
       if (item.type === "single") {
         const r = item.row, key = r.spoolId;
         seen.add(key);
@@ -13886,9 +14008,11 @@ import { initScreenTools } from './ai/screen-tools.js';
   function renderTable(rows) {
     const tbody = $("invBody");
     const existing = new Map();
-    // Key by spoolId for member/single rows, "grp:<key>" for group headers.
+    // Key by spoolId for member/single rows, "grp:<key>" for group headers,
+    // "sec:<key>" for series headings.
     tbody.querySelectorAll("tr").forEach(el => {
-      const k = el.dataset.groupKey ? "grp:" + el.dataset.groupKey : el.dataset.id;
+      const k = el.dataset.seriesKey != null ? "sec:" + el.dataset.seriesKey
+        : el.dataset.groupKey ? "grp:" + el.dataset.groupKey : el.dataset.id;
       existing.set(k, el);
     });
     const seen = new Set();
@@ -13898,7 +14022,37 @@ import { initScreenTools } from './ai/screen-tools.js';
       if (expected !== node) tbody.insertBefore(node, expected || null);
       idx++;
     };
-    groupRows(rows).forEach(item => {
+    /* By series (#gridGroupSeg): a heading row opens each brand + series, the
+       column sort ordering the rows inside it. */
+    const bySeries = _gridBySeries("inv");
+    const secOf = item => { const r = item.type === "single" ? item.row : item.rep; return { key: _seriesKey(r.brand, r.series), brand: r.brand, series: r.series }; };
+    let items = groupRows(rows);
+    const secCount = new Map();
+    if (bySeries) {
+      items = _bySection(items, it => secOf(it).brand, it => secOf(it).series);
+      items.forEach(it => { const k = secOf(it).key; secCount.set(k, (secCount.get(k) || 0) + (it.type === "single" ? 1 : it.count)); });
+    }
+    const cols = tbody.closest("table")?.tHead?.rows[0]?.cells.length || 1;
+    let lastSec = null;
+    items.forEach(item => {
+      if (bySeries) {
+        const sec = secOf(item);
+        if (sec.key !== lastSec) {
+          lastSec = sec.key;
+          const k = "sec:" + sec.key, html = _seriesHeadRowHTML(sec.key, sec.brand, sec.series, secCount.get(sec.key), cols);
+          seen.add(k);
+          let head = existing.get(k);
+          if (!head || head._html !== html) {
+            const tpl = document.createElement("template");
+            tpl.innerHTML = `<table><tbody>${html}</tbody></table>`;
+            const fresh = tpl.content.querySelector("tr");
+            fresh._html = html;
+            if (head) head.replaceWith(fresh);
+            head = fresh;
+          }
+          place(head);
+        }
+      }
       if (item.type === "single") {
         const r = item.row;
         const key = r.spoolId;
@@ -14412,6 +14566,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     // Grid-only sort control (table sorts via its headers). Sync it to the
     // current sort whenever it becomes visible.
     if ($("gridSortWrap")) $("gridSortWrap").hidden = (mode !== "grid");
+    _syncGridGroupSeg();
     if (mode === "grid") _syncGridSort();
     $("btnViewRack")?.classList.toggle("active",  mode === "rack");
     $("btnViewFavesGrid")?.classList.toggle("active",  mode === "favesGrid");
@@ -14444,6 +14599,7 @@ import { initScreenTools } from './ai/screen-tools.js';
        and forget it was asked for, or coming back would restart it unasked — as
        soon as the board is no longer on screen. */
     if (prevMode === "printer" && mode !== "printer") {
+      _camAutoHeld = false;   // "Stop all cameras" holds the automatic start only while the board stays open
       for (const k of [..._camPlaying]) if (k.startsWith("anycubic:")) _camPlaying.delete(k);
       try { acuReleaseCloudCameras(); } catch (_) {}
     }
@@ -14561,7 +14717,7 @@ import { initScreenTools } from './ai/screen-tools.js';
   }
   // Detach (top, cam view) → pop the camera wall into its own window.
   $("camWallDetachTop")?.addEventListener("click", () => {
-    try { window.electronAPI?.openCamWindow(_serializeCamerasForDetach()); } catch (_) {}
+    try { window.electronAPI?.openCamWindow(_serializeCamerasForDetach(), state.lang); } catch (_) {}
   });
   $("btnViewTable").addEventListener("click", () => setViewMode("table"));
   $("btnViewGrid").addEventListener("click",  () => setViewMode("grid"));
@@ -15330,6 +15486,7 @@ import { initScreenTools } from './ai/screen-tools.js';
   // Grid-only sort control — reveal it on boot if we start straight in grid view
   // (setViewMode, which normally toggles it, isn't called on the initial render).
   if ($("gridSortWrap")) $("gridSortWrap").hidden = (state.viewMode !== "grid");
+  _syncGridGroupSeg();
   if (state.viewMode === "grid") _syncGridSort();
   // …and the selection bubble in the view selector. The block above sets `.active`
   // by hand, but what you actually SEE is `.view-toggle-ind`, positioned in JS from
@@ -15936,6 +16093,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     try { v = JSON.parse(localStorage.getItem(_catBrandsLsKey(uid)) || "null"); } catch (_) {}
     state.catBrands = Array.isArray(v) && v.length ? v.map(String) : null;
     _cvBrandsBtnSync();
+    _cbpFollow();
   }
   // The account's choice as prefs/app holds it (set on another computer, the phone).
   // An empty list = everything unticked: back to the first state, the view asks again.
@@ -15946,6 +16104,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     state.catBrands = next;
     try { localStorage.setItem(_catBrandsLsKey(uid), JSON.stringify(next || [])); } catch (_) {}
     _cvBrandsBtnSync();
+    _cbpFollow();
     if (_isCatalogMode(state.viewMode)) _catViewSearch();
   }
   // An empty list unticks everything: the catalogue is back to its first state.
@@ -15981,19 +16140,24 @@ import { initScreenTools } from './ai/screen-tools.js';
     txt.textContent = state.catBrands ? t("catBrandsBtn", { n: state.catBrands.length }) : t("thBrand");
     $("cvBrandsBtn")?.classList.toggle("is-on", !!state.catBrands);
   }
-  // The side card edits a draft; it is saved once, when the card closes.
-  let _cbpDraft = null, _cbpAsked = false;
+  // The side card edits a draft; it is saved once, when the card closes — and only
+  // when the user changed something in it (`_cbpTouched`). At launch the view can
+  // ask for brands before the account's choice has loaded: the card then opened on
+  // an empty draft, and closing it untouched saved that empty draft over the real
+  // choice. Untouched, it now follows the choice as it arrives (`_cbpFollow`).
+  let _cbpDraft = null, _cbpAsked = false, _cbpTouched = false;
   $("cvBrandsBtn")?.addEventListener("click", () => ($("catBrandsPanel")?.classList.contains("open") ? closeCatBrands() : openCatBrands()));
   $("catBrandsPanelClose")?.addEventListener("click", () => closeCatBrands());
   $("catBrandsCloseTab")?.addEventListener("click", () => closeCatBrands());
   $("catBrandsDone")?.addEventListener("click", () => closeCatBrands());
   $("catBrandsSearch")?.addEventListener("input", () => _cbpPaint());
-  $("catBrandsAll")?.addEventListener("click", () => { _cbpDraft = new Set(_catAllBrands().map(b => b.key)); _cbpPaint(); });
-  $("catBrandsNone")?.addEventListener("click", () => { _cbpDraft = new Set(); _cbpPaint(); });
+  $("catBrandsAll")?.addEventListener("click", () => { _cbpTouched = true; _cbpDraft = new Set(_catAllBrands().map(b => b.key)); _cbpPaint(); });
+  $("catBrandsNone")?.addEventListener("click", () => { _cbpTouched = true; _cbpDraft = new Set(); _cbpPaint(); });
   $("catBrandsList")?.addEventListener("click", e => {
     const b = e.target.closest?.(".cbp-row");
     if (!b || !_cbpDraft) return;
     const k = b.dataset.key, on = !_cbpDraft.has(k);
+    _cbpTouched = true;
     if (on) _cbpDraft.add(k); else _cbpDraft.delete(k);
     b.classList.toggle("is-on", on);
     b.setAttribute("aria-selected", on ? "true" : "false");
@@ -16005,6 +16169,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     if (!_catalogIndex.length) _catalogLoadCache();
     _closeAllSideCards();
     _cbpAsked = true;
+    _cbpTouched = false;
     _cbpDraft = new Set(state.catBrands || []);
     const info = panel.querySelector(".cbp-title-info");
     if (info) { const tip = t("catBrandsTip"); info.dataset.tip = tip; info.setAttribute("aria-label", tip); }
@@ -16020,12 +16185,21 @@ import { initScreenTools } from './ai/screen-tools.js';
     _syncPanels();
     // Saved once, and only when it changed. Everything unticked is a choice too:
     // the catalogue goes back to asking for brands.
-    if (!_cbpDraft) return;
+    if (!_cbpDraft || !_cbpTouched) { _cbpDraft = null; return; }   // nothing changed: nothing to save
     const coll = new Intl.Collator();
     const next = [..._cbpDraft].sort(coll.compare);
     _cbpDraft = null;
     const cur = state.catBrands ? [...state.catBrands].sort(coll.compare) : [];
     if (JSON.stringify(next) !== JSON.stringify(cur)) _catBrandsSave(next);
+  }
+  /* The account's choice arrived (this computer's copy, or prefs/app) while the
+     card is open and untouched: show it. If the card had only opened to ask
+     for brands and there is now a choice, it has nothing left to ask. */
+  function _cbpFollow() {
+    if (!$("catBrandsPanel")?.classList.contains("open") || _cbpTouched) return;
+    if (state.catBrands) { closeCatBrands(); return; }
+    _cbpDraft = new Set();
+    _cbpPaint();
   }
   function _cbpPaintHead() {
     $("catBrandsCount").textContent = t("catBrandsCount", { n: _cbpDraft.size });
@@ -16463,6 +16637,15 @@ import { initScreenTools } from './ai/screen-tools.js';
     if (sel && [...sel.options].some(o => o.value === state.sortCol)) { sel.value = state.sortCol; sel._cselRefresh?.(); }
     if (dir) dir.textContent = state.sortDir === "desc" ? "↓" : "↑";
   }
+  $("gridGroupSeg")?.addEventListener("click", e => {
+    const b = e.target.closest("[data-group]"), scope = _gridGroupScope();
+    if (!b || !scope || _gridGroup[scope] === b.dataset.group) return;
+    _gridGroup[scope] = b.dataset.group;
+    try { localStorage.setItem("tigertag.gridGroup", JSON.stringify(_gridGroup)); } catch {}
+    _syncGridGroupSeg();
+    if (scope === "cat") _catViewSearch(); else if (scope === "fav") renderProductsView(); else renderInventory();
+  });
+  _syncGridGroupSeg();
   $("gridSort")?.addEventListener("change", e => {
     state.sortCol = e.target.value;
     state.sortDir = "asc";
@@ -18231,8 +18414,10 @@ import { initScreenTools } from './ai/screen-tools.js';
     const coll = new Intl.Collator(undefined, { numeric: true });
     const items = _catalogIndex.map(e => e.it);
     const by = f => (a, b) => coll.compare(String(a[f] || ""), String(b[f] || ""));
-    // "Series": brand, then series, then the colour's name — a series' colours side by side.
-    const cmp = field === "_series" ? [by("brand"), by("_series"), by("_name")] : [by(field)];
+    // "Series": brand, then series, then the series' colours round the colour wheel
+    // (as on tigersystem.io), the name breaking ties.
+    const hue = (a, b) => _hueRank(a.color) - _hueRank(b.color);
+    const cmp = field === "_series" ? [by("brand"), by("_series"), hue, by("_name")] : [by(field)];
     items.sort((a, b) => { for (const c of cmp) { const d = c(a, b); if (d) return d; } return coll.compare(String(a.title || ""), String(b.title || "")); });
     const rank = new Map();
     items.forEach((it, i) => rank.set(it, i));
@@ -18265,13 +18450,15 @@ import { initScreenTools } from './ai/screen-tools.js';
     _catViewHits.sort((a, b) => rank.get(a) - rank.get(b));
     // A colour search keeps the products within its ΔE and puts the closest first.
     _catViewHits = _catColorApply(_catViewHits);
+    // By series (#gridGroupSeg): sections in order, the sort above kept inside each.
+    if (_gridBySeries("cat")) _catViewHits = _bySection(_catViewHits, it => it.brand, it => it._series);
     // Drop a selection the current query no longer contains.
     if (_catViewSelectedId && !_catViewHits.some(x => String(x.id) === _catViewSelectedId)) {
       _catViewSelectedId = null;
     }
     const body = $("catalogViewBody");
     const cc = state.catColor;
-    const sig = state.viewMode + "|" + state.lang + "|" + (cc ? cc.hex + cc.ral : "");
+    const sig = state.viewMode + "|" + state.lang + "|" + (cc ? cc.hex + cc.ral : "") + "|" + ($("cvSort")?.value || "") + "|" + (_gridBySeries("cat") ? "series" : "");
     const sameHits = _catViewHits.length === _catViewRenderedHits.length
       && _catViewHits.every((x, i) => x === _catViewRenderedHits[i]);
     if (body && sameHits && sig === _catViewRenderedSig && _catalogIndex === _catViewRenderedIndex && body.childElementCount) {
@@ -18285,6 +18472,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     _catViewRenderedIndex = _catalogIndex;
     _catViewShown = 0;
     _cvGridStart = _cvGridEnd = 0;
+    _cvSec = null;
     if (body) {
       const grid = state.viewMode === "catalogGrid";
       body.style.paddingTop = body.style.paddingBottom = "";
@@ -18495,6 +18683,7 @@ import { initScreenTools } from './ai/screen-tools.js';
   // Chunked append driven by an IntersectionObserver sentinel — the page itself
   // is the scroller here (unlike the modal, which scrolls its own list), so
   // watching a sentinel is more robust than listening for scroll on one element.
+  let _cvSecCount = { hits: null, m: null };   // series → count, for the list's heading rows
   function _catViewRenderChunk() {
     const grid = state.viewMode === "catalogGrid";
     // In table mode the rows live in the <tbody>, not in the view container —
@@ -18504,8 +18693,20 @@ import { initScreenTools } from './ai/screen-tools.js';
     body.querySelector(".cv-sentinel")?.remove();
     const end = Math.min(_catViewShown + CAT_VIEW_CHUNK, _catViewHits.length);
     if (end > _catViewShown) {
-      const html = _catViewHits.slice(_catViewShown, end)
-        .map(grid ? _catViewCardHTML : _catViewRowHTML).join("");
+      // List by series (#gridGroupSeg): a heading row wherever a new series starts.
+      const heads = !grid && _gridBySeries("cat");
+      const hits = _catViewHits, keyOf = it => _seriesKey(it.brand, it._series);
+      if (heads && _cvSecCount.hits !== hits) {
+        const m = new Map();
+        hits.forEach(it => { const k = keyOf(it); m.set(k, (m.get(k) || 0) + 1); });
+        _cvSecCount = { hits, m };
+      }
+      const html = hits.slice(_catViewShown, end).map((it, j) => {
+        const i = _catViewShown + j;
+        const head = heads && (i === 0 || keyOf(hits[i - 1]) !== keyOf(it))
+          ? _seriesHeadRowHTML(keyOf(it), it.brand, it._series, _cvSecCount.m.get(keyOf(it)), CAT_TABLE_COLS) : "";
+        return head + (grid ? _catViewCardHTML(it) : _catViewRowHTML(it));
+      }).join("");
       body.insertAdjacentHTML("beforeend", html);
       _catViewShown = end;
     }
@@ -18546,6 +18747,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     const cs = getComputedStyle(body);
     const cols = Math.max(1, cs.gridTemplateColumns.split(" ").filter(Boolean).length);
     const gap = parseFloat(cs.rowGap) || 0;
+    if (_gridBySeries("cat")) { _catViewSeriesRender(body, view, cols, gap); return; }
     if (!_cvGridRowH) {
       // Nothing to measure yet: lay down the first rows, then read one card.
       if (!body.firstElementChild) {
@@ -18587,6 +18789,83 @@ import { initScreenTools } from './ai/screen-tools.js';
     body.style.paddingTop = `${first * stride}px`;
     body.style.paddingBottom = `${Math.max(0, rows - Math.ceil(end / cols)) * stride}px`;
   }
+  /* BY SERIES (#gridGroupSeg): the same window, over rows that are no longer all
+     alike. The hits arrive in sections (brand → series); each series becomes one
+     heading row (`.grid-series-head`, full width) and its cards' rows, a short
+     last row included, so a series never shares a row with the next. Heading
+     and card heights are measured once, every row's top is summed, and only
+     the rows on screen plus a buffer exist — trimmed and added at the two ends
+     as in the plain grid, so the cards that stay keep their photos. */
+  let _cvSec = null;   // { cols, rows: [{head}|{a, b}], tops, headH, cardH, gap, A, B, stale }
+  function _cvSecRows(cols) {
+    const hits = _catViewHits, rows = [];
+    for (let i = 0; i < hits.length;) {
+      const key = _seriesKey(hits[i].brand, hits[i]._series);
+      let j = i + 1;
+      while (j < hits.length && _seriesKey(hits[j].brand, hits[j]._series) === key) j++;
+      rows.push({ head: { key, brand: hits[i].brand, series: hits[i]._series, n: j - i } });
+      for (let a = i; a < j; a += cols) rows.push({ a, b: Math.min(j, a + cols) });
+      i = j;
+    }
+    return rows;
+  }
+  const _cvSecSize = row => row.head ? 1 : row.b - row.a;
+  function _cvSecNodes(rows, from, to) {
+    const frag = document.createDocumentFragment();
+    for (let k = from; k < to; k++) {
+      const row = rows[k];
+      if (row.head) {
+        const tpl = document.createElement("template");
+        tpl.innerHTML = _seriesHeadHTML(row.head.key, row.head.brand, row.head.series, row.head.n);
+        frag.append(tpl.content);
+      } else frag.append(_catViewGridCards(row.a, row.b));
+    }
+    return frag;
+  }
+  function _catViewSeriesRender(body, view, cols, gap) {
+    if (!_cvSec || _cvSec.stale || _cvSec.cols !== cols) {
+      const rows = _cvSecRows(cols);
+      // Lay down the first rows and measure one heading and one card from them.
+      const B = Math.min(rows.length, 4);
+      body.style.paddingTop = body.style.paddingBottom = "";
+      body.replaceChildren(_cvSecNodes(rows, 0, B));
+      const headH = body.querySelector(".grid-series-head")?.getBoundingClientRect().height || 0;
+      const cardH = body.querySelector(".cv-card")?.getBoundingClientRect().height || 0;
+      if (!headH || !cardH) { _cvSec = null; return; }   // view hidden — the ResizeObserver comes back
+      const tops = [0];
+      rows.forEach((row, k) => tops.push(tops[k] + (row.head ? headH : cardH) + gap));
+      _cvSec = { cols, rows, tops, A: 0, B };
+    }
+    const { rows, tops } = _cvSec;
+    const n = rows.length;
+    // The first row whose bottom is past y (binary search over the tops).
+    const rowAt = y => { let lo = 0, hi = n - 1; while (lo < hi) { const mid = (lo + hi) >> 1; if (tops[mid + 1] > y) hi = mid; else lo = mid + 1; } return lo; };
+    const into = view.getBoundingClientRect().top - body.getBoundingClientRect().top;
+    const A = Math.max(0, rowAt(into) - CAT_GRID_BUFFER_ROWS);
+    const B = Math.min(n, rowAt(into + view.clientHeight) + 1 + CAT_GRID_BUFFER_ROWS);
+    if (A !== _cvSec.A || B !== _cvSec.B) {
+      if (A >= _cvSec.B || B <= _cvSec.A) {
+        body.replaceChildren(_cvSecNodes(rows, A, B));
+      } else {
+        const count = (x, y) => { let c = 0; for (let k = x; k < y; k++) c += _cvSecSize(rows[k]); return c; };
+        const cut = (from, to) => {
+          if (from >= to) return;
+          const r = document.createRange();
+          r.setStartBefore(body.children[from]);
+          r.setEndAfter(body.children[to - 1]);
+          r.deleteContents();
+        };
+        const kept = count(_cvSec.A, _cvSec.B);
+        if (B < _cvSec.B) cut(kept - count(B, _cvSec.B), kept);
+        if (A > _cvSec.A) cut(0, count(_cvSec.A, A));
+        if (A < _cvSec.A) body.prepend(_cvSecNodes(rows, A, _cvSec.A));
+        if (B > _cvSec.B) body.append(_cvSecNodes(rows, _cvSec.B, B));
+      }
+      _cvSec.A = A; _cvSec.B = B;
+    }
+    body.style.paddingTop = `${tops[A]}px`;
+    body.style.paddingBottom = `${Math.max(0, tops[n] - tops[B])}px`;
+  }
   function _catViewGridSchedule() {
     if (!_cvGridRaf && state.viewMode === "catalogGrid") _cvGridRaf = requestAnimationFrame(_catViewGridRender);
   }
@@ -18594,7 +18873,7 @@ import { initScreenTools } from './ai/screen-tools.js';
   // A width change moves the column count AND the card height (the photo is
   // square), so both are measured again.
   if ($("invCatalogView") && "ResizeObserver" in window) {
-    new ResizeObserver(() => { _cvGridRowH = 0; _catViewGridSchedule(); }).observe($("invCatalogView"));
+    new ResizeObserver(() => { _cvGridRowH = 0; if (_cvSec) _cvSec.stale = true; _catViewGridSchedule(); }).observe($("invCatalogView"));
   }
 
   // One-off status message (a failed sync with nothing cached to fall back on).
@@ -19786,6 +20065,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       spoolId: "PRODUCT_" + (p?.id || ""), key: p?.key, _productHash: p?.id || undefined,
       brand: l.brand, material: l.material, colorName: l.colorName,
       colorHex: l.colorHex, imgUrl: l.imgUrl, aspect1: l.aspect1, aspect2: l.aspect2,
+      series: l.series || null,
       weightAvailable: null, capacity: null, td: null,
     };
   }
@@ -19831,8 +20111,20 @@ import { initScreenTools } from './ai/screen-tools.js';
       return `<div class="pv-empty"><span class="icon icon-star icon-24"></span><div>${esc(ro ? t("pvFriendFavesEmpty") : t("pvFavesEmpty"))}</div></div>`;
     }
     const sym = _vatInfo().symbol;
-    const cards = faves.map(p => {
-      const r = _productAsRow(p);
+    /* By series (#gridGroupSeg): a heading per brand + series, the favourites
+       keeping their order (by name) inside each one. */
+    let items = faves.map(p => ({ p, r: _productAsRow(p) }));
+    const bySeries = _gridBySeries("fav");
+    if (bySeries) items = _bySection(items, x => x.r.brand, x => x.r.series);
+    const secCount = new Map();
+    if (bySeries) items.forEach(({ r }) => { const k = _seriesKey(r.brand, r.series); secCount.set(k, (secCount.get(k) || 0) + 1); });
+    let lastSec = null;
+    const cards = items.map(({ p, r }) => {
+      let head = "";
+      if (bySeries) {
+        const k = _seriesKey(r.brand, r.series);
+        if (k !== lastSec) { lastSec = k; head = _seriesHeadHTML(k, r.brand, r.series, secCount.get(k)); }
+      }
       const { title, sub, extra } = _productGridLabel(r);
       const priceHTML = _favePriceHTML(p.buyPriceHt, sym);   // in the user's HT/TTC mode
       // Read-only (friend) cards show no "Add a price" prompt — just nothing.
@@ -19842,7 +20134,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       const footerHTML = priceHTML == null
         ? (ro ? "" : `<span class="card-price card-price--none" data-addprice role="button" tabindex="0">${esc(t("reorderAddPrice"))}</span>`)
         : `<span class="card-price">${priceHTML}</span>`;
-      return `<div class="spool-card pv-item" data-hash="${esc(p.id)}" data-key="${esc(p.key)}">${_gridCardInnerHTML(r, { product: true, footerHTML, nameText: title, subText: sub, subExtraText: extra })}</div>`;
+      return `${head}<div class="spool-card pv-item" data-hash="${esc(p.id)}" data-key="${esc(p.key)}">${_gridCardInnerHTML(r, { product: true, footerHTML, nameText: title, subText: sub, subExtraText: extra })}</div>`;
     }).join("");
     return `<div class="inv-grid pv-fav-grid">${cards}</div>`;
   }
@@ -19918,12 +20210,27 @@ import { initScreenTools } from './ai/screen-tools.js';
       const c = (typeof va === "number" && typeof vb === "number") ? (va - vb) : String(va).localeCompare(String(vb));
       return c * sdir;
     });
+    // By series (#gridGroupSeg): sections in order, the column sort kept inside each.
+    const bySeries = _gridBySeries("fav");
+    const secOfP = p => { const r = _productAsRow(p); return { key: _seriesKey(r.brand, r.series), brand: r.brand, series: r.series }; };
+    const secCount = new Map();
+    if (bySeries) {
+      faves = _bySection(faves, p => secOfP(p).brand, p => secOfP(p).series);
+      faves.forEach(p => { const k = secOfP(p).key; secCount.set(k, (secCount.get(k) || 0) + 1); });
+    }
+    const cols = ro ? 7 : 10;
+    let lastSec = null;
     const _sortCls = (col) => "sortable" + (sortCol === col ? (state.favesSortDir === "desc" ? " sort-desc" : " sort-asc") : "");
     const selCount = faves.reduce((n, p) => n + (sel.has(p.id) ? 1 : 0), 0);
     const allSel = faves.length > 0 && selCount === faves.length;
     const someSel = selCount > 0 && !allSel;
     const rows = faves.map(p => {
       const r = _productAsRow(p);
+      let head = "";
+      if (bySeries) {
+        const k = _seriesKey(r.brand, r.series);
+        if (k !== lastSec) { lastSec = k; head = _seriesHeadRowHTML(k, r.brand, r.series, secCount.get(k), cols); }
+      }
       const { title: color } = _productGridLabel(r);   // type-aware colour name
       const brand    = (r.brand && r.brand !== "-") ? r.brand : "—";
       const material = (r.material && r.material !== "-") ? r.material : "";
@@ -19941,7 +20248,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       const priceCell = priceHTML == null
         ? (ro ? "—" : `<button class="pv-addprice" data-addprice>${esc(t("reorderAddPrice"))}</button>`)
         : priceHTML;
-      return `
+      return `${head}
         <tr class="pv-item pv-trow${!ro && sel.has(p.id) ? " row-selected" : ""}" data-hash="${esc(p.id)}" data-key="${esc(p.key)}">
           ${ro ? "" : `<td class="sel-cell"><span class="sel-check" aria-hidden="true"></span></td>`}
           <td class="thumb-cell">${thumbHTML(r, 50, { badges: false })}</td>
@@ -29878,6 +30185,10 @@ import { initScreenTools } from './ai/screen-tools.js';
      "I want to look now" is not a setting, and a board reopened tomorrow should
      be quiet again. */
   const _camPlaying = new Set();
+  /* Set by "Stop all cameras" so the automatic start (camAutoStart) does not put
+     the feeds straight back on the next tick; lifted when the board is left. A
+     play key still starts its own camera meanwhile. */
+  let _camAutoHeld = false;
   /* THE BOARD'S OWN BANNER. FlashForge holds ONE stream at a time, and its panel
      banner opens that stream itself — several cards, or a card and an open
      panel, would fight over it. The camera wall already solved this: its banner
@@ -29948,7 +30259,7 @@ import { initScreenTools } from './ai/screen-tools.js';
      live tick, so a machine that comes online later starts too; offline
      machines are left alone, so nothing retries in a loop. */
   function _autoStartCams() {
-    if (!HAS_NATIVE) return;
+    if (!HAS_NATIVE || _camAutoHeld) return;
     for (const p of state.printers || []) {
       if (p.camAutoStart !== true) continue;
       const key = _printerKey(p);
@@ -29965,6 +30276,7 @@ import { initScreenTools } from './ai/screen-tools.js';
      card catch up on its own instead of waiting for a full redraw. */
   function _camCatchUp() {
     _autoStartCams();
+    _syncCamAllKey();
     if (!_camPlaying.size) return;
     const root = document.getElementById("invPrinterView");
     if (!root) return;
@@ -30007,6 +30319,63 @@ import { initScreenTools } from './ai/screen-tools.js';
       }
     }
     _wireCamWidgets(root);
+    _syncCamAllKey();
+  }
+
+  /* SHOW ALL / STOP ALL (#272). One key on the board's bar, a pause or play icon
+     beside "Cameras": pause while any feed plays (the machines' and the external
+     camera cards), play while one could be played. Each acts exactly as every
+     card's own key would, so nothing here is a second way of streaming. */
+  const _camPlayable = p =>
+    (_isPrinterOnline(p) || !!_camSourceId(p)) && (!!_boardCamHtml(p) || _camStartable(p));
+  const _boardCamsLive = () => _camPlaying.size > 0 || extCamBoardLive();
+  const _boardCamsIdle = () =>
+    (state.printers || []).some(p => !_camPlaying.has(_printerKey(p)) && _camPlayable(p)) || extCamBoardPaused();
+  /* A play key starts its feed without redrawing the board, so the key is
+     re-read in place (here, after a play, and on every live tick). */
+  function _syncCamAllKey() {
+    const b = document.getElementById("pvCamAll");
+    if (!b) return;
+    const mode = _boardCamsLive() ? "stop" : _boardCamsIdle() ? "show" : "";
+    b.hidden = !mode;
+    if (b.dataset.mode === mode) return;
+    b.dataset.mode = mode;
+    // Play / pause icon + "Cameras": the full meaning goes to the aria-label.
+    b.setAttribute("aria-label", t(mode === "stop" ? "boardCamStopAll" : "boardCamPlayAll"));
+    b.innerHTML = `<span class="icon ${mode === "stop" ? "icon-pause" : "icon-play"} icon-14"></span><span>${esc(t("boardCamAllLabel"))}</span>`;
+  }
+  function _camPlayAllBoard() {
+    _camAutoHeld = false;
+    for (const p of state.printers || []) {
+      const key = _printerKey(p);
+      if (_camPlaying.has(key) || !_camPlayable(p)) continue;
+      _camPlaying.add(key);
+      _camKick(p);
+    }
+    extCamBoardResumeAll();
+    questBump("cameraOpen");
+    renderPrintersView(true);
+  }
+  /* Every feed goes back to its play key and its connection is closed — except
+     the machine open in the side panel, which is still showing it. An external
+     camera shown in a printer closes by itself once its element is gone. */
+  function _camStopAllBoard() {
+    const keep = _activePrinter ? _printerKey(_activePrinter) : null;
+    for (const key of [..._camPlaying]) {
+      _camPlaying.delete(key);
+      if (key === keep) continue;
+      const p = (state.printers || []).find(v => _printerKey(v) === key);
+      if (!p || _camSourceId(p)) continue;
+      try {
+        if (p.brand === "bambulab")         bambuStopCam(bambuKey(p));
+        if (p.brand === "creality" && p.ip) stopCreCam(p.ip);
+        if (p.brand === "flashforge")       ffgMuxStop(ffgKey(p));
+        if (p.brand === "anycubic")         acuReleaseCamera(p);
+      } catch (e) { console.warn("[board-cam] stop failed for", key, e?.message || e); }
+    }
+    extCamBoardPauseAll();
+    _camAutoHeld = true;
+    renderPrintersView(true);
   }
 
   /* Post-render attachment. Two brands need their stream started and their
@@ -30712,6 +31081,7 @@ import { initScreenTools } from './ai/screen-tools.js';
           <span class="icon icon-grip icon-14"></span>
           <span>${esc(_printerArrange ? t("rackPlanDone") : t("rackPlanEdit"))}</span>
         </button>
+        <button type="button" class="rv-plan-btn" id="pvCamAll" hidden></button>
         <div class="rv-plan-zoom" role="group" aria-label="${esc(t("rackPlanZoom"))}">
           <button type="button" id="pvZoomOut" aria-label="${esc(t("rackPlanZoomOut"))}">−</button>
           <input class="val" id="pvZoomVal" type="number" inputmode="numeric"
@@ -30751,6 +31121,9 @@ import { initScreenTools } from './ai/screen-tools.js';
     wirePlanPan(host.querySelector(".printers-scroll"), ".printer-card");
     wirePrinterZoom(host);
     wirePrinterArrange(host);
+    _syncCamAllKey();
+    host.querySelector("#pvCamAll")?.addEventListener("click", e =>
+      e.currentTarget.dataset.mode === "stop" ? _camStopAllBoard() : _camPlayAllBoard());
     wirePrinterCardMenus(host);
     wirePlanClusterMenu(host);
     wirePrinterMarquee(host);
@@ -31537,6 +31910,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       try { localStorage.setItem("tigertag.camwall.arrange", _camArrange ? "1" : "0"); } catch {}
       if (!_camArrange) { _camSel.clear(); wall.querySelectorAll(".cam-wall-card").forEach(el => el.classList.remove("is-plan-selected")); }
       applyArrange();
+      _layoutCamWall(wall);   // Arrange brings the free margin back, watching drops it
     });
     host.querySelector("#cwZoomOut")?.addEventListener("click", () => stepZoom(-1));
     host.querySelector("#cwZoomIn") ?.addEventListener("click", () => stepZoom(+1));
@@ -31620,6 +31994,75 @@ import { initScreenTools } from './ai/screen-tools.js';
      that just came online — flows below the arrangement rather than landing on
      top of it, and is GIVEN that spot for good: left computed, it would drift
      every time a neighbour changed size. */
+  /* WATCHING A PLAN THAT FITS (#341). Since the wheel scrolls the plans (#323),
+     the empty margin kept for arranging let a board or a wall whose cards all
+     fit on screen slide every card away. Outside Arrange, such a plan now has
+     nothing to scroll: its scroller is locked at the top-left (`.is-plan-fit`)
+     and the caller gives the plan exactly the visible area. Arrange keeps the
+     margin to drop onto.
+
+     The bar (Arrange, zoom, cameras) floats over the plan's top-right corner.
+     When a card sits under it — a window too narrow for the bar to stand beside
+     the cards — the plan starts below the bar instead (the scroller's top
+     padding), so no card is ever covered at rest. Measured at the top-left
+     scroll position, where the cards are drawn from.
+
+     Returns the area left for the plan, and whether everything fits in it. */
+  function _planFit(box, container, zoom, arranging) {
+    const cards = Array.from(container.children).filter(el =>
+      (el.dataset.boardId || el.dataset.camKey) && !el.classList.contains("cam-wall-card--fs"));
+    let right = 0, bottom = 0;
+    cards.forEach(el => {
+      right  = Math.max(right,  el.offsetLeft + el.offsetWidth);
+      bottom = Math.max(bottom, el.offsetTop  + el.offsetHeight);
+    });
+    const bar = box.parentElement?.querySelector(":scope > .pv-plan-bar");
+    let pad = 0;
+    if (bar) {
+      const b = bar.getBoundingClientRect(), v = box.getBoundingClientRect();
+      const barLeft = (b.left - v.left) / zoom, barBottom = b.bottom - v.top;
+      if (barBottom > 0 && cards.some(el => el.offsetLeft + el.offsetWidth > barLeft && el.offsetTop * zoom < barBottom)) {
+        pad = Math.ceil(barBottom) + 6;
+      }
+    }
+    box.style.paddingTop = pad ? pad + "px" : "";
+    const availW = box.clientWidth, availH = box.clientHeight - pad;
+    const fits = !arranging && right * zoom <= availW + 1 && bottom * zoom <= availH + 1;
+    box.classList.toggle("is-plan-fit", fits);
+    if (fits) box.scrollTop = box.scrollLeft = 0;
+    return { fits, availW, availH };
+  }
+  /* A card can change size after the layout (a stream arriving swaps the
+     placeholder for a 16:9 picture, a widget grows): lay the plan out again so
+     a locked plan never hides a card it can no longer scroll to. One observer
+     per plan, renewed with each layout, so a rebuilt plan leaves none behind. */
+  function _planWatch(container, relayout) {
+    if (typeof ResizeObserver === "undefined") return;
+    container._fitRO?.disconnect();
+    let queued = false, primed = false;
+    const ro = new ResizeObserver(() => {
+      /* The first call only reports the sizes the layout just measured: acting on
+         it would lay out again, renew the observer, and loop every frame. */
+      if (!primed) { primed = true; return; }
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; if (container.isConnected) relayout(); });
+    });
+    Array.from(container.children).forEach(el => { if (el.dataset.boardId || el.dataset.camKey) ro.observe(el); });
+    container._fitRO = ro;
+  }
+  /* The window grows or shrinks under the plan: lay it out again, once a frame. */
+  let _planResizeQueued = false;
+  window.addEventListener("resize", () => {
+    if (_planResizeQueued) return;
+    _planResizeQueued = true;
+    requestAnimationFrame(() => {
+      _planResizeQueued = false;
+      const wall = document.querySelector("#invPrinterView .cam-wall--plan");
+      if (wall) _layoutCamWall(wall);
+      else if (document.querySelector("#invPrinterView .printers-grid--plan")) layoutPrintersPlan();
+    });
+  });
   function _layoutCamWall(container) {
     if (!container) return;
     const orphans = [];
@@ -31674,6 +32117,15 @@ import { initScreenTools } from './ai/screen-tools.js';
     container.style.width  = (right  + 240) + "px";
     container.style.height = (bottom + 240) + "px";
     container.style.transform = `scale(${_camZoom})`;
+    const box = container.parentElement;
+    if (box) {
+      const fit = _planFit(box, container, _camZoom, _camArrange);
+      if (fit.fits) {   // exactly the visible area (sizes here are before the scale)
+        container.style.width  = Math.floor(fit.availW / _camZoom) + "px";
+        container.style.height = Math.floor(fit.availH / _camZoom) + "px";
+      }
+    }
+    _planWatch(container, () => { if (!_camHeld.size && !_camResizing.size) _layoutCamWall(container); });
   }
   const _camHeld = new Set();
   const _camSel  = new Set();
@@ -32631,6 +33083,11 @@ import { initScreenTools } from './ai/screen-tools.js';
     container.style.width  = Math.max(availW, Math.ceil((right  + 240) * _printerZoom)) + "px";
     container.style.height = Math.max(availH, Math.ceil((bottom + 200) * _printerZoom)) + "px";
     container.style.minWidth = "";
+    if (box) {
+      const fit = _planFit(box, container, _printerZoom, _printerArrange);
+      if (fit.fits) { container.style.width = fit.availW + "px"; container.style.height = fit.availH + "px"; }
+    }
+    _planWatch(container, () => { if (!_boardHeld.size) layoutPrintersPlan(); });
     // Last, because it rings where the cards ENDED UP.
     _drawClusterHulls(container);
   }
@@ -39289,6 +39746,7 @@ import { initScreenTools } from './ai/screen-tools.js';
      way a horizontal timeline scrolls. True when it took the event. */
   function _planWheelSideways(sc, e) {
     if (!sc || e.deltaX || e.shiftKey || !e.deltaY) return false;
+    if (sc.classList.contains("is-plan-fit")) { e.preventDefault(); return true; }   // everything on screen (#341)
     if (sc.scrollHeight > sc.clientHeight + 1) return false;      // can scroll down: left native
     if (sc.scrollWidth <= sc.clientWidth + 1) return false;       // nothing sideways either
     e.preventDefault();
@@ -39538,7 +39996,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       scroller.classList.add("is-panning");
     });
     scroller.addEventListener("pointermove", e => {
-      if (!pan) return;
+      if (!pan || scroller.classList.contains("is-plan-fit")) return;   // everything on screen: nothing to pan to
       scroller.scrollLeft = pan.sl - (e.clientX - pan.x);
       scroller.scrollTop  = pan.st - (e.clientY - pan.y);
     });

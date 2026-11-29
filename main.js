@@ -3069,9 +3069,11 @@ ipcMain.on('shell:open-external', (_evt, url) => {
 // The window uses its own preload (cam-preload.js) — no Firebase, no inventory.
 // webSecurity:false lets the window reach local-network camera URLs (192.168.x.x)
 // without CORS errors from the localhost origin.
-ipcMain.handle('cam:open-detached', (_evt, cameras) => {
+// lang: the app's language; the window reads its texts from the locale files itself.
+ipcMain.handle('cam:open-detached', (_evt, cameras, lang) => {
   if (_camWindow && !_camWindow.isDestroyed()) {
     _camWindow.focus();
+    if (lang) _camWindow.webContents.send('cam:lang', lang);
     _camWindow.webContents.send('cam:update', cameras);
     return;
   }
@@ -3080,7 +3082,7 @@ ipcMain.handle('cam:open-detached', (_evt, cameras) => {
     height:    720,
     minWidth:  640,
     minHeight: 360,
-    title:     'Camera Wall — Tiger Studio',
+    title:     'Tiger Studio',   // the page's own <title> replaces it, in the user's language
     hasShadow: true,
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     webPreferences: {
@@ -3090,11 +3092,15 @@ ipcMain.handle('cam:open-detached', (_evt, cameras) => {
       webSecurity:      false, // allow local-network camera URLs (cross-origin iframes / MJPEG)
     },
   });
-  _camWindow.loadURL(`http://localhost:${_devPort}/renderer/cam/cam.html`);
+  _camWindow.loadURL(`http://localhost:${_devPort}/renderer/cam/cam.html?lang=${encodeURIComponent(lang || 'en')}`);
   _camWindow.webContents.once('did-finish-load', () => {
     _camWindow?.webContents.send('cam:init', cameras);
   });
   _camWindow.on('closed', () => { _camWindow = null; });
+});
+// The main window switched language: the detached wall follows, if it is open.
+ipcMain.on('cam:lang', (_evt, lang) => {
+  if (_camWindow && !_camWindow.isDestroyed()) _camWindow.webContents.send('cam:lang', lang);
 });
 
 ipcMain.handle('update:check-now', async () => {

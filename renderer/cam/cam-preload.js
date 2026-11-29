@@ -16,6 +16,10 @@ contextBridge.exposeInMainWorld('camAPI', {
   onUpdate: (cb) =>
     ipcRenderer.on('cam:update', (_, cameras) => cb(cameras)),
 
+  /** The user switched the app's language: cb(lang) — one of the 11 locale codes. */
+  onLang: (cb) =>
+    ipcRenderer.on('cam:lang', (_, lang) => cb(lang)),
+
   /** Bambu Lab JPEG frames forwarded from the main process.
    *  cb(key: string, buf: Uint8Array) — raw JPEG bytes */
   onBambuFrame: (cb) =>
