@@ -38004,6 +38004,33 @@ import { initScreenTools } from './ai/screen-tools.js';
   // What is in flight, so a burst of live ticks cannot queue several writes for
   // the same unit.
   const _unitSyncing = new Set();
+  /* The machine-owned part of a unit, as one string: what syncPrinterUnits
+     compares. Keys are sorted at every depth: Firestore does not keep the key
+     order of a map, so the same `hw` read twice can come back as {trayId, amsId}
+     and a plain JSON.stringify would see a change that is not there. */
+  const _stableJson = v => JSON.stringify(v, (k, x) =>
+    x && typeof x === "object" && !Array.isArray(x)
+      ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x);
+  const _unitBare = o => _stableJson({
+    kind: o.kind, index: o.index, hwId: o.hwId ?? null, present: o.present !== false,
+    slots: (o.slots || []).map(x => ({
+      index: x.index, label: x.label, hw: x.hw || {},
+      color: x.color ?? null, material: x.material ?? null,
+      subType: x.subType ?? null, vendor: x.vendor ?? null,
+      loaded: x.loaded !== false,
+      bambuTrayInfoIdx: x.bambuTrayInfoIdx ?? null,
+    })),
+  });
+  /* `<uid>|<printer key>|<unit id>` → the _unitBare of the unit this session
+     last wrote. The same reading is never written twice, whatever the stored
+     copy looks like when it comes back (another read-back difference, or a
+     second computer on the same account reporting something else). */
+  const _unitLastWritten = new Map();
+  /* `<uid>|<printer key>` → when its units were last written, and the trailing
+     timer of a change held back by UNITS_WRITE_MIN_MS. */
+  const _unitWriteAt = new Map();
+  const _unitWriteTimer = new Map();
+  const UNITS_WRITE_MIN_MS = 30_000;   // one units write per printer per 30 s, unless a unit appears or goes
   /* Brings the stored units in line with what the machine reports.
 
      TWO THINGS ARE NEVER OVERWRITTEN: the fields the USER owns — `label`,
@@ -38029,8 +38056,10 @@ import { initScreenTools } from './ai/screen-tools.js';
       const stored = state.printers.find(v => _printerKey(v) === key)?.units || {};
       const seenAt = Date.now();
       const patch = {};
-      let writes = 0;
+      let writes = 0, appeared = false, gone = false;
       const seen = new Set();
+      const memoKey = `${uid}|${key}`;
+      const written = [];               // [memo key, bare] to remember once the write succeeds
 
       for (const u of live) {
         const id = _unitKey(u);
@@ -38063,23 +38092,19 @@ import { initScreenTools } from './ai/screen-tools.js';
           cols:  Number.isFinite(cur?.cols) ? cur.cols : u.cols,
         };
         /* Only write when something the machine OWNS actually differs. This runs
-           on every live tick; comparing with the volatile parts blanked out is
-           what stops a unit rewriting itself once a second. */
-        const bare = o => JSON.stringify({
-          kind: o.kind, index: o.index, hwId: o.hwId ?? null, present: o.present !== false,
-          slots: (o.slots || []).map(x => ({
-            index: x.index, label: x.label, hw: x.hw,
-            color: x.color ?? null, material: x.material ?? null,
-            subType: x.subType ?? null, vendor: x.vendor ?? null,
-            loaded: x.loaded !== false,
-            bambuTrayInfoIdx: x.bambuTrayInfoIdx ?? null,
-          })),
-        });
-        if (!cur || bare(cur) !== bare(next)) {
+           on every live tick; comparing with the volatile parts (`seenAt`, the
+           user's fields) left out is what stops a unit rewriting itself once a
+           second. */
+        const isNew = !cur || cur.present === false;
+        const nextBare = _unitBare(next);
+        const unitMemo = `${memoKey}|${id}`;
+        if (isNew || (_unitBare(cur) !== nextBare && _unitLastWritten.get(unitMemo) !== nextBare)) {
           /* Written key by key, so a unit the user is moving right now cannot be
              flattened by a refresh of its neighbour. */
           Object.entries(next).forEach(([k, v]) => { patch[`units.${id}.${k}`] = v; });
           writes++;
+          if (isNew) appeared = true;
+          written.push([unitMemo, nextBare]);
         }
       }
       // Reported no more → absent, not gone.
@@ -38087,8 +38112,28 @@ import { initScreenTools } from './ai/screen-tools.js';
         if (seen.has(id) || cur.present === false) continue;
         patch[`units.${id}.present`] = false;
         writes++;
+        gone = true;
+        _unitLastWritten.delete(`${memoKey}|${id}`);
       }
-      if (writes) await _deviceDoc(uid, printer).update(patch);
+      if (!writes) return;
+      /* A unit that comes or goes is written at once; a change inside the units
+         (a colour, a spool loaded) waits for the end of the 30 s window, then the
+         latest reading is written by the trailing call. */
+      const wait = (_unitWriteAt.get(memoKey) || 0) + UNITS_WRITE_MIN_MS - Date.now();
+      if (!appeared && !gone && wait > 0) {
+        if (!_unitWriteTimer.has(memoKey)) {
+          _unitWriteTimer.set(memoKey, setTimeout(() => {
+            _unitWriteTimer.delete(memoKey);
+            if (state.activeAccountId !== uid) return;
+            const p = state.printers.find(v => _printerKey(v) === key);
+            if (p) syncPrinterUnits(p);
+          }, wait));
+        }
+        return;
+      }
+      _unitWriteAt.set(memoKey, Date.now());
+      await _deviceDoc(uid, printer).update(patch);
+      written.forEach(([k, b]) => _unitLastWritten.set(k, b));
     } catch (e) {
       console.warn("[printer-units] sync failed:", e?.code, e?.message);
     } finally {
