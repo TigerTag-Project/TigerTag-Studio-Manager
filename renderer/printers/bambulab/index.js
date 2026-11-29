@@ -154,7 +154,10 @@ export function bambuConnect(printer, { skipCam = false } = {}) {
   let _prevData = null;
 
   if (existing) {
-    if (existing.status === "connected" || existing.status === "connecting") {
+    /* A cloud printer marked "offline" by the liveness check keeps its session:
+       the account's broker is fine, the machine is off, and its next report
+       brings it back. Rebuilding it on every render would only reset the check. */
+    if (existing.status === "connected" || existing.status === "connecting" || (existing.cloud && existing.status === "offline")) {
       /* A CLOUD connection does not depend on the address at all — it runs on the
          account's broker, and the address is only ever used for the camera. So a
          cloud printer is "already connected" whatever its IP says, and an address
@@ -193,6 +196,7 @@ export function bambuConnect(printer, { skipCam = false } = {}) {
     cloud:        bambuIsCloud(printer),
     modelId:      bambuModelId(printer), // numeric id — used to shape model-specific commands
     status:       "connecting",
+    startedAt:    Date.now(),
     lastError:    null,
     refreshTimer: null,
     log:          [],
@@ -456,6 +460,57 @@ function _scheduleRefresh(conn) {
   }, 5_000);
 }
 
+/* ── Cloud liveness (#376) ────────────────────────────────────────────────
+   On the LAN a switched-off printer drops its own MQTT session, so it goes
+   offline by itself. In cloud mode the session is with Bambu's broker, which
+   stays up: a printer switched off simply stops answering, and the card kept
+   its last state as "online" for as long as Studio ran. The reports carry no
+   liveness field; the account's machine list does (`online`, PROTOCOL.md §17.5
+   — `print_status` is not one). So a cloud printer silent for CLOUD_SILENT_MS
+   while it is asked for a pushall every 5 s is looked up in that list, and
+   marked offline when the account says so. Its next report brings it back
+   (onMessage). A watchdog of its own walks the cloud connections: the 5 s
+   pushall timer does not run for a machine that never answered.
+   This is the fallback: the broker announces a machine that drops off
+   ("client.disconnected", onMessage) at once, but that event is not kept, so a
+   machine already off when Studio starts is only found through the list. The list is one REST call for the whole account, shared by every
+   silent printer and asked at most every CLOUD_LIST_MIN_MS; an offline printer
+   is not asked about again. */
+const CLOUD_SILENT_MS   = 20_000;
+const CLOUD_LIST_MIN_MS = 60_000;
+let _cloudList = null;   // { at, promise → Map(devId → online) | null }
+function _cloudOnlineMap() {
+  if (_cloudList && Date.now() - _cloudList.at < CLOUD_LIST_MIN_MS) return _cloudList.promise;
+  const promise = (async () => {
+    const sess = await ctx.getBambuCloudSession?.();
+    if (!sess?.accessToken || !window.bambulab?.cloud?.bind) return null;
+    const r = await window.bambulab.cloud.bind({ token: sess.accessToken, region: sess.region });
+    if (!r?.ok) return null;
+    return new Map((r.devices || []).map(d => [d.devId, !!d.online]));
+  })().catch(() => null);
+  _cloudList = { at: Date.now(), promise };
+  return promise;
+}
+async function _cloudLivenessCheck(conn) {
+  if (conn.status !== "connected" && conn.status !== "connecting") return;
+  if (Date.now() - (conn.lastMsgAt || conn.startedAt || 0) < CLOUD_SILENT_MS) return;
+  if (conn.livenessAsking) return;
+  conn.livenessAsking = true;
+  try {
+    const map = await _cloudOnlineMap();
+    if (!map || map.get(conn.serial) !== false) return;   // unknown, or the account sees it online
+    if (_bambuConns.get(conn.key) !== conn) return;          // disconnected meanwhile
+    if (Date.now() - (conn.lastMsgAt || 0) < CLOUD_SILENT_MS) return;   // it answered meanwhile
+    const wasOnline = conn.status === "connected";
+    conn.status = "offline";
+    _bblNotify(conn, /*statusChanged*/ wasOnline);
+    _bambuRefreshOnlineUI(conn.key);
+  } finally { conn.livenessAsking = false; }
+}
+if (typeof window !== "undefined") setInterval(() => {
+  for (const conn of _bambuConns.values()) if (conn.cloud) _cloudLivenessCheck(conn);
+}, 10_000);
+
 // ── Global IPC listeners (registered once at module load) ─────────────────
 // Using single global listeners avoids accumulating duplicate handlers
 // when bambuConnect is called repeatedly (e.g. panel open → close → open).
@@ -518,6 +573,26 @@ if (typeof window !== "undefined" && window.bambulab) {
     const conn = _bambuConns.get(key);
     if (!conn) return;
     _bblLogPush(conn, "←", data);
+    /* Cloud only: the broker itself says when the machine comes and goes, on
+       the machine's own report topic — {"event":{"event":"client.disconnected"}}
+       when it drops off (switched off, network lost), "client.connected" when
+       it is back (#376, PROTOCOL.md §17.6). It is not a report from the
+       printer, so it must not count as one. */
+    const ev = data?.event?.event;
+    if (conn.cloud && typeof ev === "string") {
+      if (ev === "client.disconnected") {
+        const wasOnline = conn.status === "connected";
+        conn.status = "offline";
+        conn.lastMsgAt = 0;
+        _bblNotify(conn, /*statusChanged*/ wasOnline);
+        _bambuRefreshOnlineUI(key);
+      } else if (ev === "client.connected") {
+        // Back on the account: ask for the full state, its report flips it online.
+        _publish(conn, { pushing: { sequence_id: _nextSeq(), command: "pushall", version: 1, push_target: 1 } });
+      }
+      return;
+    }
+    conn.lastMsgAt = Date.now();   // cloud liveness: a silent printer is looked up (_cloudLivenessCheck)
     // First real report confirms the connection is truly established — flip
     // from "connecting" to "connected" and re-partition the grid.
     if (conn.status !== "connected") {

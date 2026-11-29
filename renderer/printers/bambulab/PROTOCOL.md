@@ -1429,6 +1429,19 @@ printer's screen.
 machine with `online: false` still reported `print_status: "ACTIVE"`. Only
 `online` says whether it is reachable.
 
+⚠️ **The printer's own reports carry no liveness field either** (the broker's
+`client.disconnected` event does, §17.6). A switched-off printer stops answering
+on `device/<dev_id>/report`; the account's broker stays up, so the session never
+drops the way a LAN one does. The `online` object
+inside `push_status` (`{ahb, ext, version}`) is about accessories (AMS hub,
+external module), not the printer. Studio (#376, `index.js`): the broker's
+event marks a machine offline at once; as a fallback (`_cloudLivenessCheck`), a
+cloud printer silent for 20 s is looked up in this list (one call
+for the account, at most every 60 s, from a 10 s watchdog) and shown offline when
+it says `online: false`; its next report brings it back. `isActive` on the
+Firestore printer record is a client setting ("connection enabled", §13.1), not
+a liveness signal — it reads `false` on machines that are on and answering.
+
 ⚠️ `dev_model_name` for an X1 Carbon is **`BL-P001`** (the LAN discovery table
 only knew `BL-P002`). See Annexe A / §12.5 for the code → model mapping.
 
@@ -1452,6 +1465,14 @@ Pass : <accessToken>          (the whole token, no prefix)
   object on each message, but the P1 sends only what CHANGED, so without a first
   full push there is nothing to apply the deltas to. Asking a P1 repeatedly makes
   it lag.
+- **Liveness comes from the broker, as an event on the report topic**:
+  `{"event":{"event":"client.disconnected","disconnected_at":"<ms>"}}` when the
+  machine drops off the cloud (seen on an X1C switched off at the plug, ~10 s
+  later), and `client.connected` when it is back. It is not a printer report and
+  must not be read as one (it would mark the machine online). It is not retained:
+  a machine already off when the client subscribes is only known from the
+  account's machine list (`online`, §17.5) — which lagged ~2 min behind the event
+  on the same power-off. Studio uses both (#376).
 - One client for the account: subscriptions must be **restored on reconnect**
   (mqtt.js reconnects by itself, and a silent reconnection that forgot its topics
   is a board that quietly stops updating).
