@@ -977,8 +977,8 @@ import { initScreenTools } from './ai/screen-tools.js';
       inventory:  uid => `tigertag.inv.${uid}`,
       friends:    uid => `tigertag.friends.${uid}`,
       userdoc:    uid => `tigertag.userdoc.${uid}`,
-      racks:      uid => `tigertag.racks.${uid}`,      // L3
-      printers:   uid => `tigertag.printers.${uid}`,   // L3
+      racks:      uid => `tigertag.racks.${uid}`,      // the racks last read, painted at launch (subscribeRacks)
+      printers:   uid => `tigertag.printers.${uid}`,   // the printer records last read, painted at launch (subscribePrinters)
       scales:     uid => `tigertag.scales.${uid}`,     // L3
       friendReqs: uid => `tigertag.friendReqs.${uid}`, // L3
       blocklist:  uid => `tigertag.blocklist.${uid}`,  // L3
@@ -9576,6 +9576,7 @@ import { initScreenTools } from './ai/screen-tools.js';
         // the user wait on every launch).
         state.invLoading = false;
         sortStateRows(); renderStats(); renderInventory();           // ← instant paint
+        ColdStart.mark("cache-paint");
         preCacheImages(state.rows).then(refreshed => {                // ← background warm
           if (refreshed) scheduleRender("inventory", renderInventory);
         });
@@ -9636,7 +9637,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     firebase.app(uid).auth().onAuthStateChanged(async user => {
       if (user && user.uid === uid) {
         // Session active or restored from IndexedDB
-        if (uid === getActiveId()) await handleSignedIn(user, uid);
+        if (uid === getActiveId()) { ColdStart.mark("auth-restored"); await handleSignedIn(user, uid); }
       } else if (uid === getActiveId()) {
         // Active account's session expired → show login
         unsubscribeInventory(); unsubscribeFriendRequests(); unsubscribeFriends(); unsubscribeNotifications(); unsubscribeRacks(); unsubscribeScales(); unsubscribeTigerSpools(); unsubscribeTigerTouchs(); unsubscribePrinters(); unsubscribeProducts(); unsubscribeFriendProducts(); unsubscribeLists(); unsubscribeFriendLists(); unsubscribeContainerOverrides();
@@ -9926,7 +9927,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     accounts = accounts.filter(a => a.id !== id);
     saveAccounts(accounts);
     localStorage.removeItem(invKey(id));
-    for (const k of ["invSync", "products", "prodSync"]) Cache.clear(k, id);
+    for (const k of ["invSync", "products", "prodSync", "printers", "racks"]) Cache.clear(k, id);
     _namedAuthSetup.delete(id);
     // Sign out the named instance so its IndexedDB session is cleared
     try { firebase.app(id).auth().signOut(); } catch (_) {}
@@ -29516,6 +29517,20 @@ import { initScreenTools } from './ai/screen-tools.js';
   function subscribeRacks(uid) {
     unsubscribeRacks();
     state.racksLoading = true;   // spinner until the first snapshot lands (own view)
+    // Paint last known values: the racks of the last session are drawn at once
+    // from their local copy, then the first snapshot replaces them. Display
+    // only — the automation barrier (_racksLoadedFor) stays up, so nothing is
+    // stored, freed or swept against the copy until a snapshot has answered.
+    {
+      const saved = Cache.read("racks", uid);
+      if (Array.isArray(saved) && saved.length && !state.friendView) {
+        state.racks = saved;
+        state.racksLoading = false;
+        ColdStart.mark("racks-cache-paint");
+        renderRacksList();
+      }
+    }
+    let savedSig = null;
     // No orderBy — Firestore would silently filter out docs without the field.
     // We sort client-side instead by `order` (fallback createdAt) for stability.
     state.unsubRacks = fbDb(uid)
@@ -29541,6 +29556,13 @@ import { initScreenTools } from './ai/screen-tools.js';
         const racks = _sortRacks(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(_isRealRack));
         if (!snap.metadata.fromCache) _sweepGhostRacks(uid, snap.docs);
         state.racks = racks;
+        // What the next launch paints. Every snapshot counts: the listener asks
+        // for no metadata changes, so a cache → server flip with nothing new
+        // raises no second snapshot and a fromCache one may be all there is.
+        {
+          const sig = _stableJson(racks);
+          if (sig !== savedSig) { savedSig = sig; Cache.write("racks", uid, racks); }
+        }
         // Racks for the active account are now loaded — lift the readiness
         // barrier and run a pass: any spool scanned before the racks arrived
         // (auto-store skipped while the barrier was up) gets placed now, and
@@ -29604,6 +29626,28 @@ import { initScreenTools } from './ai/screen-tools.js';
     // the per-minute heartbeat running to refresh it while connected.
     _seedPrinterLastSeen(uid);
     _startPrinterSeenHeartbeat();
+    const sortPrinters = list => list.sort((a, b) => {
+      const sa = Number.isFinite(a.sortIndex) ? a.sortIndex : Number.MAX_SAFE_INTEGER;
+      const sb = Number.isFinite(b.sortIndex) ? b.sortIndex : Number.MAX_SAFE_INTEGER;
+      if (sa !== sb) return sa - sb;
+      return String(a.printerName || "").localeCompare(String(b.printerName || ""));
+    });
+    // Paint last known values (.agents/rules/paint-last-known.md): the printers
+    // of the last session are drawn at once from their local copy, and each
+    // brand's slice is replaced when its listener answers (the first Firestore
+    // snapshot can take many seconds on a cold start). A copied printer is
+    // `_cached`: drawn, never connected nor written for — it may have been
+    // removed on another computer — until its brand's snapshot vouches for it.
+    let savedSig = null;
+    {
+      const saved = Cache.read("printers", uid);
+      if (Array.isArray(saved) && saved.length) {
+        for (const p of saved) if (p && cache[p.brand]) cache[p.brand].push({ ...p, _cached: true });
+        state.printers = sortPrinters([].concat(...PRINTER_BRANDS.map(b => cache[b])));
+        state.printersLoading = false;
+        ColdStart.mark("printers-cache-paint");
+      }
+    }
     // Mirror the inventory pattern: trigger an immediate re-render so the
     // spinner appears the moment the subscription is fired, without
     // waiting for the first Firestore snapshot to round-trip. Otherwise
@@ -29625,6 +29669,7 @@ import { initScreenTools } from './ai/screen-tools.js';
             firstSnapSeen[brand] = true;
             if (Object.values(firstSnapSeen).every(Boolean)) {
               state.printersLoading = false;
+              ColdStart.mark("printers-first-snapshot");
             }
           }
           cache[brand] = snap.docs.map(d => {
@@ -29644,14 +29689,16 @@ import { initScreenTools } from './ai/screen-tools.js';
           // printerName as a stable tie-breaker so unsorted items don't jitter.
           // sortIndex is now the primary signal — Active no longer pulls
           // cards to the top, the user owns the ordering.
-          const all = [].concat(...PRINTER_BRANDS.map(b => cache[b]));
-          all.sort((a, b) => {
-            const sa = Number.isFinite(a.sortIndex) ? a.sortIndex : Number.MAX_SAFE_INTEGER;
-            const sb = Number.isFinite(b.sortIndex) ? b.sortIndex : Number.MAX_SAFE_INTEGER;
-            if (sa !== sb) return sa - sb;
-            return String(a.printerName || "").localeCompare(String(b.printerName || ""));
-          });
-          state.printers = all;
+          const shown = sortPrinters([].concat(...PRINTER_BRANDS.map(b => cache[b])));
+          state.printers = shown;
+          // Everything below acts on the machines (connect, units, demo faces):
+          // only the records a snapshot has vouched for, never a copied one.
+          const all = shown.filter(p => !p._cached);
+          // Every brand has answered: this is the list the next launch paints.
+          if (Object.values(firstSnapSeen).every(Boolean)) {
+            const sig = _stableJson(all);
+            if (sig !== savedSig) { savedSig = sig; Cache.write("printers", uid, all); }
+          }
           // Demo printers: the simulator in main starts / stops their faces to match;
           // the ones served on the network follow this computer's address.
           syncDemoPrinters(all);
@@ -30139,14 +30186,16 @@ import { initScreenTools } from './ai/screen-tools.js';
       const name  = [s.vendor, full].filter(Boolean).join(" · ");
       const tip   = `${s.label}${name ? " — " + name : ""}`;
       /* FOUR states, the same four the machine's own panel draws:
-           — nothing known about the bay        → outline, "?"
-           — told what it holds, but NOT loaded → its colour as a ring, "?"
+           — nothing known about the bay        → outline, no text
+           — told what it holds, but NOT loaded → its colour as a ring, no text
            — a colour with no declared material → filled, "—"
            — loaded                             → filled, the material
          The second is the one that was missing: a bay configured with a colour
          but holding nothing was drawn full, which said there is filament there
          when there is not. `loaded` is left undefined by brands whose firmware
-         has no such notion, and undefined means loaded. */
+         has no such notion, and undefined means loaded.
+         No "?" on an empty bay: in the slicers it means "chip not read", not
+         "nothing here" (#270); the outline says it, the tip names the bay. */
       const configured = !s.empty && !!s.color;
       const unmounted  = configured && s.loaded === false;
       const filled     = configured && !unmounted;
@@ -30157,7 +30206,7 @@ import { initScreenTools } from './ai/screen-tools.js';
         : unmounted ? `--pcs-color:${esc(s.color)}` : "";
       const cls = filled ? "" : unmounted ? " is-unmounted" : " is-empty";
       return `<span class="pcs-slot${cls}" data-tip="${esc(tip)}" style="${style}"
-                 ><span class="pcs-slot-txt">${esc(filled ? (s.material || "—") : "?")}</span></span>`;
+                 ><span class="pcs-slot-txt">${esc(filled ? (s.material || "—") : "")}</span></span>`;
     }).join("")}</div>`;
   }
 
@@ -31016,6 +31065,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     // All connect functions are idempotent — no-op if already connected or
     // connecting. Brand notify callbacks re-render the grid when data arrives.
     state.printers.forEach(p => {
+      if (p._cached) return;   // a copy from the last session: drawn, not connected (subscribePrinters)
       if (p.brand === "snapmaker"  && p.ip)               snapConnect(p);
       if (p.brand === "flashforge" && p.ip)               ffgConnect(p);
       if (p.brand === "prusa" && p.ip)                    prusaConnect(p);
@@ -31392,6 +31442,7 @@ import { initScreenTools } from './ai/screen-tools.js';
   function _renderPrinterTable(host) {
     // Auto-connect so _getPrinterJob() has live data (idempotent)
     state.printers.forEach(p => {
+      if (p._cached) return;   // a copy from the last session: drawn, not connected (subscribePrinters)
       if (p.brand === "snapmaker"  && p.ip)               snapConnect(p);
       if (p.brand === "flashforge" && p.ip)               ffgConnect(p);
       if (p.brand === "prusa" && p.ip)                    prusaConnect(p);
@@ -31629,6 +31680,7 @@ import { initScreenTools } from './ai/screen-tools.js';
   function _renderPrinterCam(host) {
     // ── Step 0: Kick connections — idempotent, always safe to call ────────────
     state.printers.forEach(p => {
+      if (p._cached) return;   // a copy from the last session: drawn, not connected (subscribePrinters)
       if (p.brand === "snapmaker"  && p.ip)               snapConnect(p);
       if (p.brand === "flashforge" && p.ip)               ffgConnect(p);
       if (p.brand === "prusa" && p.ip)                    prusaConnect(p);
@@ -38146,7 +38198,7 @@ import { initScreenTools } from './ai/screen-tools.js';
 
   function syncAllPrinterUnits() {
     if (!state.activeAccountId || state.friendView) return;
-    state.printers.forEach(p => { syncPrinterUnits(p); });
+    state.printers.forEach(p => { if (!p._cached) syncPrinterUnits(p); });
   }
 
 

@@ -231,7 +231,9 @@ export function renderBambuFilamentCard(_p, conn) {
     const fg     = color ? _bblTextColor(color) : "var(--text)";
     const active = t?.active ?? false;
     const isEmpty = !color && !t?.type;
-    const label  = isEmpty ? "?" : (t?.type || "—");
+    // An empty tray says so in words, like the other brands: a "?" reads as
+    // "chip not read" in the slicers (#270).
+    const label  = isEmpty ? ctx.t("snapNoFilament") : (t?.type || "—");
     const editAttrs = ro ? "" : `data-bbl-fil-edit="1" data-ams-id="${amsId ?? 255}" data-tray-id="${trayId ?? 254}"`;
     return `
       <div class="snap-fil${ro ? "" : " snap-fil--editable"}${active ? " snap-fil--active" : ""}" ${editAttrs}>

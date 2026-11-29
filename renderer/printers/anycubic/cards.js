@@ -156,10 +156,10 @@ export function renderAcuFilamentCard(_p, conn) {
     const isEmpty = !hasCfg;
     // ACE slot status — 5 = mounted/loaded, anything else (e.g. 4) = configured
     // but NOT mounted. A not-mounted slot keeps its colour as the border, but
-    // the fill turns grey with a "?"; the material still shows under the edit
-    // icon. status === null (e.g. synthesized external box) stays "mounted".
+    // the fill turns grey with "No filament" (no "?": the slicers use it for
+    // "chip not read", #270); the material still shows under the edit icon. status === null (e.g. synthesized external box) stays "mounted".
     const notMounted = hasCfg && s?.status != null && s.status !== 5;
-    const label   = (isEmpty || notMounted) ? "?" : (s?.type || "—");
+    const label   = (isEmpty || notMounted) ? ctx.t("snapNoFilament") : (s?.type || "—");
     const editAttrs = `data-acu-fil-edit="1" data-box-id="${boxId}" data-slot-id="${slotIdx}"`;
     let squareCls = "snap-fil-square";
     let squareStyle = "";

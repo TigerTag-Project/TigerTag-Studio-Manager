@@ -417,7 +417,7 @@ so the current mode can be read back (alongside `fan_speed_pct`, target temps, `
 `status` `5` = filament **present** in the slot, `4` = **empty** (no spool). The
 box-level `loaded_slot` is the slot index currently fed into the extruder
 (`-1` = none). This gives three UI states per slot:
-- empty (`status 4`) → not-mounted (grey + "?", colour kept as border); no feed.
+- empty (`status 4`) → not-mounted (grey + "No filament", colour kept as border — no "?", which reads as "chip not read", #270); no feed.
 - present, not loaded (`status 5`, `loaded_slot ≠ index`) → Feed only.
 - loaded into the extruder (`status 5`, `loaded_slot == index`) → Feed + Retract.
 
