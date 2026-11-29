@@ -13,4 +13,5 @@
 - Validators: `npm run i18n:check`, `whatsnew:check`, `codemap:check`, `docs:check`, `node --check`.
 - Generate inline; if the context is too large, ONE agent at most — the `release-notes` agent (Sonnet) — never a fan-out. The version decision, validators and all git/gh stay on the main loop.
 - Publishing is automatic: the `publish-release` job of `.github/workflows/build.yml` runs after every build succeeded, checks the draft holds `latest.yml` / `latest-mac.yml` / `latest-linux.yml`, a `.dmg`, the `Setup` and `portable` `.exe` and the `.AppImage`, then publishes it as Latest. A failed build or a missing file leaves it in draft: find out why (`gh run view`), never publish by hand around it.
+- Tiger Studio Web follows by itself: once the release is Latest, `publish-release` starts `.github/workflows/web-sync.yml` (`gh workflow run`, because a release published with `GITHUB_TOKEN` raises no `release: published` event), which deploys the Hub and waits until the web serves the same version. A red Web sync means web and desktop differ: rerun it, never leave it.
 - After the tag: reset `WORKLOG.md`, bump `package.json` to the next patch, both uncommitted.
