@@ -106,6 +106,18 @@ function renderColors() {
 export function openKlipperFilamentEdit(printer, key) {
   const slot = klipperGetConn(printer)?.data?.filaments?.find(s => s.key === key);
   if (!slot) return;
+  // An extruder that keeps its spool through the TigerTag macro: the full editor
+  // of the other brands (vendor + material, colour, sub-type), a host service.
+  if (slot.macroTool != null) {
+    return ctx.openFilamentEditSheet(
+      { vendor: slot.vendor || "", type: slot.material || "", subType: slot.subType || "", color: slot.color || "" },
+      async v => {
+        const res = await klipperWriteSlot(printer, key, { material: v.material, vendor: v.vendor, subType: v.subType, color: v.color });
+        if (res.ok) questBump("slotAssign", 1, printer);
+        return res;
+      },
+      { demo: printer.demo === true });
+  }
   ensureSheet();
   _edit = { printer, key, material: slot.material || "PLA", color: (slot.color || "#FFFFFF").toUpperCase() };
   // "Happy Hare · 2" / "AFC · 3": which changer, which slot.

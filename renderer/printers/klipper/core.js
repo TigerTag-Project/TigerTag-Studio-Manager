@@ -17,6 +17,10 @@
  * Filament: one adapter per multi-material system, chosen from the object
  * list — Happy Hare (`mmu` gate lists), AFC (`AFC` + one object per lane), or
  * the plain extruders. Writes are G-code macros (MMU_GATE_MAP, AFC SET_*).
+ * A plain extruder keeps no filament in Klipper, unless the printer includes
+ * the TigerTag macro (tigertag.cfg, the same file TigerSpool uses): its
+ * TIGERTAG_SPOOL macro keeps one spool per tool in a `spools` variable, read
+ * and written here. macro-install.js puts it on a printer in one click.
  * Reference: ./PROTOCOL.md. Self-contained: imports host services only.
  */
 import { ctx } from '../context.js';
@@ -189,10 +193,16 @@ async function detect(conn) {
   d.hostname = pinfo.result?.hostname || null;
   d.version = pinfo.result?.software_version || null;
   d.stateMessage = pinfo.result?.state_message || null;
+  // Klipper's main config file, e.g. /home/pi/printer_data/config/printer.cfg (macro-install.js).
+  d.configFile = pinfo.result?.config_file || null;
   const names = Array.isArray(objs.result?.objects) ? objs.result.objects : [];
   f.extruders = names.filter(n => /^extruder\d*$/.test(n)).sort((a, b) => (Number(a.slice(8)) || 0) - (Number(b.slice(8)) || 0));
   if (!f.extruders.length) f.extruders = ["extruder"];
   f.mmu = names.includes("mmu");
+  // The TigerTag macro (tigertag.cfg), in whatever case printer.cfg spells it;
+  // queried by the name listed. Without it a plain extruder keeps no spool.
+  f.tigertagMacro = names.find(n => n.toLowerCase() === "gcode_macro tigertag_spool") || null;
+  f.saveVariables = names.includes("save_variables");
   // One slot per AFC lane. A unit may publish the same lane twice — `AFC_stepper
   // <lane>` and `AFC_lane <lane>` (a CANVAS on an OpenCentauri CC1 does, which
   // drew every lane twice): the `AFC_lane` object wins, in the order first met.
@@ -262,6 +272,7 @@ function queryObjects(conn) {
     o.AFC = ["current_lane"];
     for (const l of f.afcLanes) o[f.afcObjs[l]] = ["map", "material", "color", "spool_id", "weight", "load", "prep", "tool_loaded", "status", "filament_name"];
   }
+  if (!f.mmu && !f.afcLanes.length && f.tigertagMacro) o[f.tigertagMacro] = ["spools"];
   return o;
 }
 
@@ -395,10 +406,20 @@ function buildSlots(conn, s) {
       };
     });
   }
-  return f.extruders.map((e, i) => ({
-    key: `e${i}`, extruder: e, label: f.extruders.length > 1 ? `T${i}` : "E1", tool: `T${i}`,
-    material: null, color: null, spoolId: null, empty: false, isActive: d.activeTool === e,
-  }));
+  /* The TigerTag macro's `spools`: { "0": { material, brand, subtype, color:
+     "RRGGBB", uid, … } } by tool number. Values went out with '_' for ' ' (gv)
+     and come back that way. `macroTool` = this extruder keeps a spool. */
+  const spools = f.tigertagMacro ? (s[f.tigertagMacro]?.spools || {}) : null;
+  const words = v => v ? String(v).replace(/_/g, " ") : null;
+  return f.extruders.map((e, i) => {
+    const sp = (spools && spools[String(i)]) || {};
+    return {
+      key: `e${i}`, extruder: e, label: f.extruders.length > 1 ? `T${i}` : "E1", tool: `T${i}`,
+      macroTool: spools ? i : null,
+      material: words(sp.material), vendor: words(sp.brand), subType: words(sp.subtype), color: hex(sp.color),
+      spoolId: null, empty: false, isActive: d.activeTool === e,
+    };
+  });
 }
 
 // ── File metadata: estimate + thumbnail ─────────────────────────────────────
@@ -448,9 +469,11 @@ export async function klipperJobControl(printer, action) {
 const gv = v => String(v ?? "").replace(/[\s;]+/g, "_").slice(0, 64);
 
 /**
- * Write a slot's filament to the printer — Happy Hare gate or AFC lane.
- * fil: { material?, color? ("#RRGGBB"), spoolId? }. Plain extruders keep no
- * filament identity in Klipper: nothing to write there. → { ok, error? }
+ * Write a slot's filament to the printer — Happy Hare gate, AFC lane, or an
+ * extruder that keeps its spool through the TigerTag macro.
+ * fil: { material?, color? ("#RRGGBB"), spoolId?, vendor?, subType? } (vendor
+ * and subType: the TigerTag macro only). Plain extruders without the macro
+ * keep no filament identity in Klipper: nothing to write there. → { ok, error? }
  */
 export async function klipperWriteSlot(printer, slotKey, fil = {}) {
   const conn = _conns.get(klipperKey(printer));
@@ -469,6 +492,17 @@ export async function klipperWriteSlot(printer, slotKey, fil = {}) {
     if (fil.material) lines.push(`SET_MATERIAL LANE=${gv(slot.lane)} MATERIAL=${gv(fil.material)}`);
     if (color) lines.push(`SET_COLOR LANE=${gv(slot.lane)} COLOR=${color}`);
     if (fil.spoolId != null) lines.push(`SET_SPOOL_ID LANE=${gv(slot.lane)} SPOOL_ID=${Number(fil.spoolId) || ""}`);
+  } else if (slot.macroTool != null) {
+    // No UID=: an edit changes the tool's spool (the macro merges), a scan
+    // (TigerSpool, with UID=) replaces it. Klipper splits the parameters
+    // with shlex: no quotes or backslashes.
+    const q = v => gv(v).replace(/['"\\]/g, "");
+    let l = `TIGERTAG_SPOOL TOOL=${slot.macroTool}`;
+    if (fil.material) l += ` MATERIAL=${q(fil.material)}`;
+    if (fil.vendor) l += ` BRAND=${q(fil.vendor)}`;
+    if (fil.subType) l += ` SUBTYPE=${q(fil.subType)}`;
+    if (color) l += ` COLOR=${color}`;
+    lines.push(l);
   } else {
     return { ok: false, error: "slot keeps no filament data" };
   }
@@ -516,6 +550,22 @@ export function klipperSetLight(p, light, on) {
   return klipperGcode(p, light.kind === "pin"
     ? `SET_PIN PIN=${n} VALUE=${on ? 1 : 0}`
     : `SET_LED LED=${n} RED=${on ? 1 : 0} GREEN=${on ? 1 : 0} BLUE=${on ? 1 : 0} WHITE=${on ? 1 : 0}`);
+}
+
+/** Write one .cfg file at the root of the printer's config folder (main.cjs `upload`). → { ok, error } */
+export async function klipperUpload(printer, name, text) {
+  const b = bridge(), host = hostOf(printer);
+  if (!b || !host) return { ok: false, error: !b ? "bridge unavailable" : "no IP" };
+  try { return await b.invoke(BRAND, "upload", { host, apiKey: String(printer.apiKey || ""), name, text }); }
+  catch (e) { return { ok: false, error: e?.message || String(e) }; }
+}
+
+/** Read the object list again on the next tick (after a config change and a Klipper restart). */
+export function klipperRedetect(printer) {
+  const conn = _conns.get(klipperKey(printer));
+  if (!conn) return;
+  conn.ready = false;
+  pollOnce(conn);
 }
 
 export async function klipperFirmwareRestart(printer) {

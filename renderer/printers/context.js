@@ -51,6 +51,10 @@ export const ctx = {
   // Hold-to-confirm helper — bound to setupHoldToConfirm() in inventory.js.
   // Brand modules call this after injecting dynamic buttons into the DOM.
   setupHoldToConfirm: () => {},
+  // The full filament editor sheet (vendor + material, colour, sub-type), for a
+  // plugin's slot: fil { vendor, type, subType, color "#RRGGBB" }, onSave(values) →
+  // { ok }; opts { demo }. Bound to snapmaker's openFilamentEditSheet() in inventory.js.
+  openFilamentEditSheet: (_fil, _onSave, _opts) => {},
 
   // Add-flow bridge — populated by inventory.js. Used by brand add-flow
   // modules to open the global Printer Settings modal and return to the

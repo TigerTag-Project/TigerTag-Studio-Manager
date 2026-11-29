@@ -26,10 +26,26 @@
  * gate_status 1 / 0 / -1, gate_material, gate_color "RRGGBB", gate_spool_id,
  * ttg_map), no AFC, written with MMU_GATE_MAP GATE= MATERIAL= COLOR= SPOOLID=
  * AVAILABLE=; a gate that does not exist is an error.
+ *
+ * Every demo Klipper also plays the TigerTag macro install (renderer/printers/
+ * klipper/macro-install.js, PROTOCOL.md §7a′): a config folder holding a
+ * printer.cfg (GET /server/files/roots, GET /server/files/config/<name>.cfg,
+ * POST /server/files/upload), POST /printer/restart (Klippy "startup" for 1.5 s,
+ * then "ready" — or "error" when printer.cfg contains `TIGERTAG_DEMO_ERROR`),
+ * and, once printer.cfg includes a tigertag.cfg that defines TIGERTAG_SPOOL, the
+ * macro's objects and its command (`spools` kept in memory, merged without UID=,
+ * replaced with it, like the real macro).
+ *
+ * Like the real machine, the config folder survives a restart of Studio: it is
+ * kept in the printer's `dataDir` (index.js) as `config/<name>.cfg`, and the
+ * spools in `variables.json` — only while a [save_variables] section exists, as
+ * on a real Klipper, where they otherwise go with every Klipper restart.
  */
 'use strict';
 
 const http = require('http');
+const fs = require('fs');
+const path = require('path');
 const { WebSocketServer } = require('ws');
 const { mjpeg, snapshot, runGcode } = require('./common');
 
@@ -44,6 +60,20 @@ const HAPPY_HARE_MODEL = '2';   // Voron 2.4 → Klipper + Happy Hare (ERCF)
 const isHappyHare = rec => String(rec?.printerModelId ?? '') === HAPPY_HARE_MODEL;
 const laneNames = (m, cosmos, hh) => !hh && m.slots.length > 1 ? m.slots.map((_, i) => cosmos ? `CANVAS_${i + 1}` : `lane${i + 1}`) : [];
 const wave = (base, busy, period) => +(base + busy + Math.sin(Date.now() / period)).toFixed(2);
+const CONFIG_ROOT = '/home/pi/printer_data/config';
+const DEMO_PRINTER_CFG = `[include mainsail.cfg]
+
+[printer]
+kinematics: corexy
+max_velocity: 300
+max_accel: 3000
+
+#*# <---------------------- SAVE_CONFIG ---------------------->
+#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.
+#*#
+#*# [probe]
+#*# z_offset = 1.250
+`;
 
 /**
  * `hh` is the Happy Hare gate state the Machine's slots do not hold
@@ -162,7 +192,7 @@ function pick(all, want) {
  * Start the face. `address` is "127.0.0.x:port" (the record's ip).
  * Returns a Promise<{ close() }>; rejects when the port cannot be bound.
  */
-function start({ machine: m, address, library, record = {} }) {
+function start({ machine: m, address, library, record = {}, dataDir = null }) {
   const apiKey = record.apiKey || '';
   const cosmos = isCosmos(record);
   const hh = isHappyHare(record) ? { unknown: new Set(), spool: [] } : null;
@@ -172,14 +202,84 @@ function start({ machine: m, address, library, record = {} }) {
   const ok = (res, result) => json(res, 200, { result });
   const err = (res, code, message) => json(res, code, { error: { code, message } });
   const streams = new Set();
+  // The config folder and the TigerTag macro (see the header).
+  const cfg = { files: { 'printer.cfg': DEMO_PRINTER_CFG }, klippy: 'ready', on: false, saveVars: false, spools: {}, timer: null };
+  // On disk (dataDir): what a real Klipper keeps on its SD card. Never throws.
+  const cfgDir = dataDir ? path.join(dataDir, 'config') : null;
+  const varsFile = dataDir ? path.join(dataDir, 'variables.json') : null;
+  const keep = (name, text) => {
+    if (!cfgDir) return;
+    try { fs.mkdirSync(cfgDir, { recursive: true }); if (text == null) fs.rmSync(path.join(cfgDir, name), { force: true }); else fs.writeFileSync(path.join(cfgDir, name), text); } catch (_) {}
+  };
+  const keepSpools = () => {
+    if (!varsFile || !cfg.saveVars) return;
+    try { fs.mkdirSync(dataDir, { recursive: true }); fs.writeFileSync(varsFile, JSON.stringify({ tigertag_spools: cfg.spools })); } catch (_) {}
+  };
+  const reloadConfig = () => {
+    const main = cfg.files['printer.cfg'] || '';
+    if (/TIGERTAG_DEMO_ERROR/.test(main)) return false;
+    cfg.on = /^\s*\[include\s+tigertag\.cfg\s*\]/mi.test(main) && /\[gcode_macro TIGERTAG_SPOOL\]/i.test(cfg.files['tigertag.cfg'] || '');
+    cfg.saveVars = /^\[save_variables\]/m.test(main + (cfg.on ? cfg.files['tigertag.cfg'] : ''));
+    if (!cfg.saveVars) cfg.spools = {};
+    return true;
+  };
+  // Boot: the folder as it was left, then Klipper reads it — as after a power cycle.
+  if (cfgDir) {
+    try { for (const n of fs.readdirSync(cfgDir)) if (/^[\w.-]+\.cfg$/.test(n)) cfg.files[n] = fs.readFileSync(path.join(cfgDir, n), 'utf8'); } catch (_) { /* first start */ }
+  }
+  cfg.klippy = reloadConfig() ? 'ready' : 'error';
+  if (cfg.saveVars && varsFile) {
+    try { cfg.spools = JSON.parse(fs.readFileSync(varsFile, 'utf8')).tigertag_spools || {}; } catch (_) { /* nothing saved yet */ }
+  }
+  const restartKlippy = () => {
+    cfg.klippy = 'startup';
+    clearTimeout(cfg.timer);
+    cfg.timer = setTimeout(() => { cfg.klippy = reloadConfig() ? 'ready' : 'error'; }, 1500);
+  };
+  const all = () => {
+    const o = objects(m, cosmos, hh);
+    o.webhooks = { state: cfg.klippy, state_message: cfg.klippy === 'error' ? 'Unknown option TIGERTAG_DEMO_ERROR in printer.cfg' : 'Printer is ready' };
+    if (cfg.on) {
+      o['gcode_macro TIGERTAG_SPOOL'] = { spools: cfg.spools };
+      o['gcode_macro TIGERTAG_SHOW'] = {};
+    }
+    if (cfg.saveVars) o.save_variables = { variables: cfg.on ? { tigertag_spools: cfg.spools } : {} };
+    return o;
+  };
+  // TIGERTAG_SPOOL TOOL=0 MATERIAL=PLA BRAND=… COLOR=RRGGBB [UID=]: what tigertag.cfg does.
+  const tigertagSpool = line => {
+    const p = {};
+    for (const tok of line.trim().split(/\s+/).slice(1)) { const i = tok.indexOf('='); if (i > 0) p[tok.slice(0, i).toUpperCase()] = tok.slice(i + 1); }
+    const key = String(Number(p.TOOL) || 0);
+    const s = 'UID' in p ? {} : { ...(cfg.spools[key] || {}) };
+    if ('COLOR' in p) for (const k of ['color_name', 'color2', 'color3']) if (!(k.toUpperCase() in p)) delete s[k];
+    for (const k of ['MATERIAL', 'BRAND', 'COLOR', 'COLOR2', 'COLOR3', 'COLOR_NAME', 'NOZZLE_MIN', 'NOZZLE_MAX', 'BED_MIN', 'BED_MAX', 'SUBTYPE', 'UID']) {
+      if (k in p) s[k.toLowerCase()] = String(p[k]).replace(/'/g, '');
+    }
+    cfg.spools = { ...cfg.spools, [key]: s };
+    keepSpools();
+  };
+  const script = text => {
+    const rest = [];
+    for (const line of String(text || '').split('\n')) {
+      if (/^\s*TIGERTAG_(SPOOL|SHOW)\b/i.test(line)) {
+        if (!cfg.on) throw new Error(`Unknown command:"${line.trim().split(/\s+/)[0].toUpperCase()}"`);
+        if (/^\s*TIGERTAG_SPOOL\b/i.test(line)) tigertagSpool(line);
+      } else rest.push(line);
+    }
+    if (rest.some(l => l.trim())) gcode(m, rest.join('\n'), mode, cosmos, hh);
+  };
   // What HTTP and the WebSocket both answer, from the one Machine.
   const serverInfo = () => ({
-    klippy_connected: true, klippy_state: 'ready', moonraker_version: 'v0.9.3-demo', api_version: [1, 5, 0],
+    klippy_connected: true, klippy_state: cfg.klippy, moonraker_version: 'v0.9.3-demo', api_version: [1, 5, 0],
     components: ['database', 'file_manager', 'klippy_apis', 'machine', 'webcam', 'history'], failed_components: [], warnings: [],
   });
-  const printerInfo = () => ({ state: 'ready', state_message: 'Printer is ready', hostname: `demo-${m.id.slice(0, 6)}`, software_version: 'v0.12.0-demo' });
-  const objectList = () => ({ objects: Object.keys(objects(m, cosmos, hh)) });
-  const query = want => ({ eventtime: process.uptime(), status: pick(objects(m, cosmos, hh), want) });
+  const printerInfo = () => ({
+    state: cfg.klippy, state_message: all().webhooks.state_message, hostname: `demo-${m.id.slice(0, 6)}`, software_version: 'v0.12.0-demo',
+    config_file: `${CONFIG_ROOT}/printer.cfg`,
+  });
+  const objectList = () => ({ objects: Object.keys(all()) });
+  const query = want => ({ eventtime: process.uptime(), status: pick(all(), want) });
   const printAction = (a, filename) => {
     if (a === 'start') m.start(String(filename || '').replace(/\.gcode$/, '') || undefined);
     else if (a === 'pause') m.pause(); else if (a === 'resume') m.resume(); else m.stop();
@@ -188,11 +288,12 @@ function start({ machine: m, address, library, record = {} }) {
   const server = http.createServer((req, res) => {
     const u = new URL(req.url, `http://${req.headers.host || address}`), p = u.pathname;
     if (apiKey && !p.startsWith('/webcam') && req.headers['x-api-key'] !== apiKey) return err(res, 401, 'Unauthorized');
-    let raw = '';
-    req.on('data', c => { raw += c; });
-    req.on('end', () => {
+    const chunks = [];
+    req.on('data', c => { chunks.push(c); });
+    req.on('end', async () => {
+      const buf = Buffer.concat(chunks), raw = buf.toString('utf8');
       let body = {};
-      try { body = raw ? JSON.parse(raw) : {}; } catch (_) {}
+      try { body = raw && !String(req.headers['content-type'] || '').startsWith('multipart/') ? JSON.parse(raw) : {}; } catch (_) {}
       if (p === '/server/info') return ok(res, serverInfo());
       if (p === '/printer/info') return ok(res, printerInfo());
       if (p === '/machine/system_info') return ok(res, { system_info: { product_info: { machine_type: 'Demo printer', serial_number: `DEMO-${m.id}` } } });
@@ -205,10 +306,31 @@ function start({ machine: m, address, library, record = {} }) {
       const pr = p.match(/^\/printer\/print\/(start|pause|resume|cancel)$/);
       if (pr) { printAction(pr[1], u.searchParams.get('filename') || body.filename); return ok(res, 'ok'); }
       if (p === '/printer/gcode/script') {
-        try { gcode(m, u.searchParams.get('script') || body.script, mode, cosmos, hh); return ok(res, 'ok'); }
+        try { script(u.searchParams.get('script') || body.script); return ok(res, 'ok'); }
         catch (e) { return err(res, 400, e.message); }
       }
       if (p === '/printer/firmware_restart') return ok(res, 'ok');
+      if (p === '/printer/restart') { restartKlippy(); return ok(res, 'ok'); }
+      if (p === '/server/files/roots') return ok(res, [
+        { name: 'gcodes', path: '/home/pi/printer_data/gcodes', permissions: 'rw' },
+        { name: 'config', path: CONFIG_ROOT, permissions: 'rw' },
+      ]);
+      const cf = p.match(/^\/server\/files\/config\/([\w.-]+\.cfg)$/);
+      if (cf) {
+        if (req.method === 'DELETE') { delete cfg.files[cf[1]]; keep(cf[1], null); return ok(res, { item: { path: cf[1], root: 'config' } }); }
+        if (cfg.files[cf[1]] == null) return err(res, 404, `File ${cf[1]} not found`);
+        res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end(cfg.files[cf[1]]);
+      }
+      if (p === '/server/files/upload') {
+        try {
+          const fd = await new Response(buf, { headers: { 'content-type': req.headers['content-type'] || '' } }).formData();
+          const file = fd.get('file');
+          if (fd.get('root') !== 'config' || !/^[\w.-]+\.cfg$/.test(file?.name || '')) return err(res, 400, 'Only a .cfg file at the config root in the demo');
+          cfg.files[file.name] = await file.text();
+          keep(file.name, cfg.files[file.name]);
+          return ok(res, { item: { path: file.name, root: 'config' }, action: 'create_file' });
+        } catch (e) { return err(res, 400, e.message); }
+      }
       if (p === '/server/webcams/list') return ok(res, { webcams: [{
         name: 'Demo cam', service: 'mjpegstreamer', enabled: true, target_fps: 5,
         stream_url: `http://${address}/webcam/?action=stream`, snapshot_url: `http://${address}/webcam/?action=snapshot`,
@@ -269,7 +391,7 @@ function start({ machine: m, address, library, record = {} }) {
           st.want = params.objects || null;   // replaces the previous subscription, like Moonraker
           return reply({ result: query(params.objects) });
         case 'printer.gcode.script':
-          try { gcode(m, params.script, mode, cosmos, hh); return reply({ result: 'ok' }); }
+          try { script(params.script); return reply({ result: 'ok' }); }
           catch (e) { return fail(400, e.message); }
         case 'printer.print.start': case 'printer.print.pause': case 'printer.print.resume': case 'printer.print.cancel':
           printAction(msg.method.split('.').pop(), params.filename); return reply({ result: 'ok' });
@@ -282,7 +404,7 @@ function start({ machine: m, address, library, record = {} }) {
   // clients receive whether they want them or not).
   const pushT = setInterval(() => {
     if (!subs.size) return;
-    const all = objects(m, cosmos, hh), t = process.uptime();
+    const now = all(), t = process.uptime();
     const proc = JSON.stringify({ jsonrpc: '2.0', method: 'notify_proc_stat_update', params: [{
       moonraker_stats: { time: Date.now() / 1000, cpu_usage: +(1.5 + Math.random()).toFixed(2), memory: 42000, mem_units: 'kB' },
       cpu_temp: wave(46, m.isBusy ? 3 : 0, 7000), network: { wlan0: { rx_bytes: 0, tx_bytes: 0, bandwidth: 0 } },
@@ -292,7 +414,7 @@ function start({ machine: m, address, library, record = {} }) {
     for (const [ws, st] of subs) {
       if (ws.readyState !== 1) continue;
       ws.send(proc);
-      if (st.authed && st.want) ws.send(JSON.stringify({ jsonrpc: '2.0', method: 'notify_status_update', params: [pick(all, st.want), t] }));
+      if (st.authed && st.want) ws.send(JSON.stringify({ jsonrpc: '2.0', method: 'notify_status_update', params: [pick(now, st.want), t] }));
     }
   }, 1000);
 
@@ -301,6 +423,7 @@ function start({ machine: m, address, library, record = {} }) {
     server.listen(Number(port), host, () => resolve({
       close() {
         clearInterval(pushT);
+        clearTimeout(cfg.timer);
         for (const c of wss.clients) c.terminate();
         wss.close();
         for (const r of streams) { try { r.destroy(); } catch (_) {} }

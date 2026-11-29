@@ -169,7 +169,50 @@ Spoolman).
 
 One slot per `extruderN`. Klipper keeps no filament identity of its own: the
 slot shows what Studio (or Spoolman, 7b) knows. Writing = Studio-side only, or
-Spoolman's active spool.
+Spoolman's active spool — unless the printer includes the TigerTag macro (7a′).
+
+### 7a′. The TigerTag macro (`tigertag.cfg`) — each extruder keeps its spool
+
+`tigertag.cfg` in this folder is TigerSpool's `klipper/tigertag.cfg`, byte for
+byte (the same file as the `tigertag-klipper` Mainsail add-on; when it changes
+upstream, copy it again). It defines `gcode_macro TIGERTAG_SPOOL`, whose
+`spools` variable is `{ "<tool>": { material, brand, subtype, color: "RRGGBB",
+color_name, color2, color3, nozzle_min/max, bed_min/max, uid } }` (strings), saved
+with `SAVE_VARIABLE tigertag_spools` when `[save_variables]` exists and restored
+at startup (`delayed_gcode TIGERTAG_RESTORE`).
+
+- **Detected** by `gcode_macro TIGERTAG_SPOOL` in `printer.objects.list` (any case),
+  on plain extruders only (not with Happy Hare or AFC). Queried as
+  `{ "<listed name>": ["spools"] }`; the card's title tag reads "TigerTag".
+- **Written** with `TIGERTAG_SPOOL TOOL=<n> MATERIAL= BRAND= SUBTYPE= COLOR=<RRGGBB>`
+  (spaces sent as `_`, quotes and backslashes dropped — Klipper splits with shlex).
+  Without `UID=` the macro merges into the tool's spool; the TigerSpool box sends
+  `UID=` on a scan, which replaces it. A COLOR without COLOR_NAME drops the chip's
+  colour name. Studio edits through the shared filament sheet (vendor + material,
+  colour, sub-type), reached as `ctx.openFilamentEditSheet`.
+- **Installed in one click** (`macro-install.js`) when it is missing: the filament
+  card shows "Make each extruder remember its spool" and every extruder opens the
+  window. Six steps, each lit as it runs:
+  1. check — Klipper ready, `print_stats.state` not printing/paused, the `config`
+     root writable (`GET /server/files/roots` → `permissions` has `w`), Klipper's
+     `config_file` (`/printer/info`) at that root, read as text
+     (`GET /server/files/config/<name>`);
+  2. backup — the file copied as `<name>-tigertag-<YYYYMMDD_HHMMSS>.cfg`;
+  3. macro — `tigertag.cfg` uploaded (`POST /server/files/upload`, `root=config`),
+     plus `[save_variables] filename: <config root>/tigertag_variables.cfg` when the
+     object list has no `save_variables`;
+  4. include — `[include tigertag.cfg]` added at the TOP of printer.cfg (Klipper's
+     SAVE_CONFIG block must stay last), unless already there;
+  5. restart — `POST /printer/restart`, then `/printer/info` `state` every second
+     until `ready` (90 s at most); `error` / `shutdown` = the config was refused;
+  6. verify — the macro in `printer.objects.list`.
+
+  Refused, missing or too slow after step 4: printer.cfg is uploaded back as it
+  was and Klipper restarted again. A config folder that is not writable (or a
+  config file elsewhere) shows the three steps by hand instead: save
+  `tigertag.cfg`, upload it next to printer.cfg, add the include line and
+  Save & restart. Main side (`main.cjs`): `upload` writes only a `*.cfg` at the
+  root of `config`; reads and deletes are limited to the same pattern.
 
 ### 7b. Spoolman (Moonraker `[spoolman]` component)
 

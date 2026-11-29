@@ -33,7 +33,7 @@ renderer/printers/<id>/
 | Module | What for |
 |---|---|
 | `../plugins.js` | `registerPrinterPlugin` |
-| `../context.js` | `ctx` — `t`, `esc`, `toast`, `getState`, `getActivePrinter`, `setupHoldToConfirm`, `openPrinterSettings`, `openBrandPicker`, `onPrinterGridChange`, `onGridJobsChange`, `onPrinterStatusChange`, `requestPrinterRefind`, `isForcedOffline`, `printerImageUrl(For)`, `findPrinterModel`, `snapTextColor`, `SNAP_ICON_*` |
+| `../context.js` | `ctx` — `t`, `esc`, `toast`, `getState`, `getActivePrinter`, `setupHoldToConfirm`, `openPrinterSettings`, `openBrandPicker`, `onPrinterGridChange`, `onGridJobsChange`, `onPrinterStatusChange`, `requestPrinterRefind`, `isForcedOffline`, `printerImageUrl(For)`, `findPrinterModel`, `snapTextColor`, `SNAP_ICON_*`, `openFilamentEditSheet(fil, onSave, opts)` (the shared filament editor sheet) |
 | `../registry.js` | `brands` (read-only) |
 | `../modal-helpers.js` | `schemaWidget(schema)` — the settings form |
 | `../scan-pick.js` | tick-several-then-add scan results |
@@ -44,6 +44,7 @@ renderer/printers/<id>/
 | `../model-list.js` | `mountModelList(el, brand, onChange)` — the connector's models with pictures + search, for the add-flow choice card ("Which printer is it?"); feed the pick into the prefill as `modelId` + `printerName` |
 | `../temp-edit.js` | `tempEditAttrs(id, target, max)` + `wireTempEdit(root, onSet)` — click a temperature to type a new target (the inline editor of the built-in brands) |
 | `../cam-img-recovery.js` | `installCamImgRecovery(selector)` — a camera `<img>` that fails is dimmed, then asks for its `data-cam-src` again (3 s, doubling up to 30 s) and comes back when a picture loads; call it once at module load with the image's selector |
+| `../../dialog.js` | `openDialog({ … })` — THE app window (`.agents/rules/dialogs.md`); a plugin's own window goes through it |
 
 Shared CSS classes (`snap-*`, `pba-*`, `pp-*`, `ffg-chip`, `cre-action-btn`) are
 the host's card vocabulary; use them so every printer reads the same.

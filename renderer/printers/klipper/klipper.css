@@ -50,3 +50,40 @@
 /* Filament editor (filament-edit.js): the materials as wrapping chips, no inner scroll. */
 .klp-fil-edit .sfe-fil-materials { flex-direction: row; flex-wrap: wrap; overflow: visible; padding: 4px 0 12px; }
 .klp-fil-edit .sfe-fil-materials .sfe-fil-row { width: auto; flex: 0 0 auto; }
+
+/* Filament memory (macro-install.js): the line under the plain extruders, and
+   the install window's six steps — each one grey, then turning (spinner), then
+   ticked, or marked red with the reason under the list. */
+.klp-mem-cta { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+.klp-mem-cta-txt { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); }
+.klp-mem-mini { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.klp-mem-mini:hover { border-color: var(--primary); color: var(--primary-text); }
+.klp-mem-mini .icon { background-color: currentColor; }
+.klp-mem-mini.klp-mem-mini--go { background: var(--primary); border-color: var(--primary); color: var(--on-accent); }
+.klp-mem-mini.klp-mem-mini--go:hover { filter: brightness(1.08); color: var(--on-accent); }
+
+.klp-mem-steps { list-style: none; margin: 14px auto 4px; padding: 0; max-width: 340px; text-align: left; }
+.klp-mem-step { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 13px; color: var(--muted); transition: color .2s ease; }
+.klp-mem-dot { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex-shrink: 0; border-radius: 50%; border: 1.5px solid var(--border); transition: background-color .2s ease, border-color .2s ease; }
+.klp-mem-dot .icon { display: none; background-color: var(--on-accent); }
+.klp-mem-dot .spinner { display: none; width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; animation: spin .8s linear infinite; }
+.klp-mem-step.is-run { color: var(--text); font-weight: 600; }
+.klp-mem-step.is-run .klp-mem-dot { border-color: var(--primary); color: var(--primary); }
+.klp-mem-step.is-run .spinner { display: inline-block; }
+.klp-mem-step.is-done { color: var(--text); }
+.klp-mem-step.is-done .klp-mem-dot { background: var(--success); border-color: var(--success); }
+.klp-mem-step.is-done .icon { display: inline-block; }
+.klp-mem-step.is-fail { color: var(--danger-text); font-weight: 600; }
+.klp-mem-step.is-fail .klp-mem-dot { background: var(--danger); border-color: var(--danger); }
+.klp-mem-step.is-fail .klp-mem-dot::after { content: "!"; color: var(--on-accent); font-size: 12px; font-weight: 800; line-height: 1; }
+.klp-mem-error { margin: 8px auto 0; max-width: 380px; padding: 8px 10px; border-radius: 8px; background: var(--danger-soft); color: var(--danger-text); font-size: 12.5px; line-height: 1.45; text-align: left; overflow-wrap: anywhere; }
+.klp-mem-note { margin: 8px auto 0; max-width: 380px; font-size: 11.5px; color: var(--muted); }
+.klp-mem.is-installed .klp-mem-steps { margin-bottom: 0; }
+
+.klp-mem-manual { margin: 14px auto 0; max-width: 400px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); text-align: left; }
+.klp-mem-manual-title { font-size: 12.5px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.klp-mem-manual-list { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.5; color: var(--text); }
+.klp-mem-manual-list li { margin: 4px 0; }
+.klp-mem-manual-list .klp-mem-mini { margin: 4px 0 2px; }
+.klp-mem-code { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.klp-mem-code code { flex: 1; min-width: 0; padding: 4px 8px; border-radius: 6px; background: var(--surface-2); font-size: 12px; }

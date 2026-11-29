@@ -5175,7 +5175,9 @@ let _ffmpegBin = null;
 // printers, so the drivers connect to them exactly as to real ones. Idle until
 // the renderer syncs a demo record; stopped with the app.
 {
-  const demo = require('./services/demo').register({ ipcMain, ffmpegPath: _ffmpegBin, log: m => log.info(m) });
+  const demo = require('./services/demo').register({ ipcMain, ffmpegPath: _ffmpegBin, log: m => log.info(m),
+    // What a demo printer keeps across a restart of Studio, like the real machine (a Klipper's config folder).
+    dataDir: path.join(app.getPath('userData'), 'demo') });
   app.on('will-quit', () => { demo.stopAll(); });
 }
 

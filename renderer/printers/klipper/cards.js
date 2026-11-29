@@ -9,6 +9,7 @@ import { ctx } from '../context.js';
 import { tempEditAttrs } from '../temp-edit.js';
 import { jobBar, jobBarFill } from '../job-bar.js';
 import { remainingSec } from './core.js';
+import { klipperNeedsMacro } from './macro-install.js';
 
 export const KLIPPER_ACTIVE_STATES = new Set(["printing", "paused"]);
 
@@ -145,11 +146,16 @@ export function renderKlipperFilamentCard(p, conn) {
   if (!conn?.ready) return "";
   const fils = conn.data?.filaments || [];
   if (!fils.length) return "";
+  const needsMacro = klipperNeedsMacro(conn);
   const cards = fils.map(f => {
     const style = f.color ? `background:${ctx.esc(f.color)};color:${ctx.esc(ctx.snapTextColor(f.color))};` : "";
     const main = f.empty ? "—" : (f.material || (f.unknown ? "?" : "—"));
-    // A Happy Hare gate or an AFC lane keeps its filament: click to edit it (filament-edit.js).
-    const edit = f.gate != null || f.lane ? ` snap-fil--editable" data-klp-fil="${ctx.esc(f.key)}" role="button" tabindex="0` : "";
+    // A Happy Hare gate, an AFC lane or an extruder with the TigerTag macro keeps its
+    // filament: click to edit it (filament-edit.js). A plain extruder without the
+    // macro opens its one-click install (macro-install.js).
+    const edit = f.gate != null || f.lane || f.macroTool != null
+      ? ` snap-fil--editable" data-klp-fil="${ctx.esc(f.key)}" role="button" tabindex="0`
+      : needsMacro ? ` snap-fil--editable" data-klp-mem="1" role="button" tabindex="0` : "";
     return `
       <div class="snap-fil${f.isActive ? " snap-fil--active" : ""}${edit}">
         <div class="snap-fil-tag">${ctx.esc(f.label)}</div>
@@ -159,10 +165,16 @@ export function renderKlipperFilamentCard(p, conn) {
         <div class="snap-fil-meta"><div class="snap-fil-sub">${ctx.esc(f.tool || f.material || "—")}</div></div>
       </div>`;
   });
-  const tag = SYSTEM_TAG[conn.data.slotSystem];
+  const tag = SYSTEM_TAG[conn.data.slotSystem] || (conn.features?.tigertagMacro ? "TigerTag" : "");
+  // No spool memory yet: one line under the slots, and its button installs it.
+  const mem = needsMacro ? `
+      <div class="klp-mem-cta">
+        <span class="klp-mem-cta-txt">${ctx.esc(ctx.t("klipperMemCta"))}</span>
+        <button type="button" class="klp-mem-mini klp-mem-mini--go" data-klp-mem="1">${ctx.esc(ctx.t("klipperMemEnable"))}</button>
+      </div>` : "";
   return `
     <section class="snap-block">
       <h4 class="snap-block-title">${ctx.esc(ctx.t("snapFilamentTitle"))}${tag ? ` <span class="klipper-sys-tag">${ctx.esc(tag)}</span>` : ""}</h4>
-      <div class="snap-fil-grid">${cards.join("")}</div>
+      <div class="snap-fil-grid">${cards.join("")}</div>${mem}
     </section>`;
 }

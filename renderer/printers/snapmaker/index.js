@@ -658,6 +658,14 @@ const SNAP_FIL_VENDOR_MATERIALS = {
 // Backwards compat — the chip-based code paths still reference these.
 const SNAP_FIL_BRANDS    = Object.keys(SNAP_FIL_VENDOR_MATERIALS);
 const SNAP_FIL_MATERIALS = SNAP_FIL_VENDOR_MATERIALS["Generic"];
+// A vendor the slot already names that is not in the list above (a Klipper
+// TigerTag spool from "Geeetech", say): listed at the end while the sheet is
+// open, so the summary shows it instead of "Generic".
+let _sfeExtraVendor = "";
+function sfeVendors() {
+  const x = _sfeExtraVendor;
+  return x && !SNAP_FIL_BRANDS.some(b => b.toLowerCase() === x.toLowerCase()) ? [...SNAP_FIL_BRANDS, x] : SNAP_FIL_BRANDS;
+}
 
 // Sort materials with priority — PLA / PETG / ABS / TPU come first
 // when they appear EXACTLY (variants like "ABS-AF" or "PLA Matte"
@@ -728,7 +736,7 @@ export function snapSendGcode(conn, script) {
 
 // Render the LEFT column: list of vendors. Selected one is highlighted.
 export function snapFilRenderVendorList(selected) {
-  return SNAP_FIL_BRANDS.map(v => {
+  return sfeVendors().map(v => {
     const brandEntry = brands.get(v.toLowerCase().replace(/\s+/g, ""));
     const accent = brandEntry?.meta?.accent;
     const accentStyle = accent ? `style="--brand-accent:${accent}"` : "";
@@ -764,7 +772,21 @@ export function openSnapFilamentEdit(printer, extruderIndex) {
   // sheet, but in READ-ONLY mode: SAME layout / order / presentation
   // as the editable sheet, controls just disabled. The user reads
   // what the printer reported but can't mutate it.
-  const readonly = !!fil.official;
+  sfeOpen(fil, { brand: printer.brand, deviceId: printer.id, demo: printer.demo === true, extruderIndex, key: snapKey(printer), readonly: !!fil.official });
+}
+
+/**
+ * The same sheet for another brand's slot (Klipper's TigerTag spools).
+ * fil: { vendor, type, subType, color: "#RRGGBB" }. Apply calls
+ * onSave({ vendor, material, subType, color }) → { ok } instead of sending
+ * Snapmaker's G-code; the sheet closes on ok, else shows the error.
+ */
+export function openFilamentEditSheet(fil, onSave, opts = {}) {
+  sfeOpen(fil || {}, { onSave, demo: opts.demo === true, readonly: false });
+}
+
+function sfeOpen(fil, state) {
+  const readonly = !!state.readonly;
   const sheetEl = $("snapFilEditSheet");
   if (sheetEl) sheetEl.classList.toggle("sfe-sheet--readonly", readonly);
   // Title swaps between "Edit filament" and "Read-only filament".
@@ -780,7 +802,8 @@ export function openSnapFilamentEdit(printer, extruderIndex) {
   const applyEl = $("snapFilEditSave");
   if (subEl)   subEl.disabled   = readonly;
   if (applyEl) applyEl.disabled = readonly;
-  _snapFilEdit = { brand: printer.brand, deviceId: printer.id, demo: printer.demo === true, extruderIndex, key: snapKey(printer), readonly };
+  _snapFilEdit = state;
+  _sfeExtraVendor      = state.onSave ? String(fil.vendor || "").trim() : "";
   _sfeSelectedBrand    = fil.vendor  || "";
   _sfeSelectedMaterial = fil.type    || "";
 
@@ -793,7 +816,7 @@ export function openSnapFilamentEdit(printer, extruderIndex) {
   // Custom-text inputs: only show a value when the current vendor/material
   // is NOT in the predefined chip lists (otherwise the chip + the input
   // would echo the same value, which is noisy).
-  if (vendorInp) vendorInp.value = SNAP_FIL_BRANDS.some(b => b.toLowerCase() === _sfeSelectedBrand.toLowerCase()) ? "" : (fil.vendor || "");
+  if (vendorInp) vendorInp.value = sfeVendors().some(b => b.toLowerCase() === _sfeSelectedBrand.toLowerCase()) ? "" : (fil.vendor || "");
   if (matInp)    matInp.value    = SNAP_FIL_MATERIALS.some(m => m.toLowerCase() === _sfeSelectedMaterial.toLowerCase()) ? "" : (fil.type || "");
 
   // Sub-type select — populated from the id_aspect catalog so we
@@ -840,7 +863,7 @@ export function openSnapFilamentEdit(printer, extruderIndex) {
   const vendorList = $("sfeVendorList");
   const matList    = $("sfeMaterialList");
   if (vendorList) {
-    const vendorMatch = SNAP_FIL_BRANDS.find(b => b.toLowerCase() === _sfeSelectedBrand.toLowerCase())
+    const vendorMatch = sfeVendors().find(b => b.toLowerCase() === _sfeSelectedBrand.toLowerCase())
                      || SNAP_FIL_BRANDS[0];
     _sfeSelectedBrand = vendorMatch;
     vendorList.innerHTML = snapFilRenderVendorList(vendorMatch);
@@ -1081,6 +1104,7 @@ $("sfeColorGrid")?.addEventListener("change", e => {
 // to the printer. Format ported from the Flutter mobile app.
 $("snapFilEditSave")?.addEventListener("click", async () => {
   if (!_snapFilEdit) return;
+  if (_snapFilEdit.onSave) return sfeSaveElsewhere();
   const conn = _snapConns.get(_snapFilEdit.key);
   if (!conn) return;
   const questPrinter = { demo: _snapFilEdit.demo };
@@ -1131,6 +1155,30 @@ $("snapFilEditSave")?.addEventListener("click", async () => {
     btn.disabled = false;
   }
 });
+
+// Apply for a sheet opened by openFilamentEditSheet: the values go to the
+// caller's onSave, which writes them its own way.
+async function sfeSaveElsewhere() {
+  const state = _snapFilEdit, errEl = $("sfeError"), btn = $("snapFilEditSave");
+  errEl.hidden = true;
+  const color = $("sfeColorInput").value;
+  const values = {
+    vendor:   ($("sfeVendor").value || _sfeSelectedBrand || "Generic").trim(),
+    material: ($("sfeMaterial").value || _sfeSelectedMaterial || "PLA").trim(),
+    subType:  ($("sfeSubtype").value || "").trim(),
+    color:    /^#[0-9a-f]{6}/i.test(color || "") ? color.slice(0, 7).toUpperCase() : null,
+  };
+  btn.classList.add("loading");
+  btn.disabled = true;
+  let res = null;
+  try { res = await state.onSave(values); } catch (e) { res = { ok: false, error: e?.message }; }
+  btn.classList.remove("loading");
+  btn.disabled = false;
+  if (_snapFilEdit !== state) return;
+  if (res?.ok) return closeSnapFilamentEdit();
+  errEl.textContent = ctx.t("snapFilEditError");
+  errEl.hidden = false;
+}
 
 // ── Moonraker file path / thumbnail helpers ───────────────────────────────
 

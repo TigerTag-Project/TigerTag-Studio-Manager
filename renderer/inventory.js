@@ -130,7 +130,7 @@ import {
   snapConnect, snapDisconnect,
   renderSnapOnlineBadge,
   renderSnapmakerLiveInner, renderSnapmakerLogInner,
-  openSnapFilamentEdit, closeSnapFilamentEdit,
+  openSnapFilamentEdit, closeSnapFilamentEdit, openFilamentEditSheet,
   snapPrintControl, openSnapFileSheet, closeSnapFileSheet,
   snapSendGcode, snapSendCustomJson,
   snapFmtTempPair, snapFmtDuration, snapTextColor, snapFilenameRel,
@@ -34815,6 +34815,9 @@ import { initScreenTools } from './ai/screen-tools.js';
   });
   _printerCtx.openPrinterSettings = (brand, printer, prefill) => openPrinterAddForm(brand, printer, prefill);
   _printerCtx.finishPrinterAdd    = (brand, id) => _finishPrinterAdd(brand, id);
+  // The full filament editor (vendor + material, colour, sub-type) for a plugin's slot:
+  // a plugin may not import Snapmaker's file, so it reaches the sheet through here.
+  _printerCtx.openFilamentEditSheet = (fil, onSave, opts) => openFilamentEditSheet(fil, onSave, opts);
   /* Scan multi-select (printers/scan-pick.js). The required fields a scan result
      may lack — an access code, a check code — so the picker can ask for them on
      the card itself instead of routing every printer through the form. */

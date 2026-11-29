@@ -6,6 +6,9 @@
  * renderer reaches it through preload's generic bridge:
  *   window.printerPlugin.invoke("klipper", "http",  { host, method, path, body, apiKey, binary, timeoutMs })
  *   window.printerPlugin.invoke("klipper", "probe", host, timeoutMs)
+ *   window.printerPlugin.invoke("klipper", "upload", { host, apiKey, name, text })
+ *       writes one `.cfg` file at the root of Moonraker's `config` folder (the
+ *       TigerTag macro installer, macro-install.js); nothing else can be uploaded.
  *
  * Why main: Moonraker only answers browser origins listed in `cors_domains`,
  * and the API key travels in a header. Node has neither problem. The handler is
@@ -24,6 +27,10 @@ const ALLOWED = [
   /^\/printer\/print\/(start|pause|resume|cancel)$/,
   /^\/printer\/gcode\/script$/,
   /^\/printer\/firmware_restart$/,
+  /^\/printer\/restart$/,
+  /^\/server\/files\/roots$/,
+  // One .cfg file at the root of the config folder: read (text: true) or deleted.
+  /^\/server\/files\/config\/[\w.-]+\.cfg$/,
   /^\/server\/webcams\/list$/,
   /^\/server\/files\/(list|metadata|thumbnails)$/,
   /^\/server\/files\/gcodes\/[^?#]+$/,
@@ -38,7 +45,7 @@ function normHost(raw) {
   return /:\d+$/.test(s) ? s : `${s}:${DEFAULT_PORT}`;
 }
 
-async function request({ host, method = 'GET', path: p = '', body = null, apiKey = '', binary = false, timeoutMs }) {
+async function request({ host, method = 'GET', path: p = '', body = null, apiKey = '', binary = false, text = false, timeoutMs }) {
   const h = normHost(host);
   if (!h) return { ok: false, status: 0, error: 'invalid host' };
   const m = String(method).toUpperCase();
@@ -48,7 +55,7 @@ async function request({ host, method = 'GET', path: p = '', body = null, apiKey
   const ctl = new AbortController();
   const tm = setTimeout(() => ctl.abort(), Math.min(Number(timeoutMs) || HTTP_TIMEOUT_MS, 20000));
   try {
-    const headers = { Accept: binary ? '*/*' : 'application/json' };
+    const headers = { Accept: binary || text ? '*/*' : 'application/json' };
     if (apiKey) headers['X-Api-Key'] = String(apiKey);
     if (body != null) headers['Content-Type'] = 'application/json';
     const res = await fetch(`http://${h}${uri}`, {
@@ -59,11 +66,36 @@ async function request({ host, method = 'GET', path: p = '', body = null, apiKey
       const buf = Buffer.from(await res.arrayBuffer());
       return { ok: res.ok, status: res.status, contentType, data: res.ok ? buf.toString('base64') : null };
     }
+    if (text && res.ok) return { ok: true, status: res.status, contentType, data: await res.text() };
     let json = null;
     try { json = await res.json(); } catch (_) { /* empty or non-JSON body */ }
     // Moonraker wraps answers as { result } and failures as { error: { message } }.
     const error = res.ok ? null : (json?.error?.message || `HTTP ${res.status}`);
     return { ok: res.ok, status: res.status, json, result: json?.result ?? null, error };
+  } catch (e) {
+    return { ok: false, status: 0, error: e?.name === 'AbortError' ? 'timeout' : (e?.message || String(e)) };
+  } finally {
+    clearTimeout(tm);
+  }
+}
+
+/** Write `name` (a .cfg file at the root of the config folder) with `text`. → { ok, status, error } */
+async function upload({ host, apiKey = '', name, text }) {
+  const h = normHost(host);
+  if (!h) return { ok: false, status: 0, error: 'invalid host' };
+  if (!/^[\w.-]+\.cfg$/.test(String(name || '')) || typeof text !== 'string') return { ok: false, status: 0, error: 'file not allowed' };
+  const ctl = new AbortController();
+  const tm = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const form = new FormData();
+    form.append('root', 'config');
+    form.append('file', new Blob([text], { type: 'text/plain' }), name);
+    const headers = { Accept: 'application/json' };
+    if (apiKey) headers['X-Api-Key'] = String(apiKey);
+    const res = await fetch(`http://${h}/server/files/upload`, { method: 'POST', headers, body: form, signal: ctl.signal });
+    let json = null;
+    try { json = await res.json(); } catch (_) { /* empty body */ }
+    return { ok: res.ok, status: res.status, error: res.ok ? null : (json?.error?.message || `HTTP ${res.status}`) };
   } catch (e) {
     return { ok: false, status: 0, error: e?.name === 'AbortError' ? 'timeout' : (e?.message || String(e)) };
   } finally {
@@ -87,4 +119,5 @@ async function probe(host, timeoutMs) {
 module.exports.register = ({ ipcMain, channel }) => {
   ipcMain.handle(channel('http'), (_evt, opts) => request(opts || {}));
   ipcMain.handle(channel('probe'), (_evt, host, timeoutMs) => probe(host, timeoutMs));
+  ipcMain.handle(channel('upload'), (_evt, opts) => upload(opts || {}));
 };

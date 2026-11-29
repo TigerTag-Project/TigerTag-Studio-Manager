@@ -25,13 +25,19 @@ const { Machine } = require('./engine');
 const { createLibrary } = require('./library');
 const addresses = require('./addresses');
 const { shapeFor, modelOf } = require('./shapes');
+const path = require('path');
 
 /* A face module exports:
  *   brand, slotCount, tools?, chamber?, variants? ([{ id }] — models it plays)
  *   recordFields(address, variant?) → the fields a new record gets (ip, credentials,
  *                           printerModelId…)
  *   addressOf(record)     → the address its server binds ("127.0.0.x" or "127.0.0.1:port")
- *   start({ machine, address, library, record }) → Promise<{ close() }>          */
+ *   start({ machine, address, library, record, dataDir }) → Promise<{ close() }>
+ *                           dataDir: a folder of this printer's own (userData/demo/<brand>/<id>)
+ *                           for what the real machine keeps across a restart; null in tests
+ *                           (then nothing is kept). Never deleted by Studio: a record missing
+ *                           from a sync may belong to another account signed in later, and
+ *                           what a face keeps there is a few kilobytes.                           */
 const FACES = {
   klipper: require('./faces/klipper'),
   octoprint: require('./faces/octoprint'),
@@ -44,7 +50,7 @@ const FACES = {
   snapmaker: require('./faces/snapmaker'),
 };
 
-function register({ ipcMain, ffmpegPath, log = () => {} }) {
+function register({ ipcMain, ffmpegPath, log = () => {}, dataDir = null }) {
   let library = null;
   const lib = () => {
     if (!library) { library = createLibrary({ ffmpegPath, log }); library.warm(); }
@@ -75,7 +81,8 @@ function register({ ipcMain, ffmpegPath, log = () => {} }) {
     const machine = new Machine({ id: rec.id, brand: rec.brand, slotCount: shape.slotCount, tools: shape.tools || 1, chamber: !!shape.chamber }, lib());
     machine.model = { brand: rec.brand, id: String(rec.printerModelId ?? '') };   // its real idle photo (library.js)
     try {
-      const handle = await face.start({ machine, address, library: lib(), record: rec, shape, model: modelOf(rec.brand, rec.printerModelId), ffmpegPath });
+      const own = dataDir ? path.join(dataDir, rec.brand, String(rec.id).replace(/[^\w-]/g, '')) : null;
+      const handle = await face.start({ machine, address, library: lib(), record: rec, shape, model: modelOf(rec.brand, rec.printerModelId), ffmpegPath, dataDir: own });
       running.set(rec.id, { machine, face: handle, address, brand: rec.brand, modelId: String(rec.printerModelId ?? '') });
       log(`[demo] ${rec.brand} ${rec.id} on ${address}`);
       return { id: rec.id, ok: true };
