@@ -4903,6 +4903,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     state,
     t,
     esc,
+    rackSlotLabel,
     openEcoSheet: id => openEcoSheet(id),
     onScalesChanged: () => _refreshScaleSheet(),
     highlight,
@@ -21862,9 +21863,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     const listed = (r.colorList || []).map(hexOf).filter(Boolean);
     const hex = (listed.length ? listed : [r.colorHex, r.colorHex2, r.colorHex3].slice(0, nChip).map(hexOf).filter(Boolean)).join(" ");
     const rack = (r.rackId && r.rackLevel != null && r.rackPos != null) ? state.racks.find(x => x.id === r.rackId) : null;
-    const pos = rack
-      ? String.fromCharCode(65 + r.rackLevel) + (r.rackPos + 1) + (r.rackDepth > 0 ? "·" + (r.rackDepth + 1) : "")
-      : "";
+    const pos = rack ? rackSlotLabel(rack, r.rackLevel, r.rackPos, r.rackDepth) : "";
     const num = x => (x != null && x !== "" && Number.isFinite(+x)) ? +x : null;
     // Excel stores a date as days since 1899-12-30, in the user's local time.
     const when = r.lastUpdate ? new Date(r.lastUpdate) : null;
@@ -26640,8 +26639,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     if (_rackForSpool) {
       // Coordinates gain a depth suffix only past the front row, so a normal
       // shelf still reads "B3" and never "B3·1" — same rule as the slot tooltips.
-      const coord = String.fromCharCode(65 + r.rackLevel) + (r.rackPos + 1)
-        + (r.rackDepth > 0 ? "\u00b7" + (r.rackDepth + 1) : "");
+      const coord = esc(rackSlotLabel(_rackForSpool, r.rackLevel, r.rackPos, r.rackDepth));
       const lockedHere = isSlotLocked(_rackForSpool.id, r.rackLevel, r.rackPos, r.rackDepth);
       // Clickable row → closes the detail panel, switches to Storage view,
       // and prefills the search bar with the spool's RFID UID so the user
@@ -38080,6 +38078,40 @@ import { initScreenTools } from './ai/screen-tools.js';
     return Number.isInteger(d) ? Math.max(1, Math.min(RACK_DEPTH_MAX, d)) : 1;
   }
 
+  /* ── Row and column names (#286, #361) ─────────────────────────────────────
+     Cosmetic only: a spool is stored at its level / position INDEXES as before,
+     and the rack keeps the names to show in their place — `levelLabels` (one
+     per level, top first) and `positionLabels` (one per slot, left first). An
+     empty or missing entry shows the default, A B C… for levels and 1 2 3… for
+     slots, so a rack without names reads exactly as it always did, and renaming
+     a row moves nothing. Every place that shows where a spool stands goes
+     through `rackSlotLabel`. */
+  const RACK_LEVEL_LABEL_MAX = 6;
+  const RACK_POSITION_LABEL_MAX = 4;
+  function _rackLabelAt(list, i) {
+    const s = Array.isArray(list) ? list[i] : null;
+    return typeof s === "string" ? s.trim() : "";
+  }
+  function rackLevelLabel(rack, lv) {
+    return _rackLabelAt(rack?.levelLabels, lv) || String.fromCharCode(65 + lv);
+  }
+  function rackPositionLabel(rack, pos) {
+    return _rackLabelAt(rack?.positionLabels, pos) || String(pos + 1);
+  }
+  // "A" + "3" → "A3", "PLA" + "3" → "PLA3", "B7" + "F" → "B7F"; a dash only where
+  // the two names would run into one ("B7" + "3" → "B7-3", "PLA" + "F" → "PLA-F").
+  // The depth suffix past the front row is unchanged: "B3·2".
+  // For the Storage view's render signatures: a renamed row changes no slot, so
+  // without this the view would skip the rebuild and keep the old names.
+  function _rackLabelsSig(rack) {
+    return `${(rack?.levelLabels || []).join("\u0001")}/${(rack?.positionLabels || []).join("\u0001")}`;
+  }
+  function rackSlotLabel(rack, lv, pos, depth) {
+    const a = rackLevelLabel(rack, lv), b = rackPositionLabel(rack, pos);
+    const runs = (/\d$/.test(a) && /^\d/.test(b)) || (/\p{L}$/u.test(a) && /^\p{L}/u.test(b));
+    return a + (runs ? "-" : "") + b + (depth > 0 ? "·" + (depth + 1) : "");
+  }
+
   /* ── A machine's storage units, on the machine's own document ─────────────
      A `units` MAP on the machine's own document, keyed by unit id. A map, not
      an array, because Firestore updates a map's keys individually — writing
@@ -38296,7 +38328,7 @@ import { initScreenTools } from './ai/screen-tools.js';
      would let the slot change shape the first time it refreshed. */
 
 
-  async function createRack({ name, subtitle, level, position, depth }) {
+  async function createRack({ name, subtitle, level, position, depth, levelLabels, positionLabels }) {
     const user = fbAuth().currentUser;
     if (!user) { console.warn("[createRack] no user"); return null; }
     const ts = firebase.firestore.FieldValue.serverTimestamp();
@@ -38314,6 +38346,9 @@ import { initScreenTools } from './ai/screen-tools.js';
     // rack stays byte-for-byte the document it would have been before.
     const d = Math.max(1, Math.min(RACK_DEPTH_MAX, parseInt(depth, 10) || 1));
     if (d > 1) payload.depth = d;
+    // Row / column names only when the user gave some (rackSlotLabel).
+    if (Array.isArray(levelLabels)) payload.levelLabels = levelLabels;
+    if (Array.isArray(positionLabels)) payload.positionLabels = positionLabels;
     console.log(`[createRack] writing to users/${user.uid}/racks/`, payload);
     const doc = await fbDb().collection("users").doc(user.uid)
       .collection("racks").add(payload);
@@ -40888,7 +40923,7 @@ import { initScreenTools } from './ai/screen-tools.js';
   let _lastRackViewSig = "";
   function _rackViewSig() {
     const racks = state.racks.map(r =>
-      `${r.id}:${r.name || ""}:${r.subtitle || ""}:${r.level || 0}x${r.position || 0}x${rackDepthOf(r)}:${(r.lockedSlots || []).join(",")}`
+      `${r.id}:${r.name || ""}:${r.subtitle || ""}:${r.level || 0}x${r.position || 0}x${rackDepthOf(r)}:${(r.lockedSlots || []).join(",")}:${_rackLabelsSig(r)}`
     ).join("|");
     const spools = state.rows
       .filter(r => !r.deleted)
@@ -40922,11 +40957,13 @@ import { initScreenTools } from './ai/screen-tools.js';
   // constant), we relocate just the affected pucks in place instead.
   let _lastRackSnapshot = null;
   function _rackStructureSig() {
-    // Includes the name AND subtitle: neither touches any slot, so the in-place
-    // slot patch would otherwise succeed as a no-op and skip the header rebuild —
-    // the new value only appeared after leaving + re-entering the view.
+    // Includes the name AND subtitle, and the row / column names: none touches
+    // any slot, so the in-place slot patch would otherwise succeed as a no-op and
+    // skip the rebuild — the new value only appeared after leaving + re-entering
+    // the view.
     return state.racks.map(r =>
       `${r.id}:${r.name || ""}:${r.subtitle || ""}:${r.level || 0}x${r.position || 0}x${rackDepthOf(r)}:${(r.lockedSlots || []).join(",")}`
+      + `:${_rackLabelsSig(r)}`
     ).join("|")
     // Plan editing adds grips and a grid to every card while changing not one
     // slot — without it here the slot patcher would report "nothing to do" and
@@ -41363,11 +41400,12 @@ import { initScreenTools } from './ai/screen-tools.js';
       const rows = [];
       // Coordinate system: bottom shelf = "A" (going up to B, C, …), slots
       // numbered 1..N from left. A slot is referenced as "B3" = shelf B, slot 3.
-      const shelfLetter = (lv) => String.fromCharCode(65 + lv);
+      // The rack's own row / column names replace the letters and numbers where set.
+      const shelfLetter = (lv) => esc(rackLevelLabel(r, lv));
       // Column header: 1 2 3 … N (font mono, muted, small)
       const colHeaderCells = [];
       for (let pos = 0; pos < r.position; pos++) {
-        colHeaderCells.push(`<span class="rp-col-label">${pos + 1}</span>`);
+        colHeaderCells.push(`<span class="rp-col-label">${esc(rackPositionLabel(r, pos))}</span>`);
       }
       rows.push(`<div class="rp-row rp-row--header"><span class="rp-row-label"></span><div class="rp-row-slots" style="--slots:${r.position}">${colHeaderCells.join("")}</div></div>`);
       // Level 0 ("A") is the TOP shelf and A1 the top-left slot, so the grid reads like
@@ -41388,7 +41426,7 @@ import { initScreenTools } from './ai/screen-tools.js';
         const lockCls = locked ? (occ ? " rp-slot--locked rp-slot--pinned" : " rp-slot--locked rp-slot--unusable") : "";
         // Coordinates gain a depth suffix only past the front row, so a normal
         // shelf still reads "B3" and never "B3·1".
-        const coord = `${shelfLetter(lv)}${pos + 1}${d > 0 ? "\u00b7" + (d + 1) : ""}`;
+        const coord = esc(rackSlotLabel(r, lv, pos, d));
         const dAttr = ` data-depth="${d}"`;
         if (occ) {
           // Bounce-in marker if this spool was just placed (drop / auto-fill).
@@ -41460,7 +41498,12 @@ import { initScreenTools } from './ai/screen-tools.js';
         <span class="rp-plan-grip rp-plan-grip--s"  data-grip="s"  data-rack-id="${esc(r.id)}"></span>
         <span class="rp-plan-grip rp-plan-grip--se" data-grip="se" data-rack-id="${esc(r.id)}"></span>
         <span class="rp-plan-size" data-rack-id="${esc(r.id)}">${r.level} × ${r.position}</span>` : "";
-      return `<div class="rp-rack${rDepth > 1 ? " rp-rack--deep" : ""}${_rackSel.has(r.id) ? " is-plan-selected" : ""}" data-rack-id="${esc(r.id)}" style="--depth:${rDepth}">${planGrips}
+      /* A rack whose rows or columns carry names shows them all the time (the
+         letters and numbers only appear on hover), and its row-name column is as
+         wide as its longest name. */
+      const named = [...(r.levelLabels || []), ...(r.positionLabels || [])].some(x => typeof x === "string" && x.trim());
+      const lblCh = Math.max(1, ...Array.from({ length: r.level }, (_, lv) => rackLevelLabel(r, lv).length));
+      return `<div class="rp-rack${rDepth > 1 ? " rp-rack--deep" : ""}${named ? " rp-rack--named" : ""}${_rackSel.has(r.id) ? " is-plan-selected" : ""}" data-rack-id="${esc(r.id)}" style="--depth:${rDepth};--lbl:${lblCh}">${planGrips}
         <div class="rp-rack-head">
           <div class="rp-rack-info">
             <div class="rp-rack-name">
@@ -42545,6 +42588,12 @@ import { initScreenTools } from './ai/screen-tools.js';
     $("rackLevelInput").value = rack?.level || 5;
     $("rackPositionInput").value = rack?.position || 8;
     $("rackDepthInput").value = rackDepthOf(rack);
+    _recLabels.level = Array.isArray(rack?.levelLabels) ? rack.levelLabels.map(x => typeof x === "string" ? x : "") : [];
+    _recLabels.position = Array.isArray(rack?.positionLabels) ? rack.positionLabels.map(x => typeof x === "string" ? x : "") : [];
+    _recLabelsSetOpen([..._recLabels.level, ..._recLabels.position].some(x => x.trim()));
+    // The fields are patched in place while the panel is open; a new opening
+    // starts from empty ones, or the last rack's unsaved names would show here.
+    ["rackLevelLabels", "rackPositionLabels"].forEach(id => { const b = $(id); if (b) b.textContent = ""; });
     $("rackEditResult").textContent = "";
     // Reset any leftover field-level error bubbles from a previous open
     document.querySelectorAll("#rackEditPanel .rec-field.is-invalid").forEach(f => {
@@ -42641,6 +42690,78 @@ import { initScreenTools } from './ai/screen-tools.js';
     num.textContent = total != null ? String(total) : "—";
     lbl.textContent = t("rackSlots") || "slots";
     renderRackPreview(lv, ps, dp);
+    _renderRackLabelInputs(lv, ps);
+  }
+
+  /* Row / column names (#286). `_recLabels` is the panel's working copy: it
+     outlives a change of dimensions, so shrinking a rack and growing it back
+     before saving does not lose a name. Only the first `level` / `position`
+     entries are saved. */
+  const _recLabels = { level: [], position: [] };
+  function _recLabelsSetOpen(open) {
+    $("rackLabelsToggle")?.setAttribute("aria-expanded", String(!!open));
+    const box = $("rackLabelsBox");
+    if (box) box.hidden = !open;
+  }
+  $("rackLabelsToggle")?.addEventListener("click", () => {
+    const open = $("rackLabelsToggle").getAttribute("aria-expanded") !== "true";
+    _recLabelsSetOpen(open);
+    if (open) $("rackLevelLabels")?.querySelector("input")?.focus();
+  });
+  function _renderRackLabelInputs(lv, ps) {
+    const fill = (boxId, axis, n, max, def) => {
+      const box = $(boxId);
+      if (!box) return;
+      const want = Number.isFinite(n) && n > 0 ? n : 0;
+      // Patch in place: typing must never rebuild the field that has the focus.
+      while (box.children.length > want) box.lastElementChild.remove();
+      for (let i = box.children.length; i < want; i++) {
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.maxLength = max;
+        inp.placeholder = def(i);
+        inp.value = _recLabels[axis][i] || "";
+        inp.dataset.axis = axis;
+        inp.dataset.i = String(i);
+        inp.setAttribute("aria-label", def(i));
+        box.appendChild(inp);
+      }
+      _recMarkDupLabels(axis);
+    };
+    fill("rackLevelLabels", "level", lv, RACK_LEVEL_LABEL_MAX, i => String.fromCharCode(65 + i));
+    fill("rackPositionLabels", "position", ps, RACK_POSITION_LABEL_MAX, i => String(i + 1));
+  }
+  // The names actually shown, defaults included, for the first `n` entries.
+  function _recShownLabels(axis, n) {
+    const fake = { levelLabels: _recLabels.level, positionLabels: _recLabels.position };
+    return Array.from({ length: n }, (_, i) => axis === "level" ? rackLevelLabel(fake, i) : rackPositionLabel(fake, i));
+  }
+  // Two rows (or two columns) showing the same name would make "PLA3" ambiguous:
+  // both fields are marked, and Save refuses until one changes.
+  function _recMarkDupLabels(axis) {
+    const box = $(axis === "level" ? "rackLevelLabels" : "rackPositionLabels");
+    if (!box) return false;
+    const shown = _recShownLabels(axis, box.children.length).map(x => x.toLowerCase());
+    let dup = false;
+    [...box.children].forEach((inp, i) => {
+      const d = shown.indexOf(shown[i]) !== i || shown.lastIndexOf(shown[i]) !== i;
+      inp.classList.toggle("is-dup", d);
+      dup ||= d;
+    });
+    return dup;
+  }
+  ["rackLevelLabels", "rackPositionLabels"].forEach(id => $(id)?.addEventListener("input", e => {
+    const inp = e.target.closest("input[data-axis]");
+    if (!inp) return;
+    _recLabels[inp.dataset.axis][+inp.dataset.i] = inp.value;
+    _recMarkDupLabels(inp.dataset.axis);
+    if (!_recMarkDupLabels("level") && !_recMarkDupLabels("position")) $("rackEditResult").textContent = "";
+  }));
+  // What Save writes: the first `n` names, trimmed; null when none is set, so a
+  // rack without names keeps exactly the document it had.
+  function _recLabelsToSave(axis, n) {
+    const list = Array.from({ length: n }, (_, i) => String(_recLabels[axis][i] || "").trim());
+    return list.some(Boolean) ? list : null;
   }
 
   // Live preview of the rack about to be created: one dashed box per slot, so the
@@ -42754,6 +42875,14 @@ import { initScreenTools } from './ai/screen-tools.js';
       firstInvalid ||= $("rackPositionInput");
     }
     if (firstInvalid) { firstInvalid.focus(); return; }
+    if (_recMarkDupLabels("level") || _recMarkDupLabels("position")) {
+      _recLabelsSetOpen(true);
+      $("rackEditResult").textContent = "⚠ " + t("rackLabelsDuplicate");
+      $("rackLabelsBox")?.querySelector("input.is-dup")?.focus();
+      return;
+    }
+    const levelLabels = _recLabelsToSave("level", level);
+    const positionLabels = _recLabelsToSave("position", position);
 
     setLoading($("rackEditSave"), true);   // spinner + disabled until Firestore confirms
     try {
@@ -42761,9 +42890,14 @@ import { initScreenTools } from './ai/screen-tools.js';
         // `depth` is always written on an edit — including back down to 1 — so a
         // shelf can lose its back rows again. `updateRack` orphans whatever stood
         // there, exactly as it already does when a rack loses rows or columns.
-        await updateRack(_editingRackId, { name, subtitle, level, position, depth });
+        // Names cleared to nothing are removed from the document, not stored empty.
+        const del = firebase.firestore.FieldValue.delete();
+        await updateRack(_editingRackId, {
+          name, subtitle, level, position, depth,
+          levelLabels: levelLabels || del, positionLabels: positionLabels || del,
+        });
       } else {
-        await createRack({ name, subtitle, level, position, depth });
+        await createRack({ name, subtitle, level, position, depth, levelLabels, positionLabels });
       }
       closeRackEditModal();
     } catch (e) {

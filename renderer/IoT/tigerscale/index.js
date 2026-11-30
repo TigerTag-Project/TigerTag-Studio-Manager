@@ -19,7 +19,7 @@
  *            renderScalesPanel, renderScaleHealth } from './IoT/tigerscale/index.js';
  *
  *   initTigerScale({
- *     state, t, esc, highlight, $, reportError,
+ *     state, t, esc, highlight, $, reportError, rackSlotLabel,
  *     fbDb, firebase, setupHoldToConfirm, colorBg, slotFillInnerHTML, tsToMs,
  *   });
  *   // then: subscribeScales(uid) / unsubscribeScales() as auth state changes.
@@ -622,9 +622,9 @@ function _buildScaleLocalBlockHtml(mac) {
     : null;
   const rackFor = (scannedRow && scannedRow.rackId && scannedRow.rackLevel != null && scannedRow.rackPos != null)
     ? state.racks.find(x => x.id === scannedRow.rackId) : null;
+  // The rack's own row / column names when it has some (host's rackSlotLabel).
   const rackCoord = rackFor
-    ? String.fromCharCode(65 + scannedRow.rackLevel) + (scannedRow.rackPos + 1)
-      + (scannedRow.rackDepth > 0 ? "·" + (scannedRow.rackDepth + 1) : "")
+    ? _ctx.rackSlotLabel(rackFor, scannedRow.rackLevel, scannedRow.rackPos, scannedRow.rackDepth)
     : null;
 
   // Only the card's CONTENTS — the .sc2-live-card frame lives in the card shell

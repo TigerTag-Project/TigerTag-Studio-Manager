@@ -583,11 +583,13 @@
        - on rack hover (so the user can find a coord by mousing over the rack)
        - while a spool is being dragged (so the user can aim precisely)
      Tooltips on each slot still expose [B3] etc. on hover individually. */
+  /* As wide as the rack's longest row name (`--lbl`, in characters): one
+     letter by default, up to six for a named row (#286). */
   .rp-row-label {
-    width: 18px; flex-shrink: 0; text-align: right;
+    width: max(18px, calc(var(--lbl, 1) * 1ch + 2px)); flex-shrink: 0; text-align: right;
     font-size: 11px; font-weight: 700; color: var(--muted); font-family: var(--mono);
+    white-space: nowrap;
     opacity: 0;
-    text-transform: uppercase;
     transition: opacity .18s;
   }
   /* Column number header — sits above the first shelf, no border, no padding.
@@ -621,6 +623,10 @@
   body.is-dragging-spool .rp-row--header .rp-col-label {
     opacity: .55;
   }
+  /* Names the user gave are read like a label on the shelf: always shown. */
+  .rp-rack--named .rp-row-label { opacity: .65; }
+  .rp-rack--named .rp-row--header .rp-col-label { opacity: .55; }
+  .rp-row--header .rp-col-label { white-space: nowrap; overflow: visible; }
   .rp-row-slots {
     flex: 1; display: grid;
     /* Fixed-width tracks → slots stay small and box-like even on wide columns.

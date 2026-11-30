@@ -420,6 +420,14 @@ users/
         name        string
         level       number    — row count (1-15)
         position    number    — column count (1-20)
+        levelLabels    string[]? — the rows' names, top row first (≤ 6 chars each); an empty
+                                   or missing entry shows the default letter (A, B, C…)
+        positionLabels string[]? — the columns' names, left first (≤ 4 chars each); default
+                                   1, 2, 3… Both are display only: spools keep pointing
+                                   at the level / position indexes, so renaming moves
+                                   nothing. Written only when at least one name is set.
+                                   Shown slot = row name + column name ("PLA3", "B7F",
+                                   a dash where they would run together: "B7-3")
         createdAt   timestamp
         lastUpdate  timestamp
         printer     map?      — set ONLY on a rack that IS a machine's feed bays

@@ -210,6 +210,31 @@
 
   .rec-dims .rec-step { flex: 0 0 34px; }
 
+  /* Row / column names (#286): a quiet disclosure under the steppers, then one
+     small field per row and per column, its default (A, 1…) as placeholder. */
+  .rec-labels-toggle {
+    align-self: flex-start;
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 2px; border: 0; background: none;
+    color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600;
+    cursor: pointer;
+  }
+  .rec-labels-toggle .icon { background-color: currentColor; }
+  .rec-labels-toggle:hover { color: var(--text); }
+  .rec-labels-chev { transition: transform .18s; }
+  .rec-labels-toggle[aria-expanded="true"] { color: var(--text); }
+  .rec-labels-toggle[aria-expanded="true"] .rec-labels-chev { transform: rotate(90deg); }
+  .rec-labels { display: flex; flex-direction: column; gap: 12px; }
+  .rec-labels[hidden] { display: none; }
+  .rec-labels-hint { font-size: 12px; color: var(--muted); }
+  .rec-labels-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rec-labels-list.rec-labels-list input {
+    width: 62px; padding: 6px 4px; text-align: center;
+    font-family: var(--mono); font-size: 12px; font-weight: 700;
+  }
+  .rec-labels-list.rec-labels-list--pos input { width: 50px; }
+  .rec-labels-list input.is-dup { border-color: var(--danger); background: var(--danger-soft); }
+
   /* Live preview — dashed slot grid + the headline capacity badge floating on it. */
   .rec-preview {
     position: relative;

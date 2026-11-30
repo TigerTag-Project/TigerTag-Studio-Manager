@@ -1628,6 +1628,23 @@
             </div>
           </div>
         </div>
+        <!-- Row / column names (#286): folded until asked for, or open when the rack has some -->
+        <button type="button" class="rec-labels-toggle" id="rackLabelsToggle" aria-expanded="false">
+          <span class="icon icon-tag icon-14" aria-hidden="true"></span>
+          <span data-i18n="rackLabelsToggle">Name the rows and columns</span>
+          <span class="icon icon-chevron-r icon-12 rec-labels-chev" aria-hidden="true"></span>
+        </button>
+        <div class="rec-labels" id="rackLabelsBox" hidden>
+          <div class="rec-labels-hint" data-i18n="rackLabelsHint">Shown in place of the letters and numbers. Spools stay where they are.</div>
+          <div class="rec-field">
+            <span class="rec-field-label" data-i18n="rackLevelLabels">Row names</span>
+            <div class="rec-labels-list" id="rackLevelLabels"></div>
+          </div>
+          <div class="rec-field">
+            <span class="rec-field-label" data-i18n="rackPositionLabels">Column names</span>
+            <div class="rec-labels-list rec-labels-list--pos" id="rackPositionLabels"></div>
+          </div>
+        </div>
       </div>
 
       <!-- 3 — Preview: live grid of the rack about to be created -->
