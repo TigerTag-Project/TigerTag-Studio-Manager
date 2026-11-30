@@ -16421,5 +16421,300 @@
         }
       }
     ]
+  },
+  "2.64.0": {
+    "date": "2026-11-30",
+    "items": [
+      {
+        "icon": "rack-grid",
+        "title": {
+          "en": "Name your rack rows and columns",
+          "fr": "Donne un nom aux lignes et colonnes",
+          "de": "Gib Reihen und Spalten Namen",
+          "es": "Pon nombre a filas y columnas",
+          "it": "Dai un nome a righe e colonne",
+          "zh": "给行和列起个名字",
+          "pt": "Dê nome às linhas e colunas",
+          "pt-pt": "Dá nome às linhas e colunas",
+          "pl": "Nazwij rzędy i kolumny",
+          "ru": "Дайте имена рядам и колонкам",
+          "nl": "Geef rijen en kolommen een naam"
+        },
+        "body": {
+          "en": "Rows and columns can now have real names: PLA, PETG, B7. They show wherever a spool's place does, and nothing moves.",
+          "fr": "Les lignes et colonnes peuvent enfin avoir de vrais noms : PLA, PETG, B7. Ils s'affichent partout où la place d'une bobine apparaît, et rien ne bouge.",
+          "de": "Reihen und Spalten haben jetzt echte Namen: PLA, PETG, B7. Sie erscheinen überall, wo der Platz einer Spule steht, und nichts wandert.",
+          "es": "Las filas y columnas ya pueden tener nombres de verdad: PLA, PETG, B7. Salen donde aparece el sitio de una bobina, y nada se mueve.",
+          "it": "Righe e colonne possono avere nomi veri: PLA, PETG, B7. Compaiono ovunque ci sia il posto di una bobina, e niente si sposta.",
+          "zh": "行和列现在可以有真正的名字：PLA、PETG、B7。凡是显示料盘位置的地方都会用上，料盘不会挪动。",
+          "pt": "Linhas e colunas agora podem ter nomes de verdade: PLA, PETG, B7. Aparecem onde o lugar de um carretel aparece, e nada muda de lugar.",
+          "pt-pt": "As linhas e colunas já podem ter nomes a sério: PLA, PETG, B7. Aparecem onde quer que o lugar de uma bobina apareça, e nada muda de sítio.",
+          "pl": "Rzędy i kolumny mogą mieć prawdziwe nazwy: PLA, PETG, B7. Widać je wszędzie tam, gdzie pokazuje się miejsce szpuli, a nic się nie przesuwa.",
+          "ru": "У рядов и колонок теперь могут быть настоящие имена: PLA, PETG, B7. Они видны везде, где показано место катушки, и ничего не двигается.",
+          "nl": "Rijen en kolommen mogen nu echte namen hebben: PLA, PETG, B7. Ze staan overal waar de plek van een spoel staat, en niets verschuift."
+        }
+      },
+      {
+        "icon": "flame",
+        "title": {
+          "en": "Your streak, week by week",
+          "fr": "Ta série, semaine par semaine",
+          "de": "Deine Serie, Woche für Woche",
+          "es": "Tu racha, semana a semana",
+          "it": "La tua serie, settimana per settimana",
+          "zh": "连胜记录，一周一周看",
+          "pt": "Sua sequência, semana a semana",
+          "pt-pt": "A tua sequência, semana a semana",
+          "pl": "Twoja seria, tydzień po tygodniu",
+          "ru": "Ваша серия, неделя за неделей",
+          "nl": "Je reeks, week voor week"
+        },
+        "body": {
+          "en": "Arrows on the streak card walk back through past weeks and peek at the next four. Proof you showed up, in writing.",
+          "fr": "Des flèches sur la carte de série remontent les semaines passées et jettent un œil aux quatre suivantes. La preuve que tu étais là, noir sur blanc.",
+          "de": "Pfeile auf der Serienkarte führen durch vergangene Wochen und werfen einen Blick auf die nächsten vier. Der schriftliche Beweis, dass du da warst.",
+          "es": "Unas flechas en la tarjeta de racha recorren las semanas pasadas y espían las cuatro siguientes. La prueba de que apareciste, por escrito.",
+          "it": "Le frecce sulla carta della serie scorrono le settimane passate e sbirciano le quattro successive. La prova che ti sei presentato, nero su bianco.",
+          "zh": "连胜卡片上的箭头可以回看过去的几周，也能偷看接下来的四周。你来过的证据，白纸黑字。",
+          "pt": "Setas no cartão da sequência voltam pelas semanas passadas e espiam as quatro seguintes. A prova de que você apareceu, por escrito.",
+          "pt-pt": "Setas no cartão da sequência recuam pelas semanas passadas e espreitam as quatro seguintes. A prova de que apareceste, preto no branco.",
+          "pl": "Strzałki na karcie serii cofają się przez minione tygodnie i zerkają na cztery następne. Dowód, że się pojawiłeś, czarno na białym.",
+          "ru": "Стрелки на карточке серии листают прошлые недели и заглядывают на четыре вперёд. Доказательство, что вы приходили, чёрным по белому.",
+          "nl": "Pijlen op de reekskaart lopen door voorbije weken en gluren naar de volgende vier. Het bewijs dat je er was, zwart op wit."
+        }
+      },
+      {
+        "icon": "clock",
+        "title": {
+          "en": "A calendar for your streak",
+          "fr": "Un calendrier pour ta série",
+          "de": "Ein Kalender für deine Serie",
+          "es": "Un calendario para tu racha",
+          "it": "Un calendario per la tua serie",
+          "zh": "给连胜配个日历",
+          "pt": "Um calendário para sua sequência",
+          "pt-pt": "Um calendário para a tua sequência",
+          "pl": "Kalendarz dla Twojej serii",
+          "ru": "Календарь для вашей серии",
+          "nl": "Een kalender voor je reeks"
+        },
+        "body": {
+          "en": "Switch the streak card to Month and see your won days lined up, frozen ones in ice, bonuses marked with a flame.",
+          "fr": "Passe la carte de série en Mois et vois tes jours gagnés alignés, les gelés en glace, les bonus marqués d'une flamme.",
+          "de": "Stell die Serienkarte auf Monat und sieh deine gewonnenen Tage in einer Reihe, eingefrorene in Eis, Boni mit einer Flamme.",
+          "es": "Pasa la tarjeta de racha a Mes y mira tus días ganados en fila, los congelados en hielo, los bonus con una llama.",
+          "it": "Metti la carta della serie su Mese e guarda i giorni vinti in fila, quelli congelati in ghiaccio, i bonus con una fiamma.",
+          "zh": "把连胜卡片切到“月”，赢下的日子排成一行，冻结的是冰色，奖励日带一团火焰。",
+          "pt": "Troque o cartão da sequência para Mês e veja os dias ganhos em fila, os congelados em gelo, os bônus com uma chama.",
+          "pt-pt": "Muda o cartão da sequência para Mês e vê os dias ganhos em fila, os congelados em gelo, os bónus com uma chama.",
+          "pl": "Przełącz kartę serii na Miesiąc i zobacz wygrane dni w rzędzie, zamrożone w lodzie, a premie z płomieniem.",
+          "ru": "Переключите карточку серии на Месяц и смотрите выигранные дни в ряд, замороженные во льду, бонусы с огоньком.",
+          "nl": "Zet de reekskaart op Maand en zie je gewonnen dagen op een rij, bevroren dagen in ijs, bonussen met een vlam."
+        }
+      },
+      {
+        "icon": "printer",
+        "title": {
+          "en": "Klipper remembers your spools",
+          "fr": "Klipper se souvient de tes bobines",
+          "de": "Klipper merkt sich deine Spulen",
+          "es": "Klipper recuerda tus bobinas",
+          "it": "Klipper ricorda le tue bobine",
+          "zh": "Klipper 记得你的料盘",
+          "pt": "O Klipper lembra dos seus carretéis",
+          "pt-pt": "O Klipper lembra-se das tuas bobinas",
+          "pl": "Klipper pamięta Twoje szpule",
+          "ru": "Klipper помнит ваши катушки",
+          "nl": "Klipper onthoudt je spoelen"
+        },
+        "body": {
+          "en": "Install the TigerTag macro and each extruder shows what's loaded. Click it to change material, brand and colour.",
+          "fr": "Installe la macro TigerTag et chaque extrudeur affiche ce qui est chargé. Un clic pour changer matière, marque et couleur.",
+          "de": "Installiere das TigerTag-Makro, und jeder Extruder zeigt, was geladen ist. Ein Klick ändert Material, Marke und Farbe.",
+          "es": "Instala la macro TigerTag y cada extrusor muestra lo que lleva cargado. Un clic para cambiar material, marca y color.",
+          "it": "Installa la macro TigerTag e ogni estrusore mostra cosa c'è caricato. Un clic per cambiare materiale, marca e colore.",
+          "zh": "装上 TigerTag 宏，每个挤出机都会显示当前装载的耗材。点一下就能改材料、品牌和颜色。",
+          "pt": "Instale a macro TigerTag e cada extrusora mostra o que está carregado. Um clique muda material, marca e cor.",
+          "pt-pt": "Instala a macro TigerTag e cada extrusor mostra o que está carregado. Um clique muda material, marca e cor.",
+          "pl": "Zainstaluj makro TigerTag, a każdy ekstruder pokaże, co jest załadowane. Jedno kliknięcie zmienia materiał, markę i kolor.",
+          "ru": "Установите макрос TigerTag, и каждый экструдер покажет, что заправлено. Клик меняет материал, бренд и цвет.",
+          "nl": "Installeer de TigerTag-macro en elke extruder toont wat erin zit. Eén klik wijzigt materiaal, merk en kleur."
+        }
+      },
+      {
+        "icon": "download",
+        "title": {
+          "en": "Klipper setup in one click",
+          "fr": "Klipper installé en un clic",
+          "de": "Klipper-Setup mit einem Klick",
+          "es": "Klipper listo con un clic",
+          "it": "Klipper pronto con un clic",
+          "zh": "一键配置 Klipper",
+          "pt": "Klipper configurado em um clique",
+          "pt-pt": "Klipper configurado com um clique",
+          "pl": "Klipper skonfigurowany jednym kliknięciem",
+          "ru": "Klipper настроен в один клик",
+          "nl": "Klipper instellen met één klik"
+        },
+        "body": {
+          "en": "Studio backs up printer.cfg, adds the macro, restarts Klipper and checks it answers. If Klipper objects, your file comes back.",
+          "fr": "Studio sauvegarde printer.cfg, ajoute la macro, redémarre Klipper et vérifie qu'elle répond. Si Klipper proteste, ton fichier revient.",
+          "de": "Studio sichert printer.cfg, fügt das Makro hinzu, startet Klipper neu und prüft die Antwort. Wenn Klipper meckert, kommt deine Datei zurück.",
+          "es": "Studio guarda una copia de printer.cfg, añade la macro, reinicia Klipper y comprueba que responde. Si Klipper protesta, tu archivo vuelve.",
+          "it": "Studio salva una copia di printer.cfg, aggiunge la macro, riavvia Klipper e verifica che risponda. Se Klipper protesta, il tuo file torna com'era.",
+          "zh": "Studio 会备份 printer.cfg、添加宏、重启 Klipper 并确认它有响应。如果 Klipper 拒绝，原文件会放回去。",
+          "pt": "O Studio faz backup do printer.cfg, adiciona a macro, reinicia o Klipper e confere se responde. Se o Klipper reclamar, seu arquivo volta.",
+          "pt-pt": "O Studio faz cópia do printer.cfg, adiciona a macro, reinicia o Klipper e verifica se responde. Se o Klipper refilar, o teu ficheiro volta.",
+          "pl": "Studio robi kopię printer.cfg, dodaje makro, restartuje Klippera i sprawdza, czy odpowiada. Jeśli Klipper protestuje, Twój plik wraca.",
+          "ru": "Studio делает копию printer.cfg, добавляет макрос, перезапускает Klipper и проверяет ответ. Если Klipper возражает, ваш файл возвращается.",
+          "nl": "Studio maakt een back-up van printer.cfg, voegt de macro toe, herstart Klipper en controleert of hij antwoordt. Protesteert Klipper, dan komt je bestand terug."
+        }
+      },
+      {
+        "icon": "search",
+        "title": {
+          "en": "Catalogue: found, just elsewhere",
+          "fr": "Catalogue : trouvé, mais ailleurs",
+          "de": "Katalog: gefunden, nur woanders",
+          "es": "Catálogo: encontrado, pero en otro sitio",
+          "it": "Catalogo: trovato, ma altrove",
+          "zh": "目录：找到了，只是在别处",
+          "pt": "Catálogo: achou, só que em outro lugar",
+          "pt-pt": "Catálogo: encontrado, mas noutro sítio",
+          "pl": "Katalog: jest, tylko gdzie indziej",
+          "ru": "Каталог: нашлось, но в другом месте",
+          "nl": "Catalogus: gevonden, maar elders"
+        },
+        "body": {
+          "en": "When a search only turns up brands you don't follow, Studio names them. One key follows a brand and your search stays put.",
+          "fr": "Quand une recherche ne donne que des marques que tu ne suis pas, Studio les nomme. Une touche suit la marque et ta recherche reste en place.",
+          "de": "Wenn eine Suche nur Marken findet, denen du nicht folgst, nennt Studio sie. Eine Taste folgt der Marke, deine Suche bleibt stehen.",
+          "es": "Si una búsqueda solo da marcas que no sigues, Studio las nombra. Una tecla sigue la marca y tu búsqueda se queda como estaba.",
+          "it": "Quando una ricerca trova solo marche che non segui, Studio le nomina. Un tasto segue la marca e la ricerca resta com'è.",
+          "zh": "搜索结果只出现在你没关注的品牌里时，Studio 会点名这些品牌。一键关注，搜索内容保持不变。",
+          "pt": "Quando uma busca só aparece em marcas que você não segue, o Studio diz quais. Uma tecla segue a marca e a busca continua onde estava.",
+          "pt-pt": "Quando uma pesquisa só dá marcas que não segues, o Studio diz quais. Uma tecla segue a marca e a pesquisa fica como estava.",
+          "pl": "Gdy wyszukiwanie trafia tylko w marki, których nie obserwujesz, Studio je wymienia. Jeden przycisk obserwuje markę, a wyszukiwanie zostaje.",
+          "ru": "Если поиск находит только бренды, на которые вы не подписаны, Studio называет их. Одна кнопка подписывает на бренд, а поиск остаётся на месте.",
+          "nl": "Als een zoekopdracht alleen merken oplevert die je niet volgt, noemt Studio ze. Eén knop volgt het merk en je zoekopdracht blijft staan."
+        }
+      },
+      {
+        "icon": "camera",
+        "title": {
+          "en": "Pause the whole camera wall",
+          "fr": "Pause pour tout le mur de caméras",
+          "de": "Pause für die ganze Kamerawand",
+          "es": "Pausa para todo el muro de cámaras",
+          "it": "Pausa per tutto il muro di telecamere",
+          "zh": "整面摄像头墙一键暂停",
+          "pt": "Pausa para toda a parede de câmeras",
+          "pt-pt": "Pausa para toda a parede de câmaras",
+          "pl": "Pauza dla całej ściany kamer",
+          "ru": "Пауза для всей стены камер",
+          "nl": "Pauze voor de hele cameramuur"
+        },
+        "body": {
+          "en": "The camera wall gets the same play / pause key as the Printers board. Every feed stops, every card keeps its place.",
+          "fr": "Le mur de caméras reçoit la même touche lecture / pause que le tableau Imprimantes. Tous les flux s'arrêtent, chaque carte garde sa place.",
+          "de": "Die Kamerawand bekommt dieselbe Play-/Pause-Taste wie das Druckerboard. Alle Streams stoppen, jede Karte bleibt an ihrem Platz.",
+          "es": "El muro de cámaras tiene la misma tecla de reproducir / pausa que el tablero de impresoras. Todos los streams se paran y cada tarjeta mantiene su sitio.",
+          "it": "Il muro di telecamere ha lo stesso tasto play / pausa della bacheca Stampanti. Tutti i flussi si fermano, ogni scheda resta al suo posto.",
+          "zh": "摄像头墙现在有和打印机看板一样的播放/暂停键。所有画面停下，每张卡片原地不动。",
+          "pt": "A parede de câmeras ganha a mesma tecla de play / pausa do painel de impressoras. Todos os feeds param, cada cartão fica no seu lugar.",
+          "pt-pt": "A parede de câmaras ganha a mesma tecla de play / pausa do painel de impressoras. Todos os feeds param, cada cartão fica no seu lugar.",
+          "pl": "Ściana kamer dostaje ten sam przycisk play / pauza co tablica drukarek. Wszystkie podglądy się zatrzymują, każda karta zostaje na miejscu.",
+          "ru": "У стены камер теперь та же кнопка play / пауза, что и на доске принтеров. Все потоки останавливаются, каждая карточка остаётся на месте.",
+          "nl": "De cameramuur krijgt dezelfde play- / pauzeknop als het printerbord. Alle beelden stoppen, elke kaart blijft op zijn plek."
+        }
+      },
+      {
+        "icon": "bolt",
+        "title": {
+          "en": "Printers and racks show up instantly",
+          "fr": "Imprimantes et racks, direct",
+          "de": "Drucker und Regale sofort da",
+          "es": "Impresoras y racks al instante",
+          "it": "Stampanti e rack subito",
+          "zh": "打印机和货架秒开",
+          "pt": "Impressoras e racks na hora",
+          "pt-pt": "Impressoras e racks na hora",
+          "pl": "Drukarki i regały od razu",
+          "ru": "Принтеры и стеллажи сразу",
+          "nl": "Printers en rekken meteen zichtbaar"
+        },
+        "body": {
+          "en": "On launch, your printers and racks appear at once, like your spools, instead of waiting for the server to clear its throat.",
+          "fr": "Au lancement, tes imprimantes et tes racks apparaissent tout de suite, comme tes bobines, sans attendre que le serveur se râcle la gorge.",
+          "de": "Beim Start erscheinen deine Drucker und Regale sofort, wie deine Spulen, ohne dass der Server sich erst räuspern muss.",
+          "es": "Al abrir, tus impresoras y racks aparecen de golpe, como tus bobinas, sin esperar a que el servidor se aclare la garganta.",
+          "it": "All'avvio stampanti e rack compaiono subito, come le bobine, senza aspettare che il server si schiarisca la voce.",
+          "zh": "启动时，打印机和货架会立刻出现，和料盘一样，不用等服务器清清嗓子。",
+          "pt": "Ao abrir, suas impressoras e racks aparecem de uma vez, como seus carretéis, sem esperar o servidor limpar a garganta.",
+          "pt-pt": "Ao abrir, as tuas impressoras e racks aparecem de uma vez, como as tuas bobinas, sem esperar que o servidor limpe a garganta.",
+          "pl": "Po uruchomieniu drukarki i regały pojawiają się od razu, jak szpule, bez czekania, aż serwer odchrząknie.",
+          "ru": "При запуске принтеры и стеллажи появляются мгновенно, как и катушки, без ожидания, пока сервер прочистит горло.",
+          "nl": "Bij het opstarten verschijnen je printers en rekken meteen, net als je spoelen, zonder te wachten tot de server zijn keel schraapt."
+        }
+      },
+      {
+        "icon": "cloud",
+        "title": {
+          "en": "Switched off means offline",
+          "fr": "Éteinte, donc hors ligne",
+          "de": "Aus heißt offline",
+          "es": "Apagada es sin conexión",
+          "it": "Spenta vuol dire offline",
+          "zh": "关机就是离线",
+          "pt": "Desligada é offline",
+          "pt-pt": "Desligada é offline",
+          "pl": "Wyłączona znaczy offline",
+          "ru": "Выключен значит офлайн",
+          "nl": "Uit betekent offline"
+        },
+        "body": {
+          "en": "A Bambu Lab cloud printer you switch off now shows Offline, instead of cheerfully claiming to be Online.",
+          "fr": "Une imprimante Bambu Lab cloud que tu éteins passe maintenant Hors ligne, au lieu de se prétendre joyeusement En ligne.",
+          "de": "Ein ausgeschalteter Bambu-Lab-Cloud-Drucker zeigt jetzt Offline, statt fröhlich Online zu behaupten.",
+          "es": "Una impresora Bambu Lab en la nube que apagas ahora aparece Sin conexión, en vez de decir alegremente que está En línea.",
+          "it": "Una stampante Bambu Lab cloud che spegni ora risulta Offline, invece di dichiararsi allegramente Online.",
+          "zh": "你关掉的 Bambu Lab 云端打印机现在会显示离线，不再欢快地假装在线。",
+          "pt": "Uma impressora Bambu Lab na nuvem que você desliga agora aparece Offline, em vez de alegremente dizer que está Online.",
+          "pt-pt": "Uma impressora Bambu Lab na nuvem que desligas agora aparece Offline, em vez de alegremente dizer que está Online.",
+          "pl": "Wyłączona drukarka Bambu Lab w chmurze pokazuje teraz Offline, zamiast radośnie twierdzić, że jest Online.",
+          "ru": "Выключенный облачный принтер Bambu Lab теперь показывает Офлайн, а не бодро заявляет, что он Онлайн.",
+          "nl": "Een uitgeschakelde Bambu Lab-cloudprinter toont nu Offline, in plaats van vrolijk Online te beweren."
+        }
+      },
+      {
+        "icon": "filter",
+        "title": {
+          "en": "\"No filament\" instead of \"?\"",
+          "fr": "« Pas de filament » plutôt que « ? »",
+          "de": "„Kein Filament“ statt „?“",
+          "es": "«Sin filamento» en vez de «?»",
+          "it": "«Nessun filamento» al posto di «?»",
+          "zh": "用“无耗材”取代“？”",
+          "pt": "“Sem filamento” em vez de “?”",
+          "pt-pt": "“Sem filamento” em vez de “?”",
+          "pl": "„Brak filamentu” zamiast „?”",
+          "ru": "«Нет филамента» вместо «?»",
+          "nl": "‘Geen filament’ in plaats van ‘?’"
+        },
+        "body": {
+          "en": "An empty Bambu Lab AMS tray or Anycubic ACE slot now says what it is: No filament. The question mark is retired.",
+          "fr": "Un emplacement AMS Bambu Lab ou ACE Anycubic vide dit ce qu'il est : Pas de filament. Le point d'interrogation prend sa retraite.",
+          "de": "Ein leeres Bambu-Lab-AMS-Fach oder ACE-Slot von Anycubic sagt jetzt, was Sache ist: Kein Filament. Das Fragezeichen geht in Rente.",
+          "es": "Una bandeja AMS de Bambu Lab o un hueco ACE de Anycubic vacío dice ahora lo que es: Sin filamento. El interrogante se jubila.",
+          "it": "Un vassoio AMS Bambu Lab o uno slot ACE Anycubic vuoto ora dice com'è: Nessun filamento. Il punto interrogativo va in pensione.",
+          "zh": "空的 Bambu Lab AMS 料盘或 Anycubic ACE 槽位现在直接写明：无耗材。问号光荣退休。",
+          "pt": "Uma bandeja AMS da Bambu Lab ou um slot ACE da Anycubic vazio agora diz o que é: Sem filamento. O ponto de interrogação se aposentou.",
+          "pt-pt": "Uma bandeja AMS da Bambu Lab ou um slot ACE da Anycubic vazio diz agora o que é: Sem filamento. O ponto de interrogação reformou-se.",
+          "pl": "Pusta taca AMS Bambu Lab lub slot ACE Anycubic mówi teraz, co jest: Brak filamentu. Znak zapytania idzie na emeryturę.",
+          "ru": "Пустой лоток AMS Bambu Lab или слот ACE Anycubic теперь говорит прямо: Нет филамента. Вопросительный знак уходит на пенсию.",
+          "nl": "Een leeg AMS-vak van Bambu Lab of ACE-slot van Anycubic zegt nu wat het is: Geen filament. Het vraagteken gaat met pensioen."
+        }
+      }
+    ]
   }
 }

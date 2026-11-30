@@ -5,6 +5,115 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## v2.64.0 — 2026-11-30
+
+### Added
+- **Klipper: filament memory through the TigerTag macro** (recode of PR #371). With
+  `gcode_macro TIGERTAG_SPOOL` on the printer, each plain extruder shows the spool the macro keeps
+  (material, brand, sub-type, colour; tag "TigerTag" on the card) and a click opens the shared
+  filament sheet, whose Apply sends `TIGERTAG_SPOOL TOOL= MATERIAL= BRAND= SUBTYPE= COLOR=`
+  (`renderer/printers/klipper/core.js` `buildSlots` / `klipperWriteSlot`, `filament-edit.js`). The
+  sheet is reached as the host service `ctx.openFilamentEditSheet` (`renderer/printers/context.js`,
+  bound in `renderer/inventory.js`), so the plugin imports nothing of Snapmaker's
+  (`renderer/printers/snapmaker/index.js` `openFilamentEditSheet` / `sfeOpen` / `sfeSaveElsewhere`).
+- **Klipper: one-click install of that macro** (`renderer/printers/klipper/macro-install.js`).
+  Without it, the filament card says "Make each extruder remember its spool" and every extruder
+  opens a window listing six steps, each lit as it runs: check the printer is free (not printing,
+  config folder writable), back up printer.cfg (`printer-tigertag-<date>.cfg`), add `tigertag.cfg`
+  (+ `[save_variables]` when missing), add `[include tigertag.cfg]` at the top of printer.cfg,
+  restart Klipper, check the macro answers. Klipper refusing the config puts printer.cfg back and
+  restarts it; a read-only config shows the three steps by hand. `tigertag.cfg` is TigerSpool's
+  file byte for byte. Main side (`main.cjs`): `upload` (a `*.cfg` at the config root only),
+  `/printer/restart`, `/server/files/roots`, `/server/files/config/<x>.cfg` (read as text). Styles
+  in `klipper.css`; 34 strings `klipperMem*` (11 locales); `renderer/printers/klipper/PROTOCOL.md`
+  §7a′, host services in `docs/PRINTER-PLUGINS.md`.
+- **Demo mode: Klipper plays that install** — config folder with a printer.cfg, `/server/files/roots`,
+  config read / upload, `/printer/restart` (startup 1.5 s), then the `TIGERTAG_SPOOL` macro and its
+  `spools` once printer.cfg includes tigertag.cfg (`services/demo/faces/klipper.js`,
+  `docs/DEMO-MODE.md`). Each demo printer gets its own folder `userData/demo/<brand>/<id>/`
+  (`dataDir`, passed by `main.js` through `services/demo/index.js`) holding `config/*.cfg` and, while
+  a `[save_variables]` section exists, `variables.json`; it survives a restart and is never deleted.
+- **Racks: named rows and columns** (#286, #361). "Name the rows and columns", folded under the
+  rack's dimensions (open when the rack has names): one field per row (6 characters) and per column
+  (4), the default letter / number as placeholder; duplicates refuse Save. Display only: a spool
+  still points at the level / position indexes. The rack stores `levelLabels` / `positionLabels`
+  (string arrays, written only when a name is set, removed when all are cleared). Every place
+  showing where a spool stands goes through `rackSlotLabel` — Storage view (headers, slot tips), the
+  spool's storage line, the .xlsx export, the TigerScale card (host service `ctx.rackSlotLabel`):
+  row name + column name ("PLA3", "B7F"), a dash where they would run together ("B7-3"). The names
+  are part of `_rackStructureSig` and `_rackViewSig` (`_rackLabelsSig`), so a rename redraws at once
+  (`rackLevelLabel`, `rackPositionLabel`, `_renderRackLabelInputs`, `renderer/inventory.js`;
+  `.rec-labels*`, `60-modals.css`; `.rp-rack--named`, `--lbl`, `30-racks.css`;
+  `docs/firestore-schema.md`). No Firestore rule change. The AI assistant tools still give indexes.
+  Keys `rackLabelsToggle`, `rackLabelsHint`, `rackLevelLabels`, `rackPositionLabels`,
+  `rackLabelsDuplicate`.
+- **Tiger Quests › Today: browse the streak.** Arrows on each side of the week's pills step back
+  through past weeks (won, frozen, missed days) and up to 4 weeks ahead, with the week's name above
+  ("This week", "Last week", "Next week", else a date range from `Intl`). A palier day carries the
+  flame in its pill. Drawn from the daily doc's 14-day `history` plus the live streak walked back
+  from `lastFullDay` — no extra read. A Week | Month switch in the card's head shows a month
+  calendar, Monday first: won days orange, frozen days icy, joined into one band per row, today
+  dashed, paliers with the flame; ‹ › step through the months the data covers and one month ahead;
+  under the month's name, its days won (· frozen), or the streak bonuses ahead. Leaving the view
+  returns to this week / month (`streakDays`, `streakDayOf`, `streakWeek`, `streakMonth`,
+  `streakWeekHtml`, `streakMonthHtml`, `streakCalSegHtml`, `paintWeek`, `paintMonth`, `paintCalMode`,
+  `renderer/quests/index.js`; `.qd-wk-*`, `.qd-cal-seg`, `.qd-month`, `.qd-mo-*`, `.qd-pip.is-palier`
+  / `.is-unknown`, `quests.css`; `docs/QUESTS.md`). Keys `questsWeek*`, `questsViewWeek`,
+  `questsViewMonth`, `questsStreakViewAria`, `questsMonth*`.
+
+### Changed
+- **Catalogue: a search found only in unfollowed brands names them.** One line ("Nothing in the
+  brands you follow, but N products elsewhere"), the followed brands as chips (4, then "+N"), the
+  brands with results as rows (name, count, "Follow <brand>" key adding it at once, search kept),
+  most results first, 5 shown and "Show the N others", then "Manage all my brands"
+  (`_catElsewhereHTML`, `renderer/inventory.js`; `.cv-ew-*`, `70-detail-misc.css`). Added
+  `catBrandsElsewhereTitle`, `catBrandsYouFollow`, `catBrandsWithResults`, `catBrandsProducts`,
+  `catBrandsFollow`, `catBrandsShowMore`, `catBrandsManageAll`; removed `catBrandsElsewhere`,
+  `catBrandsElsewhereCta` (`docs/i18n-keys.md`).
+- **Catalogue: a search found in no brand** keeps "Nothing in the catalogue" and its create key, and
+  names the brands it ran in when the user follows only some, through `_catFollowedHTML`.
+- **Printers › Cameras: play / pause key on the camera wall's bar** (#272 key of the board). Pause
+  keeps each card's place and size with a play key in its frame, closes every stream (Bambu Lab,
+  Creality, FlashForge, Anycubic; URL feeds and external cameras go with their element; the machine
+  in the side panel keeps its feed) and Bambu Lab / Anycubic connect without camera while it lasts.
+  Play rebuilds the wall. Kept for the session (`_camWallPaused`, `_camWallSetPaused`,
+  `_renderPrinterCam`; `.cam-wall-paused`, `40-printers.css`).
+- **Empty AMS tray / ACE slot say "No filament"** (`snapNoFilament`) instead of "?" (#270;
+  `renderer/printers/bambulab/cards.js`, `renderer/printers/anycubic/cards.js`, Anycubic
+  `PROTOCOL.md`). The "?" stays for filament present but unidentified (Creality, Klipper).
+- **Launch: printers and racks paint at once** from `tigertag.printers.<uid>` and
+  `tigertag.racks.<uid>` (`Cache`), written when the listeners answer, painted in
+  `subscribePrinters` / `subscribeRacks` (was 21–35 s on a cold start with a large local Firestore
+  cache, now ~0.9 s). Copied printers are tagged `_cached` and skipped by the auto-connect loops,
+  `syncAllPrinterUnits`, demo faces and always-on connections; copied racks leave the automation
+  barrier (`_racksLoadedFor`) up. Removing an account clears both copies
+  (`.agents/rules/paint-last-known.md`, `CLAUDE.md`).
+- Printer board (plan view): an empty or unmounted bay square shows no "?" (#270).
+- `window._coldStartTrace()`: marks `auth-restored`, `cache-paint`, `racks-cache-paint`,
+  `printers-cache-paint`, `printers-first-snapshot`.
+
+### Fixed
+- Bambu Lab camera: a play right after a pause started nothing for 20 s, a late picture making the
+  camera look running. Pictures are dropped for 3 s after a deliberate stop unless a start was asked
+  (`camStoppedAt`, `renderer/printers/bambulab/index.js`).
+- **Bambu Lab cloud: a printer switched off goes "Offline"** (#376). The broker publishes
+  `{"event":{"event":"client.disconnected"}}` on the machine's report topic: that marks it offline
+  at once (it used to count as a report), `client.connected` asks for a pushall. As a fallback, a
+  cloud printer silent for 20 s is looked up in the account's machine list (`online`, one REST call
+  per account, at most every 60 s, from a 10 s watchdog), covering a machine off at launch. An
+  offline cloud printer keeps its session. Checked on a real account (`_cloudLivenessCheck`,
+  `PROTOCOL.md` §17.5 / §17.6).
+- **Printer units no longer rewritten to Firestore in a loop** (`syncPrinterUnits`). Firestore does
+  not keep a map's key order, so a stored slot `hw` `{trayId, amsId}` differed from the live
+  `{amsId, trayId}` under `JSON.stringify` and every live tick rewrote the unit with a new `seenAt`
+  (~50,000 writes an hour across the fleet, 2.62.0 and 2.63.0 on Windows). The comparison
+  (`_unitBare`) sorts keys at every depth (`_stableJson`); a reading already written this session is
+  never written again (`_unitLastWritten`, also ending a ping-pong between two computers); at most
+  one units write per printer every 30 s (`UNITS_WRITE_MIN_MS`), a unit that appears or goes being
+  written at once and a change inside the window by a trailing call.
+
+---
+
 ## v2.63.0 — 2026-11-29
 
 ### Added
