@@ -16169,9 +16169,6 @@ import { initScreenTools } from './ai/screen-tools.js';
     }
     const coll = new Intl.Collator();
     const brands = [...by.values()].sort((a, b) => b.n - a.n || coll.compare(a.name, b.name));
-    const followed = (state.catBrands || []).map(k => names.get(k) || (k.startsWith("n:") ? k.slice(2) : brandName(+k) || k))
-      .sort((a, b) => coll.compare(a, b));
-    const extra = followed.length - CAT_ELSEWHERE_FOLLOWED;
     const row = (b, hidden) => `
       <div class="cv-ew-row"${hidden ? " hidden" : ""}>
         <span class="icon icon-tag icon-14" aria-hidden="true"></span>
@@ -16184,9 +16181,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       <div class="cv-empty cv-empty--brands">
         <span class="icon icon-tag" aria-hidden="true"></span>
         <div class="cv-empty-title">${esc(t("catBrandsElsewhereTitle", { n: hits.length }))}</div>
-        ${followed.length ? `<div class="cv-ew-followed"><span>${esc(t("catBrandsYouFollow"))}</span>${
-          followed.slice(0, CAT_ELSEWHERE_FOLLOWED).map(n => `<span class="cv-ew-chip">${esc(n)}</span>`).join("")
-        }${extra > 0 ? `<span class="cv-ew-chip">+${extra}</span>` : ""}</div>` : ""}
+        ${_catFollowedHTML(names)}
         <div class="cv-ew-list">
           <div class="cv-ew-head">${esc(t("catBrandsWithResults"))}</div>
           ${brands.map((b, i) => row(b, i >= CAT_ELSEWHERE_BRANDS)).join("")}
@@ -16194,6 +16189,18 @@ import { initScreenTools } from './ai/screen-tools.js';
         </div>
         <button type="button" class="cv-ew-manage" data-cv-brands="1">${esc(t("catBrandsManageAll"))}</button>
       </div>`;
+  }
+  // "You follow: Polymaker · Rosa3D" — the brands the search ran in, as chips (4,
+  // then "+N"). Empty when every brand is shown.
+  function _catFollowedHTML(names = new Map(_catAllBrands().map(b => [b.key, b.name]))) {
+    const coll = new Intl.Collator();
+    const followed = (state.catBrands || []).map(k => names.get(k) || (k.startsWith("n:") ? k.slice(2) : brandName(+k) || k))
+      .sort((a, b) => coll.compare(a, b));
+    if (!followed.length) return "";
+    const extra = followed.length - CAT_ELSEWHERE_FOLLOWED;
+    return `<div class="cv-ew-followed"><span>${esc(t("catBrandsYouFollow"))}</span>${
+      followed.slice(0, CAT_ELSEWHERE_FOLLOWED).map(n => `<span class="cv-ew-chip">${esc(n)}</span>`).join("")
+    }${extra > 0 ? `<span class="cv-ew-chip">+${extra}</span>` : ""}</div>`;
   }
   // An empty list unticks everything: the catalogue is back to its first state.
   function _catBrandsSave(list) {
@@ -18677,6 +18684,8 @@ import { initScreenTools } from './ai/screen-tools.js';
             <div class="cv-empty-title">${esc(t("catEmptyTitle"))}</div>
             <div class="cv-empty-sub">${esc(t("catEmptySub"))}</div>
             <button type="button" class="cv-empty-cta" data-cv-create="1"><span class="icon icon-plus icon-14" aria-hidden="true"></span>${esc(t("catEmptyCta"))}</button>
+            ${state.catBrands?.length ? `${_catFollowedHTML()}
+            <button type="button" class="cv-ew-manage" data-cv-brands="1">${esc(t("catBrandsManageAll"))}</button>` : ""}
           </div>`;
       }
     }

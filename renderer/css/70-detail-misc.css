@@ -5154,6 +5154,8 @@ body.catalog-filters .cv-count { display: inline-flex; align-items: center; }
 .cv-ew-more:hover { background: var(--primary-soft); }
 .cv-ew-manage { margin-top: 6px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 .cv-ew-manage:hover { color: var(--text); }
+/* "Nothing anywhere": the brands the search ran in sit under the create key. */
+.cv-empty-cta + .cv-ew-followed { margin-top: 22px; }
 
 /* ── Colour search (#colorSearchPanel, renderer/color-search.js) ──────────────
    Its side card, the chip of the active colour in the catalogue filters, and the
