@@ -334,6 +334,57 @@ body.progress-view #gridSortWrap { display: none; }
 .qd-pip.is-today i { background: transparent; border: 1px dashed var(--game-orange-hi); }
 .qd-pip.is-future i { opacity: .45; }
 .qd-pip.is-now small { color: var(--qw-ink); font-weight: 800; }
+/* Older than what the daily doc knows (last 14 days + the live streak): a faint outline. */
+.qd-pip.is-unknown i { background: transparent; border-style: dashed; opacity: .4; }
+/* A palier day (the streak bonus): the flame in the pill — dark on a won day, orange ahead. */
+.qd-pip.is-palier i { display: grid; place-items: center; }
+.qd-pip.is-palier .icon { width: 9px; height: 9px; background: var(--game-on-gold); }
+.qd-pip.is-palier:is(.is-future, .is-today) i { opacity: 1; border: 1px solid var(--game-orange-hi); background: color-mix(in srgb, var(--qw-tiger) 14%, transparent); }
+.qd-pip.is-palier:is(.is-future, .is-today) .icon { background: var(--qw-tiger); }
+/* The week row, top to bottom: the week's name, then ‹ pills › with the weekday letters
+   under the pills, then the combo. The pills and their letters share one grid (a fixed
+   column per day, the .qd-pip wrapper dissolved), so each letter sits under its pill;
+   the arrows (the Missions chapter arrows, smaller) are centred on the pills, not on
+   pills + letters. */
+.qd-week .qd-wk-label { margin: 0 0 2px; font-size: 11px; line-height: 13px; color: var(--qw-muted); white-space: nowrap; }
+.qd-wk-nav { display: flex; align-items: flex-start; gap: 6px; }
+.qd-week .qd-pips { display: grid; grid-template-rows: 18px auto; grid-auto-flow: column; grid-auto-columns: 13px;
+  column-gap: 4px; row-gap: 4px; justify-items: center; }
+.qd-week .qd-pip { display: contents; }
+.qw .qd-wk-arrow.qd-wk-arrow { width: 22px; height: 22px; margin-top: -2px; padding: 0; border-radius: 6px; flex-shrink: 0; }
+.qw .qd-wk-arrow.qd-wk-arrow:disabled { opacity: .3; cursor: default; border-color: var(--qw-line); }
+.qw .qd-wk-arrow.qd-wk-arrow:disabled .icon { background: var(--qw-muted); }
+/* Week | Month in the card's head: the app's sliding switch (#gridGroupSeg), small and
+   quiet — a soft orange pill behind the chosen word, no solid fill. */
+.qd-streak .qf-head .qf-info { margin-left: 0; }
+/* Two equal columns sized on the longer word, so the pill's 50 % travel stays exact. */
+.qd-streak .qd-cal-seg.eac-seg--slide { display: inline-grid; grid-template-columns: 1fr 1fr; min-width: 0; margin-left: auto; flex-shrink: 0; padding: 2px; border-radius: 8px; }
+.qd-streak .qd-cal-seg.eac-seg--slide::before { border-radius: 6px; background: color-mix(in srgb, var(--qw-tiger) 20%, transparent); }
+.qd-streak .qd-cal-seg.eac-seg--slide .eac-seg-btn { height: 20px; padding: 0 8px; border-radius: 6px; font-size: 11px; color: var(--qw-muted); }
+.qd-streak .qd-cal-seg.eac-seg--slide .eac-seg-btn.active { color: var(--qw-tiger-text); font-weight: 700; }
+/* One view at a time: the week row (pills + label) or the month calendar. */
+.qd-streak:not(.is-month) .qd-month, .qd-streak.is-month .qd-wk-nav, .qd-streak.is-month .qd-wk-label { display: none; }
+/* The month calendar: ‹ month (days won · frozen) ›, the weekday initials, a cell per day.
+   Won days are the pill's orange, frozen ones its ice; along a row they join into one band. */
+.qd-month { display: flex; flex-direction: column; gap: 8px; }
+.qd-mo-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.qd-mo-title { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; }
+.qd-mo-title b { font-size: 14px; color: var(--qw-ink); }
+.qd-month .qd-mo-title small { margin: 0; font-size: 11.5px; color: var(--qw-muted); }
+.qd-mo-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 4px; }
+.qd-mo-wd { text-align: center; font-size: 10px; line-height: 1; padding-bottom: 3px; color: var(--qw-muted); text-transform: uppercase; }
+.qd-mo-d { height: 28px; display: flex; align-items: center; justify-content: center; gap: 1px; border-radius: 999px; font-size: 12px; color: var(--qw-ink); }
+.qd-mo-d b { font-weight: 700; }
+.qd-mo-d .icon { width: 9px; height: 9px; background: currentColor; }
+.qd-mo-d.is-full { background: linear-gradient(180deg, var(--game-orange-hi), var(--qw-tiger)); color: var(--game-on-gold); }
+.qd-mo-d.is-frozen { background: var(--game-ice); color: var(--game-on-gold); }
+.qd-mo-d.is-jl { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.qd-mo-d.is-jr { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.qd-mo-d:is(.is-missed, .is-future) { color: var(--qw-muted); }
+.qd-mo-d.is-unknown { color: var(--qw-muted); opacity: .4; }
+.qd-mo-d.is-today { border: 1px dashed var(--game-orange-hi); }
+.qd-mo-d.is-now b { font-weight: 900; }
+.qd-mo-d:is(.is-future, .is-today) .icon { background: var(--qw-tiger); }
 .qd-streak .qd-side-big { font-size: 24px; color: var(--qw-tiger-text); text-shadow: 0 0 12px rgba(255, 122, 26, .35); }
 .qd-next > .icon { background: var(--qw-ink); }
 /* Next draw: a ring that charges up to midnight — the Tiger Touch ring (track

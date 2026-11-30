@@ -392,6 +392,7 @@ function replayJackpot() {
 }
 export function renderQuestsView(host, tab = "today") {
   if (!host) return;
+  if (tab !== "today") streakCalReset();
   if (tab === "today" && Date.now() < _jackpotUntil && host.querySelector(".qd-chest.is-jackpot")) {
     clearTimeout(_jackpotWait);
     _jackpotWait = setTimeout(refresh, _jackpotUntil - Date.now() + 30);
@@ -399,6 +400,9 @@ export function renderQuestsView(host, tab = "today") {
   }
   if (!host.dataset.wired) {
     host.dataset.wired = "1";
+    // Leaving the Quests view brings the streak card back to this week for the next visit.
+    new MutationObserver(() => { if (host.classList.contains("hidden")) streakCalReset(); })
+      .observe(host, { attributes: true, attributeFilter: ["class"] });
     host.addEventListener("toggle", e => { if (e.target.matches?.(".qd-more")) _moreOpen = e.target.open; }, true);
     // The "Streak broken" strip: a fireplace crackles while the pointer is on it,
     // and keeps going into the "Relight the flame" window if it is clicked.
@@ -418,6 +422,13 @@ export function renderQuestsView(host, tab = "today") {
       const arrow = e.target.closest("[data-chap]");
       if (arrow) { const tr = host.querySelector(".qm-chap-track"); tr?.scrollBy({ left: tr.clientWidth * .8 * Number(arrow.dataset.chap), behavior: reducedMotion() ? "auto" : "smooth" }); return; }
       if (e.target.closest(".qd-chest.is-earned")) { replayJackpot(); return; }
+      // The streak card: Week | Month, and their arrows (the one before / after), painted in place.
+      const cal = e.target.closest("[data-qcal]");
+      if (cal) { _calMode = cal.dataset.qcal; paintCalMode(host); return; }
+      const wk = e.target.closest("[data-qwk]");
+      if (wk) { if (!wk.disabled) { _weekOffset += Number(wk.dataset.qwk); paintWeek(host); } return; }
+      const mo = e.target.closest("[data-qmo]");
+      if (mo) { if (!mo.disabled) { _monthOffset += Number(mo.dataset.qmo); paintMonth(host); } return; }
       // Streak freezes (freezeCardHtml).
       // The ⓘ of the streak and freeze cards: their rules in a window.
       const rb = e.target.closest("[data-qrules]");
@@ -487,32 +498,167 @@ function liveStreak() {
   const y = new Date(); y.setDate(y.getDate() - 1);
   return last === localDay() || last === localDayOf(y) ? _daily.streak || 0 : 0;
 }
-/* The current Monday–Sunday week, one pill per day: "full" (full set), "frozen"
-   (bridged by a freeze), "today" (still to play), "missed", or "future". From the
-   server's `history` (last 14 days). The live streak is also walked backwards
-   from lastFullDay (and the last freeze bridge) to fill the days the history
-   lacks — a doc started before the history existed has it empty or partial. */
-function streakWeek() {
-  const hist = { ...(_daily?.history || {}) };
+/* What the daily doc knows, day by day: "full" (full set) or "frozen" (bridged by a
+   freeze), from the server's `history` (last 14 days). The live streak is also
+   walked backwards from lastFullDay (and the last freeze bridge) to fill the days
+   the history lacks — the whole streak, so past weeks can be shown, and a doc
+   started before the history existed has it empty or partial. A freeze bridge older
+   than the history and not the last one is not stored: its days read as won.
+   `num` = each won day's number in the live streak (a palier on multiples of
+   streakEvery); `first` = the oldest day known (older ones are not drawn). */
+function streakDays() {
+  const hist = { ...(_daily?.history || {}) }, num = {};
+  const today = localDay(), oldest = new Date();
+  oldest.setHours(12, 0, 0, 0); oldest.setDate(oldest.getDate() - 13);
+  let first = localDayOf(oldest);
   const streak = liveStreak();
   if (streak) {
     const frozen = new Set(), f = _daily.lastFreezeUsed;
     if (f?.day) for (let k = 1; k <= f.n; k++) { const x = new Date(`${f.day}T12:00:00`); x.setDate(x.getDate() - k); frozen.add(localDayOf(x)); }
     const x = new Date(`${_daily.lastFullDay}T12:00:00`);
-    for (let left = streak, guard = 0; left > 0 && guard < 30; guard++, x.setDate(x.getDate() - 1)) {
+    for (let left = streak, guard = 0; left > 0 && guard < streak + 30; guard++, x.setDate(x.getDate() - 1)) {
       const k = localDayOf(x);
-      if (hist[k] === "frozen" || frozen.has(k)) hist[k] = "frozen"; else { hist[k] = "full"; left--; }
+      if (hist[k] === "frozen" || frozen.has(k)) hist[k] = "frozen"; else { hist[k] = "full"; num[k] = left--; }
     }
+    // x = the day before the streak began: missed, or the streak would be longer.
+    first = [first, localDayOf(x)].sort()[0];
   }
-  const now = new Date(), today = localDay(), monday = new Date(now);
-  monday.setHours(12, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  const fmt = new Intl.DateTimeFormat(_ctx.lang?.() || undefined, { weekday: "narrow" });
-  return Array.from({ length: 7 }, (_, i) => {
+  return { hist, num, first, today, streak };
+}
+// The weeks / months the streak card can show ahead of this one (the days to come and their paliers).
+const WEEKS_AHEAD = 4, MONTHS_AHEAD = 1;
+// What the streak card shows: "week" (the row of pills) or "month" (the calendar), and
+// which week / month (0 = this one, -1 the one before…). The offsets go back to 0 when
+// the Quests view is hidden or a new day starts (renderQuestsView, streakCalReset).
+let _calMode = "week", _weekOffset = 0, _monthOffset = 0, _weekDay = null;
+function streakCalReset() { _weekOffset = 0; _monthOffset = 0; }
+/* One day as the streak card draws it: "full", "frozen", "today" (still to play),
+   "missed", "future", or "unknown" (older than what the doc knows). A palier day
+   (won, or ahead if the streak goes on) carries the flame. `c` = streakDays() +
+   streakEvery, doneToday and today's noon. */
+function streakDayOf(c, d) {
+  const k = localDayOf(d);
+  const state = c.hist[k] || (k === c.today ? "today" : k > c.today ? "future" : k < c.first ? "unknown" : "missed");
+  // Days still to play: today (when not won yet) is the streak's next day, then one a day.
+  const n = (k > c.today || (k === c.today && !c.doneToday)) ? (c.doneToday ? c.streak : c.streak + 1) + Math.round((d - c.noon) / 864e5) : c.num[k];
+  return { k, state, today: k === c.today, palier: n > 0 && n % c.every === 0 };
+}
+function streakCtx() {
+  const c = streakDays(), noon = new Date(); noon.setHours(12, 0, 0, 0);
+  return { ...c, noon, every: _rewards?.daily?.streakEvery || 5, doneToday: c.hist[c.today] === "full" };
+}
+/* One Monday–Sunday week, one pill per day, its label and whether the arrows lead anywhere. */
+function streakWeek(offset = 0) {
+  const c = streakCtx(), now = c.noon;
+  const monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7) + 7 * offset);
+  const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6);
+  const lang = _ctx.lang?.() || undefined;
+  const fmt = new Intl.DateTimeFormat(lang, { weekday: "narrow" });
+  const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(monday); d.setDate(monday.getDate() + i);
-    const k = localDayOf(d);
-    const state = hist[k] || (k === today ? "today" : k > today ? "future" : "missed");
-    return { label: fmt.format(d), state, today: k === today };
+    return { ...streakDayOf(c, d), label: fmt.format(d) };
   });
+  const label = offset === 0 ? _ctx.t("questsWeekThis") : offset === -1 ? _ctx.t("questsWeekLast") : offset === 1 ? _ctx.t("questsWeekNext")
+    : new Intl.DateTimeFormat(lang, { day: "numeric", month: "short" }).formatRange(monday, sunday);
+  return { days, label, prev: localDayOf(monday) > c.first, next: offset < WEEKS_AHEAD };
+}
+/* One month as a Monday-first calendar: its weeks (null outside the month), its name,
+   the days won and frozen in it, and whether the arrows lead anywhere. */
+function streakMonth(offset = 0) {
+  const c = streakCtx();
+  const start = new Date(c.noon.getFullYear(), c.noon.getMonth() + offset, 1, 12);
+  const len = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
+  const lead = (start.getDay() + 6) % 7;
+  const cells = Array.from({ length: Math.ceil((lead + len) / 7) * 7 }, (_, i) => {
+    const n = i - lead + 1;
+    return n < 1 || n > len ? null : { ...streakDayOf(c, new Date(start.getFullYear(), start.getMonth(), n, 12)), n };
+  });
+  const lang = _ctx.lang?.() || undefined;
+  const name = new Intl.DateTimeFormat(lang, { month: "long", year: "numeric" }).format(start);
+  return { cells, label: name.charAt(0).toLocaleUpperCase(lang) + name.slice(1),
+    won: cells.filter(x => x?.state === "full").length, frozen: cells.filter(x => x?.state === "frozen").length,
+    ahead: localDayOf(start) > c.today, paliers: cells.filter(x => x?.palier).length,
+    prev: localDayOf(start) > c.first, next: offset < MONTHS_AHEAD };
+}
+const pipsHtml = days => days.map(w => `<span class="qd-pip is-${w.state}${w.today ? " is-now" : ""}${w.palier ? " is-palier" : ""}"><i>${w.palier
+  ? `<span class="icon icon-flame icon-10"></span>` : ""}</i><small>${_ctx.esc(w.label)}</small></span>`).join("");
+/* The month grid: the weekday initials, then a cell per day. Won and frozen days
+   are joined into one band along each calendar row (rounded where it starts and ends). */
+function monthGridHtml(m) {
+  const fmt = new Intl.DateTimeFormat(_ctx.lang?.() || undefined, { weekday: "narrow" });
+  const heads = Array.from({ length: 7 }, (_, i) => `<span class="qd-mo-wd">${_ctx.esc(fmt.format(new Date(2024, 0, 1 + i, 12)))}</span>`).join("");
+  const on = x => x && (x.state === "full" || x.state === "frozen");
+  return heads + m.cells.map((x, i) => {
+    if (!x) return `<span class="qd-mo-d is-out"></span>`;
+    const col = i % 7, l = col > 0 && on(x) && on(m.cells[i - 1]), r = col < 6 && on(x) && on(m.cells[i + 1]);
+    return `<span class="qd-mo-d is-${x.state}${x.today ? " is-now" : ""}${l ? " is-jl" : ""}${r ? " is-jr" : ""}"><b>${x.n}</b>${x.palier
+      ? `<span class="icon icon-flame icon-10"></span>` : ""}</span>`;
+  }).join("");
+}
+// A month not started yet counts its paliers ahead; the others, their days won (and frozen).
+const monthStatsText = m => m.ahead ? _ctx.t("questsMonthPaliers", { n: m.paliers })
+  : [_ctx.t("questsMonthWon", { n: m.won }), m.frozen ? _ctx.t("questsMonthFrozen", { n: m.frozen }) : ""].filter(Boolean).join(" · ");
+const calArrow = (attr, dir, ok, key) => `<button type="button" class="qm-arrow qd-wk-arrow" data-${attr}="${dir}" aria-label="${_ctx.esc(_ctx.t(key))}"${ok ? "" : " disabled"}><span class="icon icon-chevron-${dir < 0 ? "l" : "r"} icon-12" aria-hidden="true"></span></button>`;
+// Back to this week / month when the day changed, or a past one the doc no longer knows
+// anything of (the streak broke meanwhile).
+function streakCalClamp() {
+  if (_weekDay !== _daily?.day) { _weekDay = _daily?.day; streakCalReset(); }
+  if (_weekOffset > WEEKS_AHEAD || (_weekOffset < 0 && streakWeek(_weekOffset).days.every(d => d.state === "unknown"))) _weekOffset = 0;
+  if (_monthOffset > MONTHS_AHEAD || (_monthOffset < 0 && streakMonth(_monthOffset).cells.every(d => !d || d.state === "unknown"))) _monthOffset = 0;
+}
+// The week row of the streak card: the week's label, then ‹ pills › under it.
+function streakWeekHtml() {
+  const w = streakWeek(_weekOffset);
+  return `<small class="qd-wk-label" aria-live="polite">${_ctx.esc(w.label)}</small>
+            <span class="qd-wk-nav">${calArrow("qwk", -1, w.prev, "questsWeekShowPrev")}<span class="qd-pips" aria-hidden="true">${pipsHtml(w.days)}</span>${calArrow("qwk", 1, w.next, "questsWeekShowNext")}</span>`;
+}
+// The month calendar of the streak card: ‹ month › with its counts, then the grid.
+function streakMonthHtml() {
+  const { esc } = _ctx, m = streakMonth(_monthOffset);
+  return `<div class="qd-month">
+            <div class="qd-mo-head">${calArrow("qmo", -1, m.prev, "questsMonthShowPrev")}
+              <span class="qd-mo-title" aria-live="polite"><b>${esc(m.label)}</b><small>${esc(monthStatsText(m))}</small></span>
+              ${calArrow("qmo", 1, m.next, "questsMonthShowNext")}</div>
+            <div class="qd-mo-grid" aria-hidden="true">${monthGridHtml(m)}</div>
+          </div>`;
+}
+// Week | Month, in the card's head (the app's sliding switch).
+function streakCalSegHtml() {
+  const { t, esc } = _ctx;
+  const b = (mode, key) => `<button type="button" class="eac-seg-btn${_calMode === mode ? " active" : ""}" role="tab" data-qcal="${mode}" aria-selected="${_calMode === mode}">${esc(t(key))}</button>`;
+  return `<span class="eac-seg eac-seg--slide qd-cal-seg" role="tablist" aria-label="${esc(t("questsStreakViewAria"))}">${b("week", "questsViewWeek")}${b("month", "questsViewMonth")}</span>`;
+}
+// Arrows and the switch repaint in place (pills / grid, labels, arrows) — the rest of the view stays.
+function setArrows(host, attr, prevOk, nextOk) {
+  const [prev, next] = host.querySelectorAll(`[data-${attr}]`);
+  if (!prev || !next) return;
+  const moveFocus = document.activeElement === prev && !prevOk ? next : document.activeElement === next && !nextOk ? prev : null;
+  prev.disabled = !prevOk; next.disabled = !nextOk;
+  moveFocus?.focus();
+}
+function paintWeek(host) {
+  const w = streakWeek(_weekOffset);
+  const pips = host.querySelector(".qd-week .qd-pips"), label = host.querySelector(".qd-wk-label");
+  if (!pips || !label) return;
+  pips.innerHTML = pipsHtml(w.days);
+  label.textContent = w.label;
+  setArrows(host, "qwk", w.prev, w.next);
+}
+function paintMonth(host) {
+  const m = streakMonth(_monthOffset);
+  const grid = host.querySelector(".qd-mo-grid"), title = host.querySelector(".qd-mo-title");
+  if (!grid || !title) return;
+  grid.innerHTML = monthGridHtml(m);
+  title.querySelector("b").textContent = m.label;
+  title.querySelector("small").textContent = monthStatsText(m);
+  setArrows(host, "qmo", m.prev, m.next);
+}
+function paintCalMode(host) {
+  host.querySelector(".qd-streak")?.classList.toggle("is-month", _calMode === "month");
+  for (const b of host.querySelectorAll("[data-qcal]")) {
+    const on = b.dataset.qcal === _calMode;
+    b.classList.toggle("active", on); b.setAttribute("aria-selected", String(on));
+  }
 }
 function ago(ms) {
   if (!ms) return "";
@@ -596,6 +742,7 @@ function todayHtml() {
   // What is left to do comes first; done quests follow, shorter (quests.css .qd-row.is-done).
   const rows = [...items.filter(x => !x.done), ...items.filter(x => x.done)].map(questRow).join("");
   const streak = liveStreak(), every = r.streakEvery || 5;
+  streakCalClamp();
   const nextBonusDay = streak - (streak % every) + every;   // the next multiple of `every` after today
   // Combo: the paliers in a row (server-kept); the next palier pays the bonus × its own combo.
   // Shown from the first palier (×1); a doc written before the combo existed has none yet.
@@ -634,17 +781,19 @@ function todayHtml() {
         <ol class="qd-list">${rows}</ol>
       </div>
       <aside class="qd-side">
-        <section class="qd-card qd-streak">
+        <section class="qd-card qd-streak${_calMode === "month" ? " is-month" : ""}">
           <!-- The same head as the freeze card (qf-head): its picture big, the title in white, the ⓘ. -->
           <div class="qf-head qd-card-head"><img class="qd-flame${streak > 0 ? "" : " is-out"}" src="../assets/img/quests/streak-flame${streak > 0 ? "" : "-small"}.webp" alt="" aria-hidden="true">
             <h3>${esc(t("questsStreakTitle"))}</h3>
+            ${streakCalSegHtml()}
             <button type="button" class="tool-info qf-info" data-qrules="streak" aria-label="${esc(t("questsRulesHow", { what: t("questsStreakTitle") }))}"><span class="icon icon-info icon-13"></span></button></div>
           <div class="qd-streak-body">
             <div><b class="qd-side-big">${esc(t("questsDays", { n: streak }))}</b>
               ${r.streakBonus ? `<small>${esc(t("questsStreakNext", { xp: nextBonusXp, day: nextBonusDay }))}</small>` : ""}</div>
             <span class="qd-week">${combo >= 1 ? `<span class="qd-combo qd-combo--${Math.min(combo, 5)}">${esc(t("questsComboBadge", { n: combo }))}</span>` : ""}
-            <span class="qd-pips" aria-hidden="true">${streakWeek().map(w => `<span class="qd-pip is-${w.state}${w.today ? " is-now" : ""}"><i></i><small>${esc(w.label)}</small></span>`).join("")}</span></span>
+            ${streakWeekHtml()}</span>
           </div>
+          ${streakMonthHtml()}
           ${frozen ? `<p class="qd-frozen"><img src="../assets/img/quests/freeze/freeze.webp" alt="" aria-hidden="true">${esc(t(frozen.n > 1 ? "questsFrozenDays" : "questsFrozenDay", { n: frozen.n, combo: Math.max(1, combo) }))}</p>` : ""}
           ${repairStripHtml()}
         </section>
