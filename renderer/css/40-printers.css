@@ -3317,6 +3317,10 @@ details[open] .pba-step-chev { transform: rotate(90deg); }
     border-radius: 10px;
   }
   .cam-wall-offline .icon { background: var(--muted); opacity: .6; }
+  /* Paused by the bar's "Cameras" key: the same frame, solid, with the play key
+     — a pause the user chose, not a machine that went quiet. */
+  .cam-wall-paused { border-style: solid; }
+  .cam-wall-paused .cam-play .icon { background: var(--text); opacity: .85; }
 
   /* ── The states of a camera card, in the order they must win ─────────────
      Arranging draws a plain border on every card, and that rule carries the

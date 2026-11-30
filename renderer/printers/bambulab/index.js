@@ -275,6 +275,7 @@ export function bambuStopCam(key) {
   if (conn.data?.lastCamUrl) URL.revokeObjectURL(conn.data.lastCamUrl);
   if (conn.data) { conn.data.lastCamUrl = null; conn.data.lastCamBuf = null; }
   conn.camFrameAt = 0;
+  conn.camStoppedAt = Date.now();
   window.bambulab?.camStop(key);
   window.bambulab?.camStopRtsp(key);
 }
@@ -608,6 +609,12 @@ if (typeof window !== "undefined" && window.bambulab) {
   window.bambulab.onCamFrame((key, buf) => {
     const conn = _bambuConns.get(key);
     if (!conn) return;
+    /* A picture already on its way when the camera was stopped still lands, a
+       moment later. Taken, it made the camera look running again (_camRunning)
+       for 20 s, so a play right after a pause started nothing. Dropped for a
+       short while after a deliberate stop, unless a start was asked since. */
+    if (conn.camStoppedAt && (conn.camAskedAt || 0) < conn.camStoppedAt
+        && Date.now() - conn.camStoppedAt < 3_000) return;
     const firstFrame = !conn.data.lastCamUrl;
     conn.camFrameAt = Date.now();
     // Keep only the newest raw JPEG bytes; the Blob URL is built once per

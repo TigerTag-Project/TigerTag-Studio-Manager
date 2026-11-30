@@ -31728,6 +31728,31 @@ import { initScreenTools } from './ai/screen-tools.js';
   }
 
   // ── Printer cam wall sub-view ────────────────────────────────────────────
+  /* PLAY / PAUSE EVERY CAMERA OF THE WALL — the board's "Cameras" key (#272),
+     on the camera view's bar. Paused, each card keeps its place and size but
+     shows a play key instead of its feed, and every stream is closed (the
+     machine open in the side panel excepted, it is still showing it). Kept for
+     the session; play rebuilds the wall, which starts every feed again. */
+  let _camWallPaused = false;
+  const _camWallPausedHtml = () =>
+    `<div class="cam-wall-offline cam-wall-paused"><button type="button" class="cam-play" data-cw-play aria-label="${esc(t("boardCamPlayAll"))}"><span class="icon icon-play icon-18"></span></button></div>`;
+  function _camWallSetPaused(paused) {
+    _camWallPaused = paused;
+    if (!paused) questBump("cameraOpen");
+    renderPrintersView(true);
+    if (!paused) return;
+    const keep = _activePrinter ? _printerKey(_activePrinter) : null;
+    for (const p of state.printers || []) {
+      if (_printerKey(p) === keep || _camSourceId(p)) continue;
+      try {
+        if (p.brand === "bambulab")         bambuStopCam(bambuKey(p));
+        if (p.brand === "creality" && p.ip) stopCreCam(p.ip);
+        if (p.brand === "flashforge")       ffgMuxStop(ffgKey(p));
+        if (p.brand === "anycubic")         acuReleaseCamera(p);
+      } catch (e) { console.warn("[cam-wall] stop failed for", _printerKey(p), e?.message || e); }
+    }
+  }
+
   function _renderPrinterCam(host) {
     // ── Step 0: Kick connections — idempotent, always safe to call ────────────
     state.printers.forEach(p => {
@@ -31737,9 +31762,9 @@ import { initScreenTools } from './ai/screen-tools.js';
       if (p.brand === "prusa" && p.ip)                    prusaConnect(p);
       printerPlugin(p)?.connect?.(p);
       if (p.brand === "creality"   && p.ip)               creConnect(p);
-      if (p.brand === "bambulab"   && (p.broker || p.ip || p.mode === "cloud")) bambuConnect(p);
+      if (p.brand === "bambulab"   && (p.broker || p.ip || p.mode === "cloud")) bambuConnect(p, { skipCam: _camWallPaused });
       if (p.brand === "elegoo" && !_ppForcedOfflineKeys.has(elegooKey(p))) elegooConnect(p);
-      if (p.brand === "anycubic" && (p.ip || p.mode === "cloud") && !_ppForcedOfflineKeys.has(acuKey(p))) acuConnect(p);
+      if (p.brand === "anycubic" && (p.ip || p.mode === "cloud") && !_ppForcedOfflineKeys.has(acuKey(p))) acuConnect(p, { skipCam: _camWallPaused });
     });
 
     // ── Step 1: Determine the set of online printers with an active cam feed ──
@@ -31770,14 +31795,14 @@ import { initScreenTools } from './ai/screen-tools.js';
       if (!_isOnline(p) && !_camSourceId(p)) return false;
       const html = p.brand === "flashforge" && !_camSourceId(p) ? renderFfgCamWallBanner(p) : renderCamBanner(p);
       if (!html) return false;
-      _camHtmlMap.set(`${p.brand}:${p.id}`, html);
+      _camHtmlMap.set(`${p.brand}:${p.id}`, _camWallPaused ? _camWallPausedHtml() : html);
       return true;
     });
     /* External IP cameras are cards of the wall like the printers' (renderer/
        ext-cam): an item shaped like a printer (`extcam:<id>`), always "online" —
        a camera with no picture says so on its own card. */
     extCamWallItems().forEach(c => {
-      _camHtmlMap.set(_printerKey(c), extCamWallHtml(c));
+      _camHtmlMap.set(_printerKey(c), _camWallPaused ? _camWallPausedHtml() : extCamWallHtml(c));
       _onlinePrinters.push(c);
     });
     /* A CAMERA THAT HAS BEEN PLACED KEEPS ITS PLACE. A wall that dropped a card
@@ -31819,7 +31844,8 @@ import { initScreenTools } from './ai/screen-tools.js';
          move when the machine comes online — comparing keys alone left that card
          on its "no camera" placeholder for good (a cloud Anycubic only asks for its
          camera as the wall opens, so it always started there). */
-      const sameSet = existingKeys.size === newKeys.size &&
+      const sameSet = existingWall.dataset.paused === String(_camWallPaused) &&
+                      existingKeys.size === newKeys.size &&
                       [...newKeys].every(k => existingKeys.has(k)) &&
                       _wallPrinters.every(p => {
                         const card = existingWall.querySelector(`[data-brand="${p.brand}"][data-id="${p.id}"]`);
@@ -31887,6 +31913,11 @@ import { initScreenTools } from './ai/screen-tools.js';
           <span class="icon icon-grip icon-14"></span>
           <span>${esc(_camArrange ? t("rackPlanDone") : t("rackPlanEdit"))}</span>
         </button>
+        <button type="button" class="rv-plan-btn" id="cwCamAll" data-mode="${_camWallPaused ? "show" : "stop"}"
+                aria-label="${esc(t(_camWallPaused ? "boardCamPlayAll" : "boardCamStopAll"))}">
+          <span class="icon ${_camWallPaused ? "icon-play" : "icon-pause"} icon-14"></span>
+          <span>${esc(t("boardCamAllLabel"))}</span>
+        </button>
         <div class="rv-plan-zoom" role="group" aria-label="${esc(t("rackPlanZoom"))}">
           <button type="button" id="cwZoomOut" aria-label="${esc(t("rackPlanZoomOut"))}">−</button>
           <input class="val" id="cwZoomVal" type="number" inputmode="numeric"
@@ -31896,8 +31927,14 @@ import { initScreenTools } from './ai/screen-tools.js';
         </div>
       </div>
       <div class="printers-scroll cam-scroll">
-        <div class="cam-wall cam-wall--plan">${camCards.join("")}</div>
+        <div class="cam-wall cam-wall--plan" data-paused="${_camWallPaused}">${camCards.join("")}</div>
       </div>`;
+
+    host.querySelector("#cwCamAll")?.addEventListener("click", () => _camWallSetPaused(!_camWallPaused));
+    host.querySelectorAll("[data-cw-play]").forEach(b => b.addEventListener("click", e => {
+      e.preventDefault(); e.stopPropagation();
+      _camWallSetPaused(false);
+    }));
 
     host.querySelectorAll("[data-ffg-cam-key]").forEach(img => {
       const key = img.dataset.ffgCamKey;
@@ -31911,7 +31948,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     // reAttachCreCamConsumers() handles both the "first render" and the "came back
     // after navigating to table/grid" cases without reopening a peer connection.
     {
-      const crePrinters = _onlinePrinters.filter(p => p.brand === "creality" && p.ip);   // live only
+      const crePrinters = _camWallPaused ? [] : _onlinePrinters.filter(p => p.brand === "creality" && p.ip);   // live only, not while paused
       // One independent WebRTC session per printer (per IP) — different Crealities
       // are different peers, so each card shows ITS OWN camera. Idempotent: a live
       // session is reused + re-attached rather than reopened.
