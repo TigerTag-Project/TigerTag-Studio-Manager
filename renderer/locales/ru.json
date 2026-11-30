@@ -3509,10 +3509,21 @@
   "catBrandsAskTitle": "Какими брендами ты печатаешь?",
   "catBrandsAskSub": "Выбери их один раз — каталог покажет только их. Позже можно добавить или убрать.",
   "catBrandsAskCta": "Выбрать мои бренды",
-  "catBrandsElsewhereCta": "Изменить мои бренды",
-  "catBrandsElsewhere": {
-    "one": "{{n}} результат — в бренде, который ты не отслеживаешь",
-    "other": "Результатов: {{n}} — в брендах, которые ты не отслеживаешь"
+  "catBrandsYouFollow": "Ты следишь за",
+  "catBrandsWithResults": "Бренды с результатами",
+  "catBrandsProducts": {
+    "one": "{{n}} товар",
+    "other": "{{n}} товаров"
+  },
+  "catBrandsFollow": "Следить за {{brand}}",
+  "catBrandsShowMore": {
+    "one": "Показать ещё один",
+    "other": "Показать ещё {{n}}"
+  },
+  "catBrandsManageAll": "Управлять всеми брендами",
+  "catBrandsElsewhereTitle": {
+    "one": "В твоих брендах ничего, но в других — {{n}} товар.",
+    "other": "В твоих брендах ничего, но в других — {{n}} товаров."
   },
   "labelBatchPrint": {
     "one": "Напечатать {{n}} этикетку",

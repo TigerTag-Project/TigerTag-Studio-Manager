@@ -3509,10 +3509,21 @@
   "catBrandsAskTitle": "Jakimi markami drukujesz?",
   "catBrandsAskSub": "Wybierz je raz, a katalog pokaże tylko ich produkty. Później możesz dodawać lub usuwać.",
   "catBrandsAskCta": "Wybierz moje marki",
-  "catBrandsElsewhereCta": "Edytuj moje marki",
-  "catBrandsElsewhere": {
-    "one": "{{n}} wynik, w marce, której nie śledzisz",
-    "other": "Wyniki: {{n}}, w markach, których nie śledzisz"
+  "catBrandsYouFollow": "Obserwujesz",
+  "catBrandsWithResults": "Marki z wynikami",
+  "catBrandsProducts": {
+    "one": "{{n}} produkt",
+    "other": "{{n}} produktów"
+  },
+  "catBrandsFollow": "Obserwuj {{brand}}",
+  "catBrandsShowMore": {
+    "one": "Pokaż pozostałą",
+    "other": "Pokaż pozostałe {{n}}"
+  },
+  "catBrandsManageAll": "Zarządzaj wszystkimi markami",
+  "catBrandsElsewhereTitle": {
+    "one": "Nic w obserwowanych markach, ale {{n}} produkt gdzie indziej.",
+    "other": "Nic w obserwowanych markach, ale {{n}} produktów gdzie indziej."
   },
   "labelBatchPrint": {
     "one": "Drukuj {{n}} etykietę",

@@ -15423,6 +15423,18 @@ import { initScreenTools } from './ai/screen-tools.js';
   $("catalogViewBody")?.addEventListener("click", e => {
     if (e.target.closest?.("[data-cv-create]")) { openAddProductPanel(); return; }
     if (e.target.closest?.("[data-cv-brands]")) { openCatBrands(); return; }
+    const follow = e.target.closest?.("[data-cv-follow]");
+    if (follow) {
+      const k = follow.dataset.cvFollow;
+      if (k && state.catBrands && !state.catBrands.includes(k)) _catBrandsSave([...state.catBrands, k]);
+      return;
+    }
+    const more = e.target.closest?.("[data-cv-ew-more]");
+    if (more) {
+      more.closest(".cv-ew-list")?.querySelectorAll(".cv-ew-row[hidden]").forEach(r => { r.hidden = false; });
+      more.remove();
+      return;
+    }
     if (e.target.closest?.("[data-cv-clear-filters]")) {
       state.filters = [];
       _catColorSet(null, { search: false });
@@ -16137,6 +16149,50 @@ import { initScreenTools } from './ai/screen-tools.js';
     _cvBrandsBtnSync();
     _cbpFollow();
     if (_isCatalogMode(state.viewMode)) _catViewSearch();
+  }
+  /* The search finds products, but none in the brands the user follows: say it
+     in one line, show the brands followed (4 at most, then "+N"), and the brands
+     the results are in — most results first, 5 at most, the rest one click away —
+     each with a key that follows it at once (its products then show, the search
+     kept). The panel with every brand stays a link below. */
+  const CAT_ELSEWHERE_FOLLOWED = 4, CAT_ELSEWHERE_BRANDS = 5;
+  function _catElsewhereHTML(hits) {
+    const names = new Map(_catAllBrands().map(b => [b.key, b.name]));
+    const by = new Map();
+    for (const it of hits) {
+      const k = _catBrandKey(it);
+      if (!k) continue;
+      const e = by.get(k) || { key: k, name: names.get(k) || String(it.brand || k), n: 0 };
+      e.n++;
+      by.set(k, e);
+    }
+    const coll = new Intl.Collator();
+    const brands = [...by.values()].sort((a, b) => b.n - a.n || coll.compare(a.name, b.name));
+    const followed = (state.catBrands || []).map(k => names.get(k) || (k.startsWith("n:") ? k.slice(2) : brandName(+k) || k))
+      .sort((a, b) => coll.compare(a, b));
+    const extra = followed.length - CAT_ELSEWHERE_FOLLOWED;
+    const row = (b, hidden) => `
+      <div class="cv-ew-row"${hidden ? " hidden" : ""}>
+        <span class="icon icon-tag icon-14" aria-hidden="true"></span>
+        <span class="cv-ew-name">${esc(b.name)}</span>
+        <span class="cv-ew-n">${esc(t("catBrandsProducts", { n: b.n }))}</span>
+        <button type="button" class="cv-ew-follow" data-cv-follow="${esc(b.key)}"><span class="icon icon-plus icon-12" aria-hidden="true"></span>${esc(t("catBrandsFollow", { brand: b.name }))}</button>
+      </div>`;
+    const more = brands.length - CAT_ELSEWHERE_BRANDS;
+    return `
+      <div class="cv-empty cv-empty--brands">
+        <span class="icon icon-tag" aria-hidden="true"></span>
+        <div class="cv-empty-title">${esc(t("catBrandsElsewhereTitle", { n: hits.length }))}</div>
+        ${followed.length ? `<div class="cv-ew-followed"><span>${esc(t("catBrandsYouFollow"))}</span>${
+          followed.slice(0, CAT_ELSEWHERE_FOLLOWED).map(n => `<span class="cv-ew-chip">${esc(n)}</span>`).join("")
+        }${extra > 0 ? `<span class="cv-ew-chip">+${extra}</span>` : ""}</div>` : ""}
+        <div class="cv-ew-list">
+          <div class="cv-ew-head">${esc(t("catBrandsWithResults"))}</div>
+          ${brands.map((b, i) => row(b, i >= CAT_ELSEWHERE_BRANDS)).join("")}
+          ${more > 0 ? `<button type="button" class="cv-ew-more" data-cv-ew-more>${esc(t("catBrandsShowMore", { n: more }))}</button>` : ""}
+        </div>
+        <button type="button" class="cv-ew-manage" data-cv-brands="1">${esc(t("catBrandsManageAll"))}</button>
+      </div>`;
   }
   // An empty list unticks everything: the catalogue is back to its first state.
   function _catBrandsSave(list) {
@@ -18606,15 +18662,10 @@ import { initScreenTools } from './ai/screen-tools.js';
         // offer to clear them, rather than "make it yourself" (#217).
         const filtered = (state.filters.length || state.catColor)
           && _catalogFilter($("searchInv")?.value, "", "").filter(_catBrandShown).length > 0;
-        // …or the search finds products, but only in brands not picked: say how many.
+        // …or the search finds products, but only in brands not picked: say which.
         const elsewhere = !filtered && String($("searchInv")?.value || "").trim()
-          ? _catalogFilter($("searchInv")?.value, "", "").filter(it => !_catBrandShown(it)).length : 0;
-        body.innerHTML = elsewhere ? `
-          <div class="cv-empty">
-            <span class="icon icon-tag" aria-hidden="true"></span>
-            <div class="cv-empty-title">${esc(t("catBrandsElsewhere", { n: elsewhere }))}</div>
-            <button type="button" class="cv-empty-cta" data-cv-brands="1"><span class="icon icon-tag icon-14" aria-hidden="true"></span>${esc(t("catBrandsElsewhereCta"))}</button>
-          </div>` : filtered ? `
+          ? _catalogFilter($("searchInv")?.value, "", "").filter(it => !_catBrandShown(it)) : [];
+        body.innerHTML = elsewhere.length ? _catElsewhereHTML(elsewhere) : filtered ? `
           <div class="cv-empty">
             <span class="icon icon-filter" aria-hidden="true"></span>
             <div class="cv-empty-title">${esc(t("catEmptyFilteredTitle"))}</div>

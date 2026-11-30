@@ -5134,6 +5134,26 @@ body.catalog-filters .cv-count { display: inline-flex; align-items: center; }
 .cv-empty-cta { margin-top: 12px; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--primary); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
 .cv-empty-cta .icon { background: #fff; }
 .cv-empty-cta:hover { filter: brightness(1.08); }
+/* Results only in brands the user does not follow (_catElsewhereHTML): the brands
+   followed as chips, the brands with results as rows with a follow key. */
+.cv-empty--brands { max-width: 560px; gap: 10px; }
+.cv-ew-followed { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.cv-ew-chip { padding: 3px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); font-size: 12px; font-weight: 600; }
+.cv-ew-list { width: 100%; display: flex; flex-direction: column; gap: 6px; margin-top: 10px; text-align: left; }
+.cv-ew-head { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+.cv-ew-row { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
+.cv-ew-row[hidden] { display: none; }
+.cv-ew-row > .icon { background: var(--muted); flex-shrink: 0; }
+.cv-ew-name { font-weight: 700; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-ew-n { flex: 1; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cv-ew-follow { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--primary); color: var(--on-accent); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+.cv-ew-follow .icon { background: var(--on-accent); }
+.cv-ew-follow:hover { background: var(--primary-hover); }
+.cv-ew-more, .cv-ew-manage { align-self: center; border: 0; background: transparent; font: inherit; font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 6px; cursor: pointer; }
+.cv-ew-more { color: var(--primary); }
+.cv-ew-more:hover { background: var(--primary-soft); }
+.cv-ew-manage { margin-top: 6px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.cv-ew-manage:hover { color: var(--text); }
 
 /* ── Colour search (#colorSearchPanel, renderer/color-search.js) ──────────────
    Its side card, the chip of the active colour in the catalogue filters, and the

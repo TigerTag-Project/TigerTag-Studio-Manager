@@ -3469,10 +3469,21 @@
   "catBrandsAskTitle": "Com quais marcas você imprime?",
   "catBrandsAskSub": "Escolha uma vez e o catálogo mostra só as delas. Dá para adicionar ou tirar depois.",
   "catBrandsAskCta": "Escolher minhas marcas",
-  "catBrandsElsewhereCta": "Editar minhas marcas",
-  "catBrandsElsewhere": {
-    "one": "{{n}} resultado, numa marca que você não segue",
-    "other": "{{n}} resultados, em marcas que você não segue"
+  "catBrandsYouFollow": "Você segue",
+  "catBrandsWithResults": "Marcas com resultados",
+  "catBrandsProducts": {
+    "one": "{{n}} produto",
+    "other": "{{n}} produtos"
+  },
+  "catBrandsFollow": "Seguir {{brand}}",
+  "catBrandsShowMore": {
+    "one": "Ver a outra",
+    "other": "Ver as outras {{n}}"
+  },
+  "catBrandsManageAll": "Gerenciar todas as minhas marcas",
+  "catBrandsElsewhereTitle": {
+    "one": "Nada nas marcas que você segue, mas {{n}} produto em outras.",
+    "other": "Nada nas marcas que você segue, mas {{n}} produtos em outras."
   },
   "labelBatchPrint": {
     "one": "Imprimir {{n}} etiqueta",

@@ -3469,10 +3469,21 @@
   "catBrandsAskTitle": "Which brands do you print with?",
   "catBrandsAskSub": "Pick them once and the catalogue shows only theirs. You can add or drop some later.",
   "catBrandsAskCta": "Pick my brands",
-  "catBrandsElsewhereCta": "Edit my brands",
-  "catBrandsElsewhere": {
-    "one": "{{n}} match, in a brand you don't follow",
-    "other": "{{n}} matches, in brands you don't follow"
+  "catBrandsYouFollow": "You follow",
+  "catBrandsWithResults": "Brands with results",
+  "catBrandsProducts": {
+    "one": "{{n}} product",
+    "other": "{{n}} products"
+  },
+  "catBrandsFollow": "Follow {{brand}}",
+  "catBrandsShowMore": {
+    "one": "Show the other one",
+    "other": "Show the {{n}} others"
+  },
+  "catBrandsManageAll": "Manage all my brands",
+  "catBrandsElsewhereTitle": {
+    "one": "Nothing in the brands you follow, but {{n}} product elsewhere.",
+    "other": "Nothing in the brands you follow, but {{n}} products elsewhere."
   },
   "labelBatchPrint": {
     "one": "Print {{n}} label",

@@ -3457,10 +3457,21 @@
   "catBrandsAskTitle": "你用哪些品牌打印？",
   "catBrandsAskSub": "选一次，目录就只显示这些品牌。之后可以随时添加或移除。",
   "catBrandsAskCta": "选择我的品牌",
-  "catBrandsElsewhereCta": "编辑我的品牌",
-  "catBrandsElsewhere": {
-    "one": "{{n}} 个结果，在你未关注的品牌中",
-    "other": "{{n}} 个结果，在你未关注的品牌中"
+  "catBrandsYouFollow": "已关注",
+  "catBrandsWithResults": "有结果的品牌",
+  "catBrandsProducts": {
+    "one": "{{n}} 个产品",
+    "other": "{{n}} 个产品"
+  },
+  "catBrandsFollow": "关注 {{brand}}",
+  "catBrandsShowMore": {
+    "one": "查看另外 1 个",
+    "other": "查看另外 {{n}} 个"
+  },
+  "catBrandsManageAll": "管理我的全部品牌",
+  "catBrandsElsewhereTitle": {
+    "one": "你关注的品牌里没有结果，但其他品牌有 {{n}} 个产品。",
+    "other": "你关注的品牌里没有结果，但其他品牌有 {{n}} 个产品。"
   },
   "labelBatchPrint": {
     "one": "打印 {{n}} 张标签",

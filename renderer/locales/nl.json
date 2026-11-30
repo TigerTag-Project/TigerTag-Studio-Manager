@@ -3469,10 +3469,21 @@
   "catBrandsAskTitle": "Met welke merken print je?",
   "catBrandsAskSub": "Kies ze één keer en de catalogus toont alleen die van hen. Later kun je er toevoegen of weghalen.",
   "catBrandsAskCta": "Kies mijn merken",
-  "catBrandsElsewhereCta": "Mijn merken bewerken",
-  "catBrandsElsewhere": {
-    "one": "{{n}} resultaat, bij een merk dat je niet volgt",
-    "other": "{{n}} resultaten, bij merken die je niet volgt"
+  "catBrandsYouFollow": "Je volgt",
+  "catBrandsWithResults": "Merken met resultaten",
+  "catBrandsProducts": {
+    "one": "{{n}} product",
+    "other": "{{n}} producten"
+  },
+  "catBrandsFollow": "{{brand}} volgen",
+  "catBrandsShowMore": {
+    "one": "Toon de andere",
+    "other": "Toon de {{n}} andere"
+  },
+  "catBrandsManageAll": "Al mijn merken beheren",
+  "catBrandsElsewhereTitle": {
+    "one": "Niets bij de merken die je volgt, maar {{n}} product elders.",
+    "other": "Niets bij de merken die je volgt, maar {{n}} producten elders."
   },
   "labelBatchPrint": {
     "one": "{{n}} label afdrukken",

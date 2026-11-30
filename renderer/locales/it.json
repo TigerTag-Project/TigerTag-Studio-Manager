@@ -3469,10 +3469,21 @@
   "catBrandsAskTitle": "Con quali marche stampi?",
   "catBrandsAskSub": "Sceglile una volta e il catalogo mostrerà solo le loro. Potrai aggiungerne o toglierne dopo.",
   "catBrandsAskCta": "Scegli le mie marche",
-  "catBrandsElsewhereCta": "Modifica le mie marche",
-  "catBrandsElsewhere": {
-    "one": "{{n}} risultato, in una marca che non segui",
-    "other": "{{n}} risultati, in marche che non segui"
+  "catBrandsYouFollow": "Segui",
+  "catBrandsWithResults": "Marchi con risultati",
+  "catBrandsProducts": {
+    "one": "{{n}} prodotto",
+    "other": "{{n}} prodotti"
+  },
+  "catBrandsFollow": "Segui {{brand}}",
+  "catBrandsShowMore": {
+    "one": "Vedi l'altro",
+    "other": "Vedi gli altri {{n}}"
+  },
+  "catBrandsManageAll": "Gestisci tutti i miei marchi",
+  "catBrandsElsewhereTitle": {
+    "one": "Niente nei marchi che segui, ma {{n}} prodotto altrove.",
+    "other": "Niente nei marchi che segui, ma {{n}} prodotti altrove."
   },
   "labelBatchPrint": {
     "one": "Stampa {{n}} etichetta",
