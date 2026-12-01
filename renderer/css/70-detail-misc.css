@@ -153,6 +153,7 @@
   .icon-bulb      { -webkit-mask-image: url('../../assets/svg/icons/icon_bulb.svg');         mask-image: url('../../assets/svg/icons/icon_bulb.svg'); }
   .icon-home      { -webkit-mask-image: url('../../assets/svg/icons/icon_home.svg');         mask-image: url('../../assets/svg/icons/icon_home.svg'); aspect-ratio: 1/1; }
   .icon-humidity  { -webkit-mask-image: url('../../assets/svg/icons/icon_humidity.svg');     mask-image: url('../../assets/svg/icons/icon_humidity.svg'); aspect-ratio: 1/1; }
+  .icon-skip-forward { -webkit-mask-image: url('../../assets/svg/icons/icon_skip_forward.svg'); mask-image: url('../../assets/svg/icons/icon_skip_forward.svg'); aspect-ratio: 1/1; }
   .icon-step      { -webkit-mask-image: url('../../assets/svg/icons/icon_step.svg');         mask-image: url('../../assets/svg/icons/icon_step.svg');  aspect-ratio: 1/1; }
   .icon-speed     { -webkit-mask-image: url('../../assets/svg/icons/icon_speed.svg');        mask-image: url('../../assets/svg/icons/icon_speed.svg'); aspect-ratio: 1/1; }
   .icon-nozzle    { -webkit-mask-image: url('../../assets/svg/icons/icon_nozzle.svg');       mask-image: url('../../assets/svg/icons/icon_nozzle.svg'); aspect-ratio: 1/1; }

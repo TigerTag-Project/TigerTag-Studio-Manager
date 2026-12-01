@@ -355,7 +355,7 @@ export function renderBambuFilamentCard(_p, conn) {
 // data-bbl-jog / data-bbl-home / data-bbl-light / data-bbl-motors-off /
 // data-bbl-fan-* / data-bbl-speed; the jog step is read live from #bblCtrlStep.
 
-export function renderBambuControlCard(_p, conn) {
+export function renderBambuControlCard(_p, conn, { skip = false } = {}) {
   if (conn?.status !== "connected") return "";
   const d      = conn.data || {};
   const ro     = _bblReadOnly(conn);
@@ -449,10 +449,16 @@ export function renderBambuControlCard(_p, conn) {
              one command a cloud connection accepts, so it is all that is left
              there in cloud mode: no jog step to choose, no speed to set. -->
         <div class="acu-jog-extra${ro ? " acu-jog-extra--alone" : ""}">
-          <button type="button" class="cre-action-btn cre-action-btn--led elg-ctrl-action${ledOn ? " cre-action-btn--led-on" : ""}"
-                  data-bbl-light="1" data-acu-tip="${ledTip}">
-            <span class="icon icon-bulb icon-16" aria-hidden="true"></span>
-          </button>
+          <div class="bbl-lamp-row">
+            ${skip ? `<button type="button" class="cre-action-btn cre-action-btn--skip elg-ctrl-action" data-bbl-skip
+                    aria-label="${ctx.esc(ctx.t("bblSkipRow"))}" data-acu-tip="${ctx.esc(ctx.t("bblSkipRow"))}">
+              <span class="icon icon-skip-forward icon-16" aria-hidden="true"></span>
+            </button>` : ""}
+            <button type="button" class="cre-action-btn cre-action-btn--led elg-ctrl-action${ledOn ? " cre-action-btn--led-on" : ""}"
+                    data-bbl-light="1" data-acu-tip="${ledTip}">
+              <span class="icon icon-bulb icon-16" aria-hidden="true"></span>
+            </button>
+          </div>
           ${ro ? "" : `
           <div class="elg-ctrl-speed-row">
             <span class="elg-ctrl-speed-label" title="${ctx.esc(ctx.t("elgCtrlStep") || "Step")}"><span class="icon icon-step icon-14"></span></span>

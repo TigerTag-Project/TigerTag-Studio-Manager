@@ -290,6 +290,9 @@ The Colours | Series selector: `gridGroupColors`, `gridGroupSeries`, its aria-la
 ### Label card: sheet and copies (renderer/labels/index.js)
 `labelSheet` (the choice's heading), `labelSheetLabel` / `labelSheetCorner` / `labelSheetGrid` (its three options), `labelCopies` (the − n + control's aria-label), `labelSheetCount` (plural on `{{n}}` sheets, `{{labels}}`), `labelBatchPngSvg` (a batch's hint: PNG and SVG one spool at a time).
 
+### Bambu Lab: skip objects, LAN (renderer/printers/bambulab/skip-dialog.js)
+`bblSkipRow` (the button's tip and the window's title), `bblSkipHelp` (how to pick), `bblSkipPlate` (the plate picture's label), `bblSkipAlready` (an object already skipped), `bblSkipNone` (the held button with nothing ticked), `bblSkipGo` (`{{n}}`: the held button), `bblSkipNote` (irreversible), `bblSkipAsking`, `bblSkipOk`, `bblSkipNoReply` (the printer did not echo `s_obj`: Developer Mode hint).
+
 ### Rack row and column names (renderer/inventory.js `_renderRackLabelInputs`, #286)
 `rackLabelsToggle` (the disclosure under the rack's dimensions), `rackLabelsHint`, `rackLevelLabels`, `rackPositionLabels` (the two field labels), `rackLabelsDuplicate` (Save refused: two rows or two columns show the same name).
 

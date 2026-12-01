@@ -1555,6 +1555,7 @@
   .cre-action-btn--files,
   .cre-action-btn--motors,
   .cre-action-btn--led,
+  .cre-action-btn--skip,
   .cre-action-btn--pause,
   .cre-action-btn--stop {
     width: 32px; height: 32px;

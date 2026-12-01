@@ -72,6 +72,7 @@ const SERIAL_PREFIX = { 1: '030', 2: '039', 3: '01P', 4: '01S', 5: '00M', 6: '03
 
 function report(m, extra, full) {
   const n = m.nozzles()[m.activeTool] || m.nozzles()[0], bed = m.heaters.bed, ch = m.heaters.chamber, active = m.print && m.phase !== 'idle';
+  if (!active) extra.skipped.length = 0;   // skipped objects belong to one print
   return { print: {
     command: 'push_status', msg: full ? 0 : 1, sequence_id: '0',
     gcode_state: STATE[m.phase] || 'IDLE',
@@ -84,6 +85,7 @@ function report(m, extra, full) {
     ...(ch ? { chamber_temper: +ch.cur.toFixed(1) } : {}),
     cooling_fan_speed: fan15(m.fan), big_fan1_speed: fan15(extra.aux), big_fan2_speed: fan15(extra.chamberFan),
     spd_lvl: speedLvl(m.speedPct), spd_mag: m.speedPct,
+    s_obj: extra.skipped.slice(),
     lights_report: [{ node: 'chamber_light', mode: m.light ? 'on' : 'off' }],
     ipcam: { ipcam_dev: '1', rtsp_url: 'disable_rtsp_jpeg_tcp' },
     ams: amsBlock(m, extra.trays),
@@ -100,7 +102,7 @@ async function start({ machine: m, address, library, record, model, ffmpegPath }
   const [host, mqttPort = '8883'] = String(address).split(':');
   const customPort = String(address).includes(':');
   const serial = String(record.serialNumber || ''), code = String(record.password || '');
-  const extra = { aux: 0, chamberFan: 0, ext: { material: 'PLA', color: '#00AE42', info: {} }, trays: [] };
+  const extra = { aux: 0, chamberFan: 0, ext: { material: 'PLA', color: '#00AE42', info: {} }, trays: [], skipped: [] };
   const mode = { relative: false };
   const closers = [];
 
@@ -125,6 +127,9 @@ async function start({ machine: m, address, library, record, model, ffmpegPath }
       case 'resume': m.resume(); break;
       case 'stop': m.stop(); break;
       case 'print_speed': m.setSpeed(SPEED[Number(p.param)] || 100); break;
+      case 'skip_objects':
+        for (const id of Array.isArray(p.obj_list) ? p.obj_list : []) if (Number.isInteger(id) && !extra.skipped.includes(id)) extra.skipped.push(id);
+        break;
       case 'gcode_line':
         try {
           runGcode(m, p.param, mode, (cmd, _params, line) => {

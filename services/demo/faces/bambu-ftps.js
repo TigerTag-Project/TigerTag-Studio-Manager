@@ -54,7 +54,43 @@ function zip(entries) {
   return Buffer.concat([...locals, cd, end]);
 }
 
-/** The .3mf of a library print: its plate thumbnail, as Bambu Studio lays it out. */
+// A PNG from raw RGBA (8-bit, no filter): the pick image below is drawn here, not shipped.
+function png(w, h, rgba) {
+  const stride = w * 4 + 1, raw = Buffer.alloc(stride * h);
+  for (let y = 0; y < h; y++) rgba.copy(raw, y * stride + 1, y * w * 4, (y + 1) * w * 4);
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4), crc = Buffer.alloc(4), td = Buffer.concat([Buffer.from(type), data]);
+    len.writeUInt32BE(data.length); crc.writeUInt32BE(crc32(td));
+    return Buffer.concat([len, td, crc]);
+  };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 6;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr),
+    chunk('IDAT', require('zlib').deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+
+// The demo plate: three objects. `identify_id` is listed in slice_info.config and painted on
+// pick_1.png as the colour B<<16 | G<<8 | R, as Bambu Studio does (PROTOCOL.md §5.7).
+const DEMO_OBJECTS = [
+  { id: 1204, name: 'Part A', hit: (x, y) => x >= 30 && x < 110 && y >= 40 && y < 100 },
+  { id: 1205, name: 'Part B', hit: (x, y) => x >= 150 && x < 230 && y >= 40 && y < 100 },
+  { id: 1206, name: 'Part C', hit: (x, y) => (x - 128) ** 2 + (y - 180) ** 2 <= 1600 },
+];
+function pickImage() {
+  const W = 256, H = 256, px = Buffer.alloc(W * H * 4);
+  for (const o of DEMO_OBJECTS) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!o.hit(x, y)) continue;
+      const i = (y * W + x) * 4;
+      px[i] = o.id & 255; px[i + 1] = (o.id >> 8) & 255; px[i + 2] = o.id >> 16; px[i + 3] = 255;
+    }
+  }
+  return png(W, H, px);
+}
+const sliceInfo = () => '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n  <plate>\n    <metadata key="index" value="1"/>\n'
+  + DEMO_OBJECTS.map(o => `    <object identify_id="${o.id}" name="${o.name}" skipped="false" />\n`).join('')
+  + '  </plate>\n</config>\n';
+
+/** The .3mf of a library print: its plate thumbnail and its objects, as Bambu Studio lays it out. */
 function threeMf(library, print) {
   const png = library.thumbnail(print.id);
   const entries = [
@@ -62,6 +98,8 @@ function threeMf(library, print) {
     { name: 'Metadata/plate_1.gcode', data: Buffer.from(`; demo print ${print.id}\nG28\n`) },
   ];
   if (png) entries.push({ name: 'Metadata/plate_1.png', data: png });
+  entries.push({ name: 'Metadata/slice_info.config', data: Buffer.from(sliceInfo()) });
+  entries.push({ name: 'Metadata/pick_1.png', data: pickImage() });
   return zip(entries);
 }
 

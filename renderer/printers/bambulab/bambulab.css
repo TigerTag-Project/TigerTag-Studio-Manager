@@ -227,3 +227,42 @@
 .bbl-mode-opt { padding: 5px 12px; font-size: 12px; font-weight: 700; text-align: center; color: var(--muted); transition: color .2s; }
 .bbl-mode-pill[aria-checked="false"] [data-bbl-side="cloud"],
 .bbl-mode-pill[aria-checked="true"]  [data-bbl-side="lan"] { color: var(--on-accent); }
+
+/* ── Skip objects (LAN): a small button beside the lamp + its window ───────── */
+.bbl-lamp-row { display: flex; align-items: center; gap: 8px; }
+.cre-action-btn--skip .icon-skip-forward { background-color: var(--primary); }
+
+.bsk { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.bsk-help, .bsk-note { margin: 0; font-size: 12px; color: var(--muted); }
+.bsk-plate {
+  aspect-ratio: 1 / 1; max-height: 300px; margin: 0 auto; width: 100%;
+  background-color: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+  background-image: linear-gradient(var(--border-soft) 1px, transparent 1px), linear-gradient(90deg, var(--border-soft) 1px, transparent 1px);
+  background-size: 10% 10%;
+}
+.bsk-cv { display: block; width: 100%; height: 100%; object-fit: contain; cursor: pointer; }
+.bsk-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.bsk-li { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--border-soft); background: var(--surface-2); border-radius: 8px; cursor: pointer; font-size: 13px; min-width: 0; }
+.bsk-li.is-on { border-color: var(--primary); }
+.bsk-li.is-hv { background: var(--surface-hover); }
+.bsk-li.is-done { cursor: default; color: var(--muted); }
+.bsk-li.is-done .bsk-nm { text-decoration: line-through; }
+.bsk-cb { width: 16px; height: 16px; flex: none; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--border-strong); border-radius: 4px; font-size: 12px; color: var(--on-accent); }
+.bsk-li.is-on .bsk-cb { background: var(--primary); border-color: var(--primary); }
+.bsk-sw { width: 12px; height: 12px; flex: none; border-radius: 3px; }
+.bsk-nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.bsk-id { color: var(--muted); font-size: 11px; }
+.bsk-msg { margin: 0; min-height: 16px; font-size: 12px; color: var(--muted); }
+.bsk-msg.is-err { color: var(--danger-text); }
+.bsk-dlg [data-dlg="skip"].is-idle { opacity: .6; }
+
+/* The window's glow is the app orange, not the squad windows' white. */
+.bsk-dlg { --bsk-glow: var(--game-orange);
+  border-color: color-mix(in srgb, var(--bsk-glow) 55%, var(--tsq-line));
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--bsk-glow) 55%, transparent), 0 0 40px 6px color-mix(in srgb, var(--bsk-glow) 32%, transparent), 0 0 160px 40px color-mix(in srgb, var(--bsk-glow) 16%, transparent), 0 24px 70px rgba(0, 0, 0, .55);
+  animation: tsq-in .24s cubic-bezier(.2, .8, .2, 1), bsk-halo 3.2s ease-in-out .3s infinite; }
+@keyframes bsk-halo {
+  0%, 100% { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--bsk-glow) 55%, transparent), 0 0 40px 6px color-mix(in srgb, var(--bsk-glow) 32%, transparent), 0 0 160px 40px color-mix(in srgb, var(--bsk-glow) 16%, transparent), 0 24px 70px rgba(0, 0, 0, .55); }
+  50%      { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--bsk-glow) 70%, transparent), 0 0 56px 12px color-mix(in srgb, var(--bsk-glow) 42%, transparent), 0 0 220px 60px color-mix(in srgb, var(--bsk-glow) 22%, transparent), 0 24px 70px rgba(0, 0, 0, .55); }
+}
+@media (prefers-reduced-motion: reduce) { .bsk-dlg { animation: none; } }
