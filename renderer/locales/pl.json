@@ -2104,6 +2104,8 @@
   "notifWikiText": "Każdy zakątek ekosystemu, wyjaśniony gdzieś tam.",
   "notifCoffeeTitle": "Podoba się Tiger Studio?",
   "notifCoffeeText": "Używasz jej już od kilku dni. Jeśli się przydaje, możesz postawić mi kawę — dzięki temu powstają aktualizacje.",
+  "notifTrustpilotTitle": "Tiger Studio daje radę?",
+  "notifTrustpilotText": "Napisz to na Trustpilot — jedna szczera opinia pomaga innym makerom znaleźć darmowe narzędzie open source.",
   "sectionTags": "Tagi",
   "tagAdd": "Dodaj tag…",
   "tagRemove": "Usuń",

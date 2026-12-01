@@ -2092,6 +2092,8 @@
   "notifWikiText": "Chaque recoin de l'écosystème, expliqué quelque part là-dedans.",
   "notifCoffeeTitle": "Tiger Studio te plaît ?",
   "notifCoffeeText": "Ça fait quelques jours que tu l'utilises. Si l'appli te rend service, tu peux m'offrir un café — c'est ce qui fait vivre les mises à jour.",
+  "notifTrustpilotTitle": "Tiger Studio te rend service ?",
+  "notifTrustpilotText": "Dis-le sur Trustpilot — un avis honnête aide d'autres makers à trouver un outil libre et gratuit.",
   "sectionTags": "Balises",
   "tagAdd": "Ajouter une balise…",
   "tagRemove": "Retirer",

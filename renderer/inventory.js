@@ -5824,8 +5824,9 @@ import { initScreenTools } from './ai/screen-tools.js';
          (so they read the invite); it does NOT open the link or mark it done;
        - button click once the nudge is DONE → open the destination link directly;
        - clicking the notification itself → open the link AND mark it done.
-     The `coffee` entry additionally gates its badge/notification behind
-     `delayDays` (see _communityDelayElapsed). */
+     The `coffee` and `trustpilot` entries additionally gate their badge/notification
+     behind `delayDays` (see _communityDelayElapsed); `trustpilot` (a public review)
+     has no sidebar button, only the notification. */
   const COFFEE_URL = "https://buymeacoffee.com/benoitl";
   // First launch timestamp (per install), stamped once — drives the delayed
   // "buy me a coffee" nudge so it only appears after a few days of real use.
@@ -5879,13 +5880,23 @@ import { initScreenTools } from './ai/screen-tools.js';
       icon: "coffee", titleKey: "notifCoffeeTitle", textKey: "notifCoffeeText", art: "community-coffee",
       delayDays: 3,
     },
+    // Public review on Trustpilot (the desktop app has no store): asked once,
+    // after a week of real use, no question before it (no review gating) and
+    // nothing given in return (Trustpilot forbids incentives). No sidebar button
+    // and no illustration yet: the card shows its icon.
+    trustpilot: {
+      url: "https://www.trustpilot.com/evaluate/tigersystem.io",
+      btnId: null, seen: "trustpilotSeen", clickedAt: "trustpilotClickedAt",
+      icon: "star-fill", titleKey: "notifTrustpilotTitle", textKey: "notifTrustpilotText",
+      delayDays: 7,
+    },
   };
 
   const _communityArt = action => COMMUNITY[action]?.art ? `<img src="../assets/img/notifications/${COMMUNITY[action].art}.webp" alt="">` : "";
   // Toggle each button's "1" badge based on whether its nudge is still pending.
   function renderCommunityBadges() {
     for (const k in COMMUNITY) {
-      document.getElementById(COMMUNITY[k].btnId)?.classList.toggle("sb-nudge", _communityPending(COMMUNITY[k]));
+      if (COMMUNITY[k].btnId) document.getElementById(COMMUNITY[k].btnId)?.classList.toggle("sb-nudge", _communityPending(COMMUNITY[k]));
     }
   }
   // Per account: show the invite notification for each still-pending link, clear
@@ -44735,7 +44746,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       const clickable = isCommunity || n.action === "avatar" || isFw || n.action === "report";
       const art = n.img ? `<img src="${esc(n.img)}" alt="" onerror="this.style.display='none'">`
         : (n.brand && _BRAND_HAS_LOGO.has(n.brand)) ? `<span class="notif-ic notif-ic--bare"><span class="pt-thumb-logo" data-brand="${esc(n.brand)}"></span></span>`
-        : isCommunity ? _communityArt(n.action)
+        : isCommunity ? (_communityArt(n.action) || icon(COMMUNITY[n.action].icon))
         : n.action === "restart" || n.action === "update" || (!n.icon && !isCommunity) || n.icon === "refresh" ? `<img src="../assets/img/notifications/update.webp" alt="">`   // app update (docs/ART-DIRECTION.md)
         : icon(n.icon || "refresh");
       const accent = n.action === "report" ? NOTIF_ACCENT.report : isCommunity ? NOTIF_ACCENT.community : n.action === "restart" || isFw ? NOTIF_ACCENT.update : NOTIF_ACCENT.system;
@@ -44812,7 +44823,7 @@ import { initScreenTools } from './ai/screen-tools.js';
         const action = n.action || "";
         const canRestart = action === "whatsnew" && _updateReadyVersion && n.data?.version === _updateReadyVersion;
         const art = n.data?.img ? `<img src="${esc(n.data.img)}" alt="" onerror="this.style.display='none'">`
-          : COMMUNITY[action] ? _communityArt(action)
+          : COMMUNITY[action] ? (_communityArt(action) || icon(COMMUNITY[action].icon))
           : action === "whatsnew" ? `<img src="../assets/img/notifications/update.webp" alt="">`   // a new version (docs/ART-DIRECTION.md)
           : icon(n.icon || "bell");
         items.push({ kind: "system", at, html: card({ ...base, kind: "system", accent: action === "whatsnew" ? NOTIF_ACCENT.update : COMMUNITY[action] ? NOTIF_ACCENT.community : NOTIF_ACCENT.system,
@@ -45999,6 +46010,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     state.githubSeen     = !!c.githubSeen;
     state.makerworldSeen = !!c.makerworldSeen;
     state.coffeeSeen     = !!c.coffeeSeen;
+    state.trustpilotSeen = !!c.trustpilotSeen;
     try { applyDebugMode(); } catch {}
     try { renderCommunityBadges(); } catch {}
     try { renderSupporterBadge(); } catch {}
@@ -47232,6 +47244,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       state.githubSeen     = !!data.githubSeen;
       state.makerworldSeen = !!data.makerworldSeen;
       state.coffeeSeen     = !!data.coffeeSeen;
+      state.trustpilotSeen = !!data.trustpilotSeen;
 
       // Mirror the minimal user-doc shape to the local-first cache so the
       // NEXT cold start can hydrate roles / debug / keys / isPublic before
@@ -47254,7 +47267,7 @@ import { initScreenTools } from './ai/screen-tools.js';
         priceInputMode: data.priceInputMode === "HT" ? "HT" : "TTC",
         wikiSeen: !!data.wikiSeen,
         discordSeen: !!data.discordSeen, githubSeen: !!data.githubSeen, makerworldSeen: !!data.makerworldSeen,
-        coffeeSeen: !!data.coffeeSeen,
+        coffeeSeen: !!data.coffeeSeen, trustpilotSeen: !!data.trustpilotSeen,
         displayName: data.displayName || null,
       });
 
