@@ -475,6 +475,7 @@
   "supportClaimBtn": "Verificar",
   "supportClaimBusy": "Buscando entre los tickets de café…",
   "supportClaimOk": "¡Encontrado! Tu donación está vinculada a tu cuenta. Únete a la TigerSquad para lucir tu insignia Gold. ¡Gracias!",
+  "supportClaimLinked": "¡Encontrado! Tu donación está vinculada a tu cuenta. Las donaciones se suman: al llegar a 5 € en total, en cualquier moneda, la insignia Gold es tuya. ¡Gracias!",
   "supportClaimNotFound": "No encontramos ningún pago con eso. Una donación reciente puede tardar un minuto: inténtalo de nuevo en un rato.",
   "supportClaimTaken": "Ese pago ya está vinculado a otra cuenta.",
   "supportClaimError": "La verificación falló por nuestra parte. Inténtalo de nuevo en un momento.",

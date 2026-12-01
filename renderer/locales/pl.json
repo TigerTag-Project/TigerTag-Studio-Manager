@@ -485,6 +485,7 @@
   "supportClaimBtn": "Sprawdź",
   "supportClaimBusy": "Przeglądamy paragony za kawę…",
   "supportClaimOk": "Jest — darowizna jest połączona z kontem. Dołącz do TigerSquad, by nosić odznakę Gold. Dzięki!",
+  "supportClaimLinked": "Jest — darowizna jest połączona z kontem. Darowizny się sumują: od 5 € łącznie, w dowolnej walucie, odznaka Gold jest twoja. Dzięki!",
   "supportClaimNotFound": "Nie znaleziono płatności. Świeża darowizna może pojawić się po minucie — spróbuj za chwilę.",
   "supportClaimTaken": "Ta płatność jest już powiązana z innym kontem.",
   "supportClaimError": "Sprawdzanie nie powiodło się po naszej stronie. Spróbuj za chwilę.",

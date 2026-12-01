@@ -475,6 +475,7 @@
   "supportClaimBtn": "Prüfen",
   "supportClaimBusy": "Wir wühlen in den Kaffee-Quittungen…",
   "supportClaimOk": "Gefunden — deine Spende ist mit deinem Konto verknüpft. Tritt der TigerSquad bei, um dein Gold-Abzeichen zu tragen. Danke!",
+  "supportClaimLinked": "Gefunden — deine Spende ist mit deinem Konto verknüpft. Spenden zählen zusammen: Ab 5 € insgesamt, egal in welcher Währung, gehört das Gold-Abzeichen dir. Danke!",
   "supportClaimNotFound": "Keine Zahlung damit gefunden. Eine frische Spende kann eine Minute brauchen — gleich nochmal versuchen.",
   "supportClaimTaken": "Diese Zahlung ist bereits mit einem anderen Konto verknüpft.",
   "supportClaimError": "Die Prüfung ist bei uns fehlgeschlagen. Gleich nochmal versuchen.",

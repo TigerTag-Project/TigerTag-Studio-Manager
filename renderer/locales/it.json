@@ -475,6 +475,7 @@
   "supportClaimBtn": "Verifica",
   "supportClaimBusy": "Cerchiamo tra gli scontrini del caffè…",
   "supportClaimOk": "Trovato: la donazione è collegata al tuo account. Entra nella TigerSquad per sfoggiare il badge Gold. Grazie!",
+  "supportClaimLinked": "Trovato: la donazione è collegata al tuo account. Le donazioni si sommano: a 5 € in tutto, in qualsiasi valuta, il badge Gold è tuo. Grazie!",
   "supportClaimNotFound": "Nessun pagamento trovato. Una donazione appena fatta può metterci un minuto: riprova tra poco.",
   "supportClaimTaken": "Questo pagamento è già collegato a un altro account.",
   "supportClaimError": "La verifica non è riuscita da parte nostra. Riprova tra un attimo.",

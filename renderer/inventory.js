@@ -7570,8 +7570,10 @@ import { initScreenTools } from './ai/screen-tools.js';
     let status = "error";
     try { status = (await _supportPost({ query }))?.status || "error"; } catch (_) {}
     btn.disabled = false;
-    msg.classList.add(status === "granted" ? "is-ok" : "is-ko");
-    msg.textContent = t({ granted: "supportClaimOk", not_found: "supportClaimNotFound", taken: "supportClaimTaken" }[status] || "supportClaimError");
+    // "linked": the payment is tied to the account, but its linked donations are
+    // under the Gold threshold yet — a success, with no badge and no amount shown.
+    msg.classList.add(status === "granted" || status === "linked" ? "is-ok" : "is-ko");
+    msg.textContent = t({ granted: "supportClaimOk", linked: "supportClaimLinked", not_found: "supportClaimNotFound", taken: "supportClaimTaken" }[status] || "supportClaimError");
     // The badge itself arrives with the user doc (server-set); show it right away.
     if (status === "granted") { state.supporter = true; renderSupporterBadge(); }
   }

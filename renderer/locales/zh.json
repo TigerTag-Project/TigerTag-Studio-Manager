@@ -470,6 +470,7 @@
   "supportClaimBtn": "查询",
   "supportClaimBusy": "正在翻找咖啡小票……",
   "supportClaimOk": "找到了——你的捐助已关联到账号。加入 TigerSquad 即可佩戴 Gold 徽章。谢谢！",
+  "supportClaimLinked": "找到了——你的捐助已关联到账号。捐助会累计：累计满 5 €（任何货币均可），Gold 徽章就是你的。谢谢！",
   "supportClaimNotFound": "没找到对应的付款。刚完成的捐助可能需要一分钟才会出现——稍后再试。",
   "supportClaimTaken": "这笔付款已关联到另一个账号。",
   "supportClaimError": "我们这边查询失败了，请稍后再试。",

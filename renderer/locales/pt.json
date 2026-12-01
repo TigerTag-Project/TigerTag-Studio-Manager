@@ -475,6 +475,7 @@
   "supportClaimBtn": "Verificar",
   "supportClaimBusy": "Procurando nos recibos de café…",
   "supportClaimOk": "Achamos — sua doação está ligada à sua conta. Entre na TigerSquad para usar seu selo Gold. Valeu!",
+  "supportClaimLinked": "Achamos — sua doação está ligada à sua conta. As doações se somam: ao chegar a 5 € no total, em qualquer moeda, o selo Gold é seu. Valeu!",
   "supportClaimNotFound": "Nenhum pagamento encontrado com isso. Uma doação recente pode levar um minuto — tente de novo daqui a pouco.",
   "supportClaimTaken": "Esse pagamento já está ligado a outra conta.",
   "supportClaimError": "A verificação falhou do nosso lado. Tente de novo em instantes.",

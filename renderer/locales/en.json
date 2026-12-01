@@ -475,6 +475,7 @@
   "supportClaimBtn": "Check",
   "supportClaimBusy": "Looking through the coffee receipts…",
   "supportClaimOk": "Found it — your gift is linked to your account. Join the TigerSquad to wear your Gold badge. Thank you!",
+  "supportClaimLinked": "Found it — your gift is linked to your account. Gifts add up: at 5 € in all, any currency, the Gold badge is yours. Thank you!",
   "supportClaimNotFound": "No payment found with that. A fresh donation can take a minute to show up — try again shortly.",
   "supportClaimTaken": "That payment is already linked to another account.",
   "supportClaimError": "The check failed on our side. Try again in a moment.",

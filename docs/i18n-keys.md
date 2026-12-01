@@ -292,3 +292,6 @@ The Colours | Series selector: `gridGroupColors`, `gridGroupSeries`, its aria-la
 
 ### Rack row and column names (renderer/inventory.js `_renderRackLabelInputs`, #286)
 `rackLabelsToggle` (the disclosure under the rack's dimensions), `rackLabelsHint`, `rackLevelLabels`, `rackPositionLabels` (the two field labels), `rackLabelsDuplicate` (Save refused: two rows or two columns show the same name).
+
+### Link a past donation (renderer/inventory.js `_claimSupport`)
+`supportClaimToggle`, `supportClaimPh`, `supportClaimBtn`, `supportClaimBusy`; the answers to `claimSupport`'s status: `supportClaimOk` (`granted`: Gold), `supportClaimLinked` (`linked`: tied to the account, linked donations under 5 in all — no amount, no badge), `supportClaimNotFound`, `supportClaimTaken`, `supportClaimError` (anything else).
