@@ -20,11 +20,13 @@
  *     actions: [{ id, label, kind: "primary" | "secondary" | "danger", focus }],
  *     onAction(id, close),         a button was pressed; call close() to close
  *     onDismiss(),                 closed by the cross, Escape or a click outside
+ *     dismissible: false,          no cross, and Escape / a click outside do nothing:
+ *                                  only an action closes it (a question that needs an answer)
  *     wire(card, close),           anything else to bind (a hold-to-confirm, a field…)
  *     role: "dialog" | "alertdialog",
  *   }) → { card, close }
  *
- * The cross, Escape and a click outside close it (onDismiss); the focus goes to the
+ * The cross, Escape and a click outside close it (onDismiss), unless dismissible is false; the focus goes to the
  * action marked `focus` (else the first one) and comes back where it was on close.
  */
 import { artImg } from "./art.js";
@@ -55,7 +57,7 @@ function topHtml({ art, icon }) {
 }
 
 export function openDialog(opts = {}) {
-  const { look = "notice", cls = "", kicker = "", title = "", text = "", body = "", actions = [], role = "dialog" } = opts;
+  const { look = "notice", cls = "", kicker = "", title = "", text = "", body = "", actions = [], role = "dialog", dismissible = true } = opts;
   const opener = document.activeElement;
   const labelId = `dlgTitle${++_seq}`;
   const parts = `
@@ -104,10 +106,11 @@ export function openDialog(opts = {}) {
     if (look === "ceremony") { root.classList.remove("is-open"); setTimeout(done, 220); }
     else { card.classList.add("is-closing"); root.bd.classList.add("is-closing"); setTimeout(done, 160); }
   };
-  const dismiss = () => { if (closed) return; close(); opts.onDismiss?.(); };
+  const dismiss = () => { if (closed || !dismissible) return; close(); opts.onDismiss?.(); };
   const onKey = e => { if (e.key === "Escape") { e.stopPropagation(); dismiss(); } };
   document.addEventListener("keydown", onKey, true);
-  card.querySelector("[data-dlg-x]").addEventListener("click", dismiss);
+  const x = card.querySelector("[data-dlg-x]");
+  if (dismissible) x.addEventListener("click", dismiss); else x.remove();
   if (look === "ceremony") root.addEventListener("mousedown", e => { if (e.target === root) dismiss(); });
   else root.bd.addEventListener("click", dismiss);
   card.querySelectorAll(".dlg-act").forEach(b => {

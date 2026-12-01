@@ -5824,9 +5824,8 @@ import { initScreenTools } from './ai/screen-tools.js';
          (so they read the invite); it does NOT open the link or mark it done;
        - button click once the nudge is DONE → open the destination link directly;
        - clicking the notification itself → open the link AND mark it done.
-     The `coffee` and `trustpilot` entries additionally gate their badge/notification
-     behind `delayDays` (see _communityDelayElapsed); `trustpilot` (a public review)
-     has no sidebar button, only the notification. */
+     The `coffee` entry additionally gates its badge/notification behind
+     `delayDays` (see _communityDelayElapsed). */
   const COFFEE_URL = "https://buymeacoffee.com/benoitl";
   // First launch timestamp (per install), stamped once — drives the delayed
   // "buy me a coffee" nudge so it only appears after a few days of real use.
@@ -5880,23 +5879,13 @@ import { initScreenTools } from './ai/screen-tools.js';
       icon: "coffee", titleKey: "notifCoffeeTitle", textKey: "notifCoffeeText", art: "community-coffee",
       delayDays: 3,
     },
-    // Public review on Trustpilot (the desktop app has no store): asked once,
-    // after a week of real use, no question before it (no review gating) and
-    // nothing given in return (Trustpilot forbids incentives). No sidebar button
-    // and no illustration yet: the card shows its icon.
-    trustpilot: {
-      url: "https://www.trustpilot.com/evaluate/tigersystem.io",
-      btnId: null, seen: "trustpilotSeen", clickedAt: "trustpilotClickedAt",
-      icon: "star-fill", titleKey: "notifTrustpilotTitle", textKey: "notifTrustpilotText",
-      delayDays: 7,
-    },
   };
 
   const _communityArt = action => COMMUNITY[action]?.art ? `<img src="../assets/img/notifications/${COMMUNITY[action].art}.webp" alt="">` : "";
   // Toggle each button's "1" badge based on whether its nudge is still pending.
   function renderCommunityBadges() {
     for (const k in COMMUNITY) {
-      if (COMMUNITY[k].btnId) document.getElementById(COMMUNITY[k].btnId)?.classList.toggle("sb-nudge", _communityPending(COMMUNITY[k]));
+      document.getElementById(COMMUNITY[k].btnId)?.classList.toggle("sb-nudge", _communityPending(COMMUNITY[k]));
     }
   }
   // Per account: show the invite notification for each still-pending link, clear
@@ -5943,6 +5932,45 @@ import { initScreenTools } from './ai/screen-tools.js';
     if (state[c.seen]) window.open(c.url);
     else openNotifs();
   }
+  /* Public review on Trustpilot (the desktop app has no store). After a week of
+     use (_firstUseTs), 90 s into a session and never over another window, a
+     window asks once: "Yes" opens the review page and never asks again on any
+     device (users/{uid}.trustpilotSeen); "Later" asks again the next day (this
+     computer). It cannot be closed otherwise. No question before it and nothing
+     given in return (Trustpilot forbids incentives). */
+  const REVIEW_URL = "https://www.trustpilot.com/evaluate/tigersystem.io";
+  const REVIEW_AFTER_DAYS = 7, REVIEW_DELAY_MS = 90e3, REVIEW_LATER_MS = 864e5;
+  const _reviewLaterKey = uid => `tigertag.reviewLater.${uid}`;
+  let _reviewTimer = null;
+  function _maybeAskReview() {
+    clearTimeout(_reviewTimer);
+    const uid = state.activeAccountId;
+    if (!uid || state.trustpilotSeen || !_communityDelayElapsed(REVIEW_AFTER_DAYS)) return;
+    let later = 0;
+    try { later = Number(localStorage.getItem(_reviewLaterKey(uid))) || 0; } catch (_) {}
+    _reviewTimer = setTimeout(() => _askReview(uid), Math.max(REVIEW_DELAY_MS, later - Date.now()));
+  }
+  function _askReview(uid) {
+    if (uid !== state.activeAccountId || state.trustpilotSeen) return;
+    // Another window open (a chest, What's New, a form…): ask a minute later.
+    if (document.querySelector(".dlg, .squad-invite, .tc-reveal, .modal-overlay.open")) { _reviewTimer = setTimeout(() => _askReview(uid), 60e3); return; }
+    openDialog({
+      look: "notice", icon: "star-fill", dismissible: false,
+      title: t("reviewAskTitle"), text: t("reviewAskText"),
+      actions: [{ id: "yes", label: t("reviewAskYes"), kind: "primary", focus: true }, { id: "later", label: t("reviewAskLater") }],
+      onAction: (id, close) => {
+        close();
+        if (id === "later") { try { localStorage.setItem(_reviewLaterKey(uid), String(Date.now() + REVIEW_LATER_MS)); } catch (_) {} return; }
+        state.trustpilotSeen = true;
+        fbDb(uid).collection("users").doc(uid).set({ trustpilotSeen: true }, { merge: true }).catch(() => {});
+        const cached = Cache.read("userdoc", uid);
+        if (cached) Cache.write("userdoc", uid, { ...cached, trustpilotSeen: true });
+        _recordUsage({ trustpilotClickedAt: firebase.firestore.FieldValue.serverTimestamp() });
+        window.open(REVIEW_URL);
+      },
+    });
+  }
+
   // "Buy me a coffee" — every entry point (sidebar / About / What's New) opens
   // the page directly and marks the nudge done, so we never pester someone who
   // already visited it.
@@ -44746,7 +44774,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       const clickable = isCommunity || n.action === "avatar" || isFw || n.action === "report";
       const art = n.img ? `<img src="${esc(n.img)}" alt="" onerror="this.style.display='none'">`
         : (n.brand && _BRAND_HAS_LOGO.has(n.brand)) ? `<span class="notif-ic notif-ic--bare"><span class="pt-thumb-logo" data-brand="${esc(n.brand)}"></span></span>`
-        : isCommunity ? (_communityArt(n.action) || icon(COMMUNITY[n.action].icon))
+        : isCommunity ? _communityArt(n.action)
         : n.action === "restart" || n.action === "update" || (!n.icon && !isCommunity) || n.icon === "refresh" ? `<img src="../assets/img/notifications/update.webp" alt="">`   // app update (docs/ART-DIRECTION.md)
         : icon(n.icon || "refresh");
       const accent = n.action === "report" ? NOTIF_ACCENT.report : isCommunity ? NOTIF_ACCENT.community : n.action === "restart" || isFw ? NOTIF_ACCENT.update : NOTIF_ACCENT.system;
@@ -44823,7 +44851,7 @@ import { initScreenTools } from './ai/screen-tools.js';
         const action = n.action || "";
         const canRestart = action === "whatsnew" && _updateReadyVersion && n.data?.version === _updateReadyVersion;
         const art = n.data?.img ? `<img src="${esc(n.data.img)}" alt="" onerror="this.style.display='none'">`
-          : COMMUNITY[action] ? (_communityArt(action) || icon(COMMUNITY[action].icon))
+          : COMMUNITY[action] ? _communityArt(action)
           : action === "whatsnew" ? `<img src="../assets/img/notifications/update.webp" alt="">`   // a new version (docs/ART-DIRECTION.md)
           : icon(n.icon || "bell");
         items.push({ kind: "system", at, html: card({ ...base, kind: "system", accent: action === "whatsnew" ? NOTIF_ACCENT.update : COMMUNITY[action] ? NOTIF_ACCENT.community : NOTIF_ACCENT.system,
@@ -47432,6 +47460,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       // profile photo if they still don't have one (fun modal + notification).
       _maybePromptAvatar();
       _maybeNudgeCommunity();
+      _maybeAskReview();
 
       // The public profile is NOT republished at sign-in: it is written only by
       // the server (setProfile) and read live from userProfiles/{uid}. Never

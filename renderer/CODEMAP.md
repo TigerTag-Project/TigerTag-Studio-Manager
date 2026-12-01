@@ -150,7 +150,7 @@ Manual spool creation: full chip-schema editor with bottom-sheets. All helpers p
 
 ---
 
-## Settings / Friends / Account modals (L4509-7993)
+## Settings / Friends / Account modals (L4509-8170)
 | L | What | Anchors |
 |---|---|---|
 | 3181-3208 | Settings panel open/close | `openSettings`, `closeSettings` |
@@ -181,7 +181,7 @@ Manual spool creation: full chip-schema editor with bottom-sheets. All helpers p
 
 ---
 
-## Inventory subscription + auth + account list (L8721-9795)
+## Inventory subscription + auth + account list (L8721-9990)
 | L | What | Anchors |
 |---|---|---|
 | 4448-4556 | **Firestore inventory subscription** — `onSnapshot` with friend-view defense-in-depth | `subscribeInventory`, `unsubscribeInventory` |
@@ -376,7 +376,7 @@ Per-brand scan/manual flows live in `printers/<brand>/add-flow.js`; `inventory.j
 
 ---
 
-## Keys + profile sync (L43190-45400)
+## Keys + profile sync (L43190-45580)
 | L | What | Anchors |
 |---|---|---|
 | 15351-15400 | **`claimPublicKey(uid, oldKey)`** atomic transaction (10 retries) + regenerate + send friend request | `claimPublicKey`, `sendFriendRequest` |

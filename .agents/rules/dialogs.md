@@ -18,7 +18,8 @@ ressemblent jamais").
   showing something big (the invite QR). Add the behind-the-window animation in `wire`
   (`.agents/rules/ui-ux-defaults.md`).
 - The helper owns the cross, Escape, the click outside (`onDismiss`), focus in and back, and
-  the open/close motion. Strings come from `t()`; `initDialogs({ t })` runs once in inventory.js.
+  the open/close motion. `dismissible: false` drops the cross and ignores Escape and the click
+  outside, for a question only an action answers (the Trustpilot review window). Strings come from `t()`; `initDialogs({ t })` runs once in inventory.js.
 - A window's picture follows `docs/ART-DIRECTION.md` (the tiger with the merch cap, ≥ 1024 px
   master on the art ladder) and is shown to the founder before it ships.
 - On it today: leaving the TigerSquad, perks return, "Your request moved", the invite QR.
