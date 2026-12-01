@@ -204,17 +204,18 @@
   "questsFreezeTitle": "Gels de série",
   "questsFreezeOwn": "Les miens",
   "questsFreezeBonus": "Offerts par des amis",
-  "questsFreezeHint": "Un jour raté est couvert tout seul : ta série et ton combo restent, ce jour-là ne rapporte rien. Un gel tous les 5 jours d'affilée.",
-  "questsFreezeCapsTitle": "Ce que permet ton badge TigerSquad",
   "questsFreezeNoBadge": "Aucun",
   "questsFreezeBadgeCol": "Badge",
-  "questsFreezeEarnedCol": "Gagnés",
-  "questsFreezeReceivedCol": "Reçus",
   "questsFreezeMeltRule": {
     "one": "Un gel à offrir fond au bout de {{n}} jour s'il n'est pas donné.",
     "other": "Un gel à offrir fond au bout de {{n}} jours s'il n'est pas donné."
   },
   "questsFreezeGiveCol": "À offrir",
+  "questsFreezeRuleOwn": "« Les miens » : un gel arrive tous les {{n}} jours d'affilée, tant qu'il reste un emplacement libre. Les membres TigerSquad peuvent aussi en acheter.",
+  "questsFreezeRuleBonus": "« Offerts par des amis » : seuls tes amis peuvent remplir ces emplacements, en t'offrant un gel.",
+  "questsFreezeRuleUse": "Un jour raté utilise d'abord un gel offert, puis un des tiens : ta série et ton combo tiennent, ce jour-là ne rapporte juste rien.",
+  "questsFreezeSlotsTitle": "Emplacements selon ton badge TigerSquad",
+  "questsFreezeGivePalierCol": "À offrir à chaque palier",
   "questsFreezeDeliveryDays": {
     "one": "Livraison dans {{n}} jour",
     "other": "Livraison dans {{n}} jours"

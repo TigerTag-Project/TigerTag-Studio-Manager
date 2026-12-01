@@ -204,17 +204,18 @@
   "questsFreezeTitle": "Streak freezes",
   "questsFreezeOwn": "Mine",
   "questsFreezeBonus": "From friends",
-  "questsFreezeHint": "A missed day is covered on its own: your streak and combo stay, that day earns nothing. One freeze for every 5 days in a row.",
-  "questsFreezeCapsTitle": "What your TigerSquad badge allows",
   "questsFreezeNoBadge": "None",
   "questsFreezeBadgeCol": "Badge",
-  "questsFreezeEarnedCol": "Earned",
-  "questsFreezeReceivedCol": "Received",
   "questsFreezeMeltRule": {
     "one": "A freeze to give melts after {{n}} day if nobody gets it.",
     "other": "A freeze to give melts after {{n}} days if nobody gets it."
   },
   "questsFreezeGiveCol": "To give",
+  "questsFreezeRuleOwn": "\"Mine\": a freeze lands every {{n}} days in a row, as long as there's a free slot. TigerSquad members can also buy one.",
+  "questsFreezeRuleBonus": "\"From friends\": only your friends can fill these slots, by giving you a freeze.",
+  "questsFreezeRuleUse": "A missed day uses a friend's freeze first, then one of yours: your streak and combo hold, that day just earns nothing.",
+  "questsFreezeSlotsTitle": "Slots by TigerSquad badge",
+  "questsFreezeGivePalierCol": "To give each milestone",
   "questsFreezeDeliveryDays": {
     "one": "Delivery in {{n}} day",
     "other": "Delivery in {{n}} days"

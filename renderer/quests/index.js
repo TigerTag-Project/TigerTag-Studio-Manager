@@ -842,31 +842,36 @@ const FREE_CAPS = { own: 1, bonus: 1, give: 1, repairsPerMonth: 0 };
 // the ⓘ rule: keep the two in step.
 const FREEZE_CAPS = [[null, 1, 1, 1], ["bronze", 2, 2, 1], ["silver", 3, 2, 1], ["gold", 3, 3, 2], ["platinum", 3, 3, 2]];
 const BADGE_ART = tier => `../assets/img/tigersquad/tigersquad-${tier}.webp`;
-/* The ⓘ of the freezes card: the rule, then a table — one row per TigerSquad
-   badge (its art), the counts drawn as ice cubes: own reserve, from friends,
-   to give at each palier. The member's own badge is highlighted. Shown on
-   hover and keyboard focus (CSS). */
+/* The ⓘ of the freezes card: who fills each reserve, then a table — one row
+   per TigerSquad badge (its art), each reserve drawn as SLOTS, the card's own
+   rows: "Mine", "From friends", and the freezes to give at each palier. A
+   badge's slots are drawn full; the room only a higher badge opens is drawn
+   faint, up to the column's largest size, so what a level adds is plain to
+   see. The member's own badge is highlighted. */
 function freezeRuleHtml(tier) {
   const { t, esc } = _ctx;
-  // The same layout as the streak rules (streakRulesHtml): each rule with the thing it
-  // talks about, then the table — cubes only, their number is plain to see.
-  const cubes = (n, art) => `<span class="qfp-cubes" aria-label="${n}">${Array.from({ length: n }, () => `<img src="${ICE(art)}" alt="">`).join("")}</span>`;
+  const every = _rewards?.daily?.streakEvery || 5;
+  const most = i => Math.max(...FREEZE_CAPS.map(r => r[i]));
+  const slots = (n, max, art) => `<span class="qfp-cubes" aria-label="${n}/${max}">${Array.from({ length: max }, (_, i) =>
+    `<img src="${ICE(i < n ? art : `${art}-empty`)}"${i < n ? "" : ` class="is-locked"`} alt="">`).join("")}</span>`;
   const rows = FREEZE_CAPS.map(([badge, own, bonus, give]) => `
     <tr${(badge || null) === (tier || null) ? ` class="is-mine"` : ""}>
       <th scope="row"><span class="qsr-badge">${badge ? `<img class="qfp-badge" src="${BADGE_ART(badge)}" alt="">` : `<span class="qfp-badge qfp-badge--none"><span class="icon icon-user icon-12"></span></span>`}
         <span>${esc(badge ? badge[0].toUpperCase() + badge.slice(1) : t("questsFreezeNoBadge"))}</span></span></th>
-      <td>${cubes(own, "freeze")}</td><td>${cubes(bonus, "freeze")}</td><td>${cubes(give, "freeze-gift")}</td>
+      <td>${slots(own, most(1), "freeze")}</td><td>${slots(bonus, most(2), "freeze")}</td><td>${slots(give, most(3), "freeze-gift")}</td>
     </tr>`).join("");
   return `
     <div class="qfp-static qsr">
       <ul class="qsr-rules">
-        <li><span class="qsr-mark"><img src="${ICE("freeze")}" alt="" aria-hidden="true"></span>${esc(t("questsFreezeHint"))}</li>
-        <li><span class="qsr-mark"><img src="${ICE("freeze-melt-2")}" alt="" aria-hidden="true"></span>${esc(t("questsFreezeMeltRule", { n: _rewards?.daily?.streakEvery || 5 }))}</li>
+        <li><span class="qsr-mark"><img src="${ICE("freeze")}" alt="" aria-hidden="true"></span>${esc(t("questsFreezeRuleOwn", { n: every }))}</li>
+        <li><span class="qsr-mark"><img src="${ICE("freeze-gift")}" alt="" aria-hidden="true"></span>${esc(t("questsFreezeRuleBonus"))}</li>
+        <li><span class="qsr-mark"><img src="${FLAME}" alt="" aria-hidden="true"></span>${esc(t("questsFreezeRuleUse"))}</li>
+        <li><span class="qsr-mark"><img src="${ICE("freeze-melt-2")}" alt="" aria-hidden="true"></span>${esc(t("questsFreezeMeltRule", { n: every }))}</li>
       </ul>
-      <span class="qfp-cap">${esc(t("questsFreezeCapsTitle"))}</span>
+      <span class="qfp-cap">${esc(t("questsFreezeSlotsTitle"))}</span>
       <table class="qfp-table qsr-table qsr-table--freeze">
-        <thead><tr><th scope="col">${esc(t("questsFreezeBadgeCol"))}</th><th scope="col">${esc(t("questsFreezeEarnedCol"))}</th>
-          <th scope="col">${esc(t("questsFreezeReceivedCol"))}</th><th scope="col">${esc(t("questsFreezeGiveCol"))}</th></tr></thead>
+        <thead><tr><th scope="col">${esc(t("questsFreezeBadgeCol"))}</th><th scope="col">${esc(t("questsFreezeOwn"))}</th>
+          <th scope="col">${esc(t("questsFreezeBonus"))}</th><th scope="col">${esc(t("questsFreezeGivePalierCol"))}</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>`;

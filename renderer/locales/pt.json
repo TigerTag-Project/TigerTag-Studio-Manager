@@ -204,17 +204,18 @@
   "questsFreezeTitle": "Gelos de sequência",
   "questsFreezeOwn": "Meus",
   "questsFreezeBonus": "De amigos",
-  "questsFreezeHint": "Um dia perdido é coberto sozinho: sua sequência e seu combo continuam, esse dia não rende nada. Um gelo a cada 5 dias seguidos.",
-  "questsFreezeCapsTitle": "O que seu emblema TigerSquad permite",
   "questsFreezeNoBadge": "Nenhum",
   "questsFreezeBadgeCol": "Emblema",
-  "questsFreezeEarnedCol": "Ganhos",
-  "questsFreezeReceivedCol": "Recebidos",
   "questsFreezeMeltRule": {
     "one": "Um gelo para dar derrete após {{n}} dia se ninguém o receber.",
     "other": "Um gelo para dar derrete após {{n}} dias se ninguém o receber."
   },
   "questsFreezeGiveCol": "Para dar",
+  "questsFreezeRuleOwn": "“Meus”: a cada {{n}} dias seguidos chega um gelo, desde que haja um espaço livre. Membros do TigerSquad também podem comprar um.",
+  "questsFreezeRuleBonus": "“De amigos”: só seus amigos podem preencher esses espaços, dando um gelo a você.",
+  "questsFreezeRuleUse": "Um dia perdido usa primeiro um gelo de amigos, depois um dos seus: sua sequência e seu combo seguram, só que aquele dia não rende nada.",
+  "questsFreezeSlotsTitle": "Espaços por selo TigerSquad",
+  "questsFreezeGivePalierCol": "Para dar a cada marco",
   "questsFreezeDeliveryDays": {
     "one": "Entrega em {{n}} dia",
     "other": "Entrega em {{n}} dias"

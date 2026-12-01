@@ -206,12 +206,8 @@
   "questsFreezeTitle": "Заморозки серии",
   "questsFreezeOwn": "Мои",
   "questsFreezeBonus": "От друзей",
-  "questsFreezeHint": "Пропущенный день закрывается сам: серия и комбо остаются, день ничего не приносит. Одна заморозка за каждые 5 дней подряд.",
-  "questsFreezeCapsTitle": "Что даёт твой значок TigerSquad",
   "questsFreezeNoBadge": "Нет",
   "questsFreezeBadgeCol": "Значок",
-  "questsFreezeEarnedCol": "Заработанные",
-  "questsFreezeReceivedCol": "Полученные",
   "questsFreezeMeltRule": {
     "one": "Заморозка для подарка тает через {{n}} день, если её никому не отдать.",
     "few": "Заморозка для подарка тает через {{n}} дня, если её никому не отдать.",
@@ -219,6 +215,11 @@
     "other": "Заморозка для подарка тает через {{n}} дня, если её никому не отдать."
   },
   "questsFreezeGiveCol": "Подарить",
+  "questsFreezeRuleOwn": "«Мои»: каждые {{n}} дней подряд приходит заморозка, пока есть свободный слот. Участники TigerSquad могут ещё и купить одну.",
+  "questsFreezeRuleBonus": "«От друзей»: эти слоты могут заполнить только твои друзья, подарив тебе заморозку.",
+  "questsFreezeRuleUse": "Пропущенный день сначала тратит заморозку от друзей, потом одну твою: серия и комбо держатся, просто за этот день ничего не дают.",
+  "questsFreezeSlotsTitle": "Слоты по значку TigerSquad",
+  "questsFreezeGivePalierCol": "Дарить на каждом рубеже",
   "questsFreezeDeliveryDays": {
     "one": "Доставка через {{n}} день",
     "few": "Доставка через {{n}} дня",

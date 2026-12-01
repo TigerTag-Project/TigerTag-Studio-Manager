@@ -204,17 +204,18 @@
   "questsFreezeTitle": "Congeladores de racha",
   "questsFreezeOwn": "Míos",
   "questsFreezeBonus": "De amigos",
-  "questsFreezeHint": "Un día perdido se cubre solo: tu racha y tu combo siguen, ese día no suma nada. Un congelador cada 5 días seguidos.",
-  "questsFreezeCapsTitle": "Lo que permite tu insignia TigerSquad",
   "questsFreezeNoBadge": "Ninguna",
   "questsFreezeBadgeCol": "Insignia",
-  "questsFreezeEarnedCol": "Ganados",
-  "questsFreezeReceivedCol": "Recibidos",
   "questsFreezeMeltRule": {
     "one": "Un congelador para regalar se derrite a los {{n}} día si no se regala.",
     "other": "Un congelador para regalar se derrite a los {{n}} días si no se regala."
   },
   "questsFreezeGiveCol": "Para regalar",
+  "questsFreezeRuleOwn": "«Míos»: cada {{n}} días seguidos llega un congelador, mientras quede un hueco libre. Los miembros de TigerSquad también pueden comprar uno.",
+  "questsFreezeRuleBonus": "«De amigos»: solo tus amigos pueden llenar estos huecos, regalándote un congelador.",
+  "questsFreezeRuleUse": "Un día fallado usa primero un congelador de amigos, luego uno tuyo: tu racha y tu combo aguantan, ese día simplemente no da nada.",
+  "questsFreezeSlotsTitle": "Huecos según tu insignia TigerSquad",
+  "questsFreezeGivePalierCol": "Para regalar en cada hito",
   "questsFreezeDeliveryDays": {
     "one": "Entrega en {{n}} día",
     "other": "Entrega en {{n}} días"

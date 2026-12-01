@@ -204,17 +204,18 @@
   "questsFreezeTitle": "Serien-Freezes",
   "questsFreezeOwn": "Meine",
   "questsFreezeBonus": "Von Freunden",
-  "questsFreezeHint": "Ein verpasster Tag wird von selbst abgedeckt: Serie und Combo bleiben, der Tag bringt nichts. Ein Freeze alle 5 Tage am Stück.",
-  "questsFreezeCapsTitle": "Was dein TigerSquad-Abzeichen erlaubt",
   "questsFreezeNoBadge": "Keins",
   "questsFreezeBadgeCol": "Abzeichen",
-  "questsFreezeEarnedCol": "Verdient",
-  "questsFreezeReceivedCol": "Erhalten",
   "questsFreezeMeltRule": {
     "one": "Ein Freeze zum Verschenken schmilzt nach {{n}} Tag, wenn ihn niemand bekommt.",
     "other": "Ein Freeze zum Verschenken schmilzt nach {{n}} Tagen, wenn ihn niemand bekommt."
   },
   "questsFreezeGiveCol": "Zu verschenken",
+  "questsFreezeRuleOwn": "„Meine“: alle {{n}} Tage am Stück landet ein Freeze bei dir, solange ein Platz frei ist. TigerSquad-Mitglieder können auch einen kaufen.",
+  "questsFreezeRuleBonus": "„Von Freunden“: Nur deine Freunde können diese Plätze füllen, indem sie dir einen Freeze schenken.",
+  "questsFreezeRuleUse": "Ein verpasster Tag verbraucht zuerst einen Freeze von Freunden, dann einen von dir: Deine Serie und dein Combo halten, nur bringt der Tag nichts ein.",
+  "questsFreezeSlotsTitle": "Plätze nach TigerSquad-Abzeichen",
+  "questsFreezeGivePalierCol": "Zu verschenken pro Meilenstein",
   "questsFreezeDeliveryDays": {
     "one": "Lieferung in {{n}} Tag",
     "other": "Lieferung in {{n}} Tagen"

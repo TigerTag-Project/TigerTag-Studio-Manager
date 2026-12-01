@@ -203,16 +203,17 @@
   "questsFreezeTitle": "连续冻结卡",
   "questsFreezeOwn": "我的",
   "questsFreezeBonus": "好友赠送",
-  "questsFreezeHint": "漏掉的一天会自动补上：连续和连击都保留，那天不加经验。每连续 5 天得一张冻结卡。",
-  "questsFreezeCapsTitle": "你的 TigerSquad 徽章可享",
   "questsFreezeNoBadge": "无",
   "questsFreezeBadgeCol": "徽章",
-  "questsFreezeEarnedCol": "自己获得",
-  "questsFreezeReceivedCol": "收到的",
   "questsFreezeMeltRule": {
     "other": "可赠送的冻结卡若 {{n}} 天内未送出就会融化。"
   },
   "questsFreezeGiveCol": "可赠送",
+  "questsFreezeRuleOwn": "“我的”：每连续 {{n}} 天会获得一张冻结卡，前提是还有空位。TigerSquad 成员也可以购买。",
+  "questsFreezeRuleBonus": "“好友赠送”：只有你的好友能填满这些空位，方法是送你一张冻结卡。",
+  "questsFreezeRuleUse": "漏掉一天时，先用好友送的冻结卡，再用你自己的：连续记录和连击都保住了，只是那天不得分。",
+  "questsFreezeSlotsTitle": "按 TigerSquad 徽章划分的空位",
+  "questsFreezeGivePalierCol": "每个里程碑可赠送",
   "questsFreezeDeliveryDays": {
     "other": "{{n}} 天后送达"
   },

@@ -2929,3 +2929,5 @@ body.progress-view #gridSortWrap { display: none; }
 .qsr-table--freeze tbody th, .qsr-table--freeze thead th:first-child { text-align: left; }
 .qsr-table .qfp-cubes { justify-content: center; }
 .qsr-table .qfp-cubes img { width: 18px; }
+/* A slot only a higher badge opens: there, but out of reach. */
+.qsr-table .qfp-cubes img.is-locked { opacity: .35; }

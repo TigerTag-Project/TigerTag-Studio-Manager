@@ -204,17 +204,18 @@
   "questsFreezeTitle": "Gelos de série",
   "questsFreezeOwn": "Meus",
   "questsFreezeBonus": "De amigos",
-  "questsFreezeHint": "Um dia falhado é coberto sozinho: a tua série e o teu combo ficam, esse dia não rende nada. Um gelo a cada 5 dias seguidos.",
-  "questsFreezeCapsTitle": "O que o teu emblema TigerSquad permite",
   "questsFreezeNoBadge": "Nenhum",
   "questsFreezeBadgeCol": "Emblema",
-  "questsFreezeEarnedCol": "Ganhos",
-  "questsFreezeReceivedCol": "Recebidos",
   "questsFreezeMeltRule": {
     "one": "Um gelo para oferecer derrete ao fim de {{n}} dia se não for dado.",
     "other": "Um gelo para oferecer derrete ao fim de {{n}} dias se não for dado."
   },
   "questsFreezeGiveCol": "Para oferecer",
+  "questsFreezeRuleOwn": "“Meus”: a cada {{n}} dias seguidos chega um gelo, desde que haja um espaço livre. Os membros do TigerSquad também podem comprar um.",
+  "questsFreezeRuleBonus": "“De amigos”: só os teus amigos podem preencher estes espaços, oferecendo-te um gelo.",
+  "questsFreezeRuleUse": "Um dia falhado usa primeiro um gelo de amigos, depois um dos teus: a tua série e o teu combo aguentam, só que esse dia não rende nada.",
+  "questsFreezeSlotsTitle": "Espaços consoante o teu emblema TigerSquad",
+  "questsFreezeGivePalierCol": "Para oferecer a cada marco",
   "questsFreezeDeliveryDays": {
     "one": "Entrega daqui a {{n}} dia",
     "other": "Entrega daqui a {{n}} dias"

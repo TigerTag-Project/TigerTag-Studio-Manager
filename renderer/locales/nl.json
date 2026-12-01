@@ -204,17 +204,18 @@
   "questsFreezeTitle": "Reeksfreezes",
   "questsFreezeOwn": "Van mij",
   "questsFreezeBonus": "Van vrienden",
-  "questsFreezeHint": "Een gemiste dag wordt vanzelf gedekt: je reeks en combo blijven, die dag levert niets op. Eén freeze per 5 dagen op rij.",
-  "questsFreezeCapsTitle": "Wat je TigerSquad-badge toestaat",
   "questsFreezeNoBadge": "Geen",
   "questsFreezeBadgeCol": "Badge",
-  "questsFreezeEarnedCol": "Verdiend",
-  "questsFreezeReceivedCol": "Ontvangen",
   "questsFreezeMeltRule": {
     "one": "Een freeze om weg te geven smelt na {{n}} dag als niemand hem krijgt.",
     "other": "Een freeze om weg te geven smelt na {{n}} dagen als niemand hem krijgt."
   },
   "questsFreezeGiveCol": "Weg te geven",
+  "questsFreezeRuleOwn": "„Van mij”: elke {{n}} dagen op rij landt er een freeze, zolang er een vrij plekje is. TigerSquad-leden kunnen er ook een kopen.",
+  "questsFreezeRuleBonus": "„Van vrienden”: alleen je vrienden kunnen deze plekjes vullen, door je een freeze te geven.",
+  "questsFreezeRuleUse": "Een gemiste dag gebruikt eerst een freeze van vrienden, dan een van jou: je reeks en combo blijven staan, die dag levert alleen niets op.",
+  "questsFreezeSlotsTitle": "Plekjes per TigerSquad-badge",
+  "questsFreezeGivePalierCol": "Weg te geven per mijlpaal",
   "questsFreezeDeliveryDays": {
     "one": "Levering over {{n}} dag",
     "other": "Levering over {{n}} dagen"

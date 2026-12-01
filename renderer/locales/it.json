@@ -204,17 +204,18 @@
   "questsFreezeTitle": "Geli di serie",
   "questsFreezeOwn": "Miei",
   "questsFreezeBonus": "Dagli amici",
-  "questsFreezeHint": "Un giorno saltato è coperto da solo: serie e combo restano, quel giorno non vale nulla. Un gelo ogni 5 giorni di fila.",
-  "questsFreezeCapsTitle": "Cosa permette il tuo badge TigerSquad",
   "questsFreezeNoBadge": "Nessuno",
   "questsFreezeBadgeCol": "Badge",
-  "questsFreezeEarnedCol": "Guadagnati",
-  "questsFreezeReceivedCol": "Ricevuti",
   "questsFreezeMeltRule": {
     "one": "Un gelo da regalare si scioglie dopo {{n}} giorno se non viene dato.",
     "other": "Un gelo da regalare si scioglie dopo {{n}} giorni se non viene dato."
   },
   "questsFreezeGiveCol": "Da regalare",
+  "questsFreezeRuleOwn": "«Miei»: ogni {{n}} giorni di fila arriva un gelo, finché c'è uno slot libero. I membri TigerSquad possono anche comprarne uno.",
+  "questsFreezeRuleBonus": "«Dagli amici»: solo i tuoi amici possono riempire questi slot, regalandoti un gelo.",
+  "questsFreezeRuleUse": "Un giorno saltato usa prima un gelo degli amici, poi uno tuo: la tua serie e la tua combo reggono, quel giorno semplicemente non frutta niente.",
+  "questsFreezeSlotsTitle": "Slot in base al badge TigerSquad",
+  "questsFreezeGivePalierCol": "Da regalare a ogni traguardo",
   "questsFreezeDeliveryDays": {
     "one": "Consegna tra {{n}} giorno",
     "other": "Consegna tra {{n}} giorni"

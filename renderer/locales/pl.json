@@ -206,12 +206,8 @@
   "questsFreezeTitle": "Zamrożenia serii",
   "questsFreezeOwn": "Moje",
   "questsFreezeBonus": "Od znajomych",
-  "questsFreezeHint": "Opuszczony dzień pokrywa się sam: seria i kombo zostają, ten dzień nic nie daje. Jeden freeze co 5 dni z rzędu.",
-  "questsFreezeCapsTitle": "Co daje twoja odznaka TigerSquad",
   "questsFreezeNoBadge": "Brak",
   "questsFreezeBadgeCol": "Odznaka",
-  "questsFreezeEarnedCol": "Zdobyte",
-  "questsFreezeReceivedCol": "Otrzymane",
   "questsFreezeMeltRule": {
     "one": "Zamrożenie do podarowania topnieje po {{n}} dniu, jeśli nikt go nie dostanie.",
     "few": "Zamrożenie do podarowania topnieje po {{n}} dniach, jeśli nikt go nie dostanie.",
@@ -219,6 +215,11 @@
     "other": "Zamrożenie do podarowania topnieje po {{n}} dnia, jeśli nikt go nie dostanie."
   },
   "questsFreezeGiveCol": "Do podarowania",
+  "questsFreezeRuleOwn": "„Moje”: co {{n}} dni z rzędu wpada zamrożenie, o ile jest wolne miejsce. Członkowie TigerSquad mogą też jedno kupić.",
+  "questsFreezeRuleBonus": "„Od znajomych”: te miejsca mogą wypełnić tylko twoi znajomi, podarowując ci zamrożenie.",
+  "questsFreezeRuleUse": "Stracony dzień zużywa najpierw zamrożenie od znajomych, potem jedno twoje: seria i combo wytrzymują, ten dzień po prostu nic nie daje.",
+  "questsFreezeSlotsTitle": "Miejsca wg odznaki TigerSquad",
+  "questsFreezeGivePalierCol": "Do podarowania za kamień milowy",
   "questsFreezeDeliveryDays": {
     "one": "Dostawa za {{n}} dzień",
     "few": "Dostawa za {{n}} dni",

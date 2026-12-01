@@ -259,6 +259,8 @@ Window and pill: `questsTitle`, `questsToday`, `questsJourney`, `questsOpenApp`,
 
 Streak card week row: `questsWeekThis`, `questsWeekLast`, `questsWeekNext` (the week shown; older or later weeks are a date range from `Intl`), `questsWeekShowPrev` / `questsWeekShowNext` (the arrows' aria-labels); the Week | Month switch `questsViewWeek`, `questsViewMonth` (`questsStreakViewAria` on the switch); the month calendar `questsMonthShowPrev` / `questsMonthShowNext` (arrows), `questsMonthWon`, `questsMonthFrozen` (plurals, `{{n}}`, under the month's name), `questsMonthPaliers` (plural: a month not started yet).
 
+Streak freezes info popover (`freezeRuleHtml`): `questsFreezeRuleOwn` (`{{n}}` days), `questsFreezeRuleBonus`, `questsFreezeRuleUse`, `questsFreezeSlotsTitle` (the badge table's title), `questsFreezeGivePalierCol` (its "to give each milestone" column); beside the older `questsFreezeOwn`, `questsFreezeBonus`, `questsFreezeBadgeCol`, `questsFreezeMeltRule` (plural), `questsFreezeGiveCol`.
+
 Built from ids (dynamic): daily missions `questDaily_<id>` (`findBrand` takes `{{brand}}`, `filterMaterial` takes `{{material}}`), journey actions `questAct_<level>_<action>` (e.g. `questAct_d1_displayName`, 85 keys), level themes `questLevel_d1`…`questLevel_e5` and `questLevel_m1`…`questLevel_m5` (the Mountaineer rank), ranks `questRank_1`…`questRank_20` and their worlds `questWorld_1`…`questWorld_20`. XP history parts: `xpAch_daily`, `xpAch_updates`, `xpAch_journey`.
 
 ### TigerSquad country league (account modal → Ligue des pays)
