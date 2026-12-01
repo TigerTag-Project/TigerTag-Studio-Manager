@@ -447,6 +447,8 @@ export function renderQuestsView(host, tab = "today") {
         });
         return;
       }
+      const sq = e.target.closest("[data-qf-squad]");
+      if (sq) { _ctx.squadNextAct?.(sq.dataset.qfSquad, sq); return; }
       const fb = e.target.closest("[data-qf]");
       if (fb && !fb.disabled) openFreeze(fb.dataset.qf);   // "buy" | "give" | "repair"
     });
@@ -927,6 +929,12 @@ function repairStripHtml() {
   const { t, esc } = _ctx;
   const caps = _freeze?.caps || FREE_CAPS;
   const broken = _daily?.broken && caps.repairsPerMonth ? _daily.broken : null;
+  // Below Gold, a streak of 3 days or more just went out: say who could relight it, and the
+  // next step towards that (join the TigerSquad, or support), never a pop-up.
+  const step = !broken && (_daily?.broken?.streak || 0) >= 3 ? _ctx.squadGoldStep?.() : null;
+  if (step) return `<div class="qf-strip qf-strip--lost"><img src="../assets/img/quests/streak-flame-small.webp" alt="" aria-hidden="true">
+        <span>${esc(t("questsStreakLostGold", { days: t("questsDays", { n: _daily.broken.streak }) }))}</span>
+        <button type="button" class="qf-action" data-qf-squad="${step}">${esc(t(step === "join" ? "squadJoin" : "sbSupport"))}</button></div>`;
   // The whole strip is the button, and it glows: it is the one chance to save the streak.
   return broken ? `<button type="button" class="qf-strip qf-strip--repair" data-qf="repair"><img class="qf-repair-flame" src="../assets/img/quests/streak-flame.webp" alt="" aria-hidden="true">
         <span>${esc(t("questsStreakBroken"))}<small>${esc(t("questsDays", { n: broken.streak }))}</small></span>

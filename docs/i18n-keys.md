@@ -301,3 +301,6 @@ The Colours | Series selector: `gridGroupColors`, `gridGroupSeries`, its aria-la
 
 ### Public review window (renderer/inventory.js `_askReview`)
 `reviewAskTitle`, `reviewAskText`, `reviewAskWhere` (the small "public review · on Trustpilot" line), `reviewAskYes` (opens the Trustpilot review page, never asked again), `reviewAskLater` (asked again the next day), `reviewAskAgain` (says so under the buttons): the window asking, after a week of use, for an honest review on Trustpilot (no question before it, nothing given in return).
+
+### TigerSquad next-step moments
+`squadHowShort_<tier>` (bronze, silver, gold, platinum — appended to `themeStyleLocked` on a locked colour style or the intensity slider), `questsStreakLostGold` (`{{days}}`: a streak gone out below Gold, `repairStripHtml`), `questsFreezeErrSquad` (buying a freeze outside the TigerSquad).

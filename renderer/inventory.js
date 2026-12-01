@@ -5055,6 +5055,8 @@ import { initScreenTools } from './ai/screen-tools.js';
     squadNext: () => _ownSquadTier() === "platinum" ? ""
       : _squadNextLevelHTML(state.xpBreakdown || {}, n => Number(n).toLocaleString(state.lang || undefined)).trim().replace(/^<li/, "<div").replace(/<\/li>$/, "</div>"),
     squadNextAct: (kind, el) => (kind === "coffee" ? _openCoffee(el) : _openSquadInvite()),
+    // The step towards Gold (relighting a flame is a Gold perk): join first, else support.
+    squadGoldStep: () => { const tier = _ownSquadTier(); return tier === "gold" || tier === "platinum" ? null : tier ? "coffee" : "join"; },
     // Loot ladder: every XP item (the server's ACH_XP, mirrored in XP_ACHIEVEMENTS)
     // + the TigerSquad, owned when the server's split gives it XP.
     loot: () => {
@@ -8009,7 +8011,8 @@ import { initScreenTools } from './ai/screen-tools.js';
     if (!b) return;
     const sp = _styleSpec(b.dataset.aspect);
     if (b.classList.contains("is-locked")) {
-      _showErrorTip(b.querySelector(".idm-aspect-sw") || b, t("themeStyleLocked", { tier: squadTierLabel(sp.tier) }), { img: `../assets/img/tigersquad/tigersquad-${sp.tier}.webp` });
+      // The level that unlocks it, and how to reach it in a few words.
+      _showErrorTip(b.querySelector(".idm-aspect-sw") || b, `${t("themeStyleLocked", { tier: squadTierLabel(sp.tier) })} — ${t(`squadHowShort_${sp.tier}`)}`, { img: `../assets/img/tigersquad/tigersquad-${sp.tier}.webp` });
       return;
     }
     const cur = _currentStyle();
@@ -8025,7 +8028,7 @@ import { initScreenTools } from './ai/screen-tools.js';
   document.querySelector("#idmStyle .idm-intensity")?.addEventListener("click", e => {
     if (!e.currentTarget.classList.contains("is-locked")) return;
     e.preventDefault();
-    _showErrorTip(e.currentTarget, t("themeStyleLocked", { tier: squadTierLabel("bronze") }), { img: "../assets/img/tigersquad/tigersquad-bronze.webp" });
+    _showErrorTip(e.currentTarget, `${t("themeStyleLocked", { tier: squadTierLabel("bronze") })} — ${t("squadHowShort_bronze")}`, { img: "../assets/img/tigersquad/tigersquad-bronze.webp" });
   });
   $("idmSmooth")?.addEventListener("input", e => {
     const cur = _currentStyle();

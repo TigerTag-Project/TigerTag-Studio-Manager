@@ -483,6 +483,10 @@ body.progress-view #gridSortWrap { display: none; }
 .qf-gift:hover, .qf-gift:focus-visible { transform: translateY(-2px) scale(1.08); filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--game-ice) 55%, transparent)); }
 .qf-gift img { display: block; }
 .qf-strip--none img { opacity: .55; filter: grayscale(.6); }
+/* Below Gold, a streak gone out (repairStripHtml): who could relight it, and the next step. */
+.qf-strip--lost { margin-top: 4px; grid-column: 1 / -1; grid-template-columns: 34px minmax(0, 1fr) auto; font-size: 12.5px; font-weight: 600; color: var(--qw-ink); }
+.qf-strip--lost img { width: 34px; opacity: .7; filter: grayscale(.5); }
+.qf-strip--lost .qf-action { border: 0; cursor: pointer; font-family: inherit; }
 .qf-strip--repair { position: relative; overflow: hidden; width: 100%; height: auto; margin-top: 4px; grid-column: 1 / -1; grid-template-columns: 34px minmax(0, 1fr) auto; text-align: left; font: inherit; font-size: 13px; font-weight: 700; color: var(--qw-ink); cursor: pointer;
   border-color: color-mix(in srgb, var(--game-orange) 70%, transparent); background: linear-gradient(100deg, color-mix(in srgb, var(--game-orange) 16%, transparent), rgba(255, 70, 20, .08));
   animation: qf-repair-glow 2.2s ease-in-out infinite; transition: transform .15s ease, border-color .15s ease; }
