@@ -5941,10 +5941,29 @@ import { initScreenTools } from './ai/screen-tools.js';
   const REVIEW_URL = "https://www.trustpilot.com/evaluate/tigersystem.io";
   const REVIEW_AFTER_DAYS = 7, REVIEW_DELAY_MS = 90e3, REVIEW_LATER_MS = 864e5;
   const _reviewLaterKey = uid => `tigertag.reviewLater.${uid}`;
-  let _reviewTimer = null;
+  /* "Yes" also earns a hidden trophy 10 minutes later (backend trophyRules
+     wordOfMouth, tigerCoins "secretTrophy", accepted once users/{uid}.trustpilotSeen):
+     for the click, never for the review, no XP nor coins. The due time is kept on
+     this computer, so a session closed before it still reports at the next launch. */
+  const REVIEW_TROPHY_MS = 10 * 60e3;
+  const _reviewTrophyKey = uid => `tigertag.reviewTrophy.${uid}`;
+  let _reviewTimer = null, _reviewTrophyTimer = null;
+  function _reviewTrophySoon(uid) {
+    clearTimeout(_reviewTrophyTimer);
+    let due = 0;
+    try { due = Number(localStorage.getItem(_reviewTrophyKey(uid))) || 0; } catch (_) {}
+    if (!due) return;
+    _reviewTrophyTimer = setTimeout(() => {
+      if (uid !== state.activeAccountId) return;
+      const done = () => { try { localStorage.removeItem(_reviewTrophyKey(uid)); } catch (_) {} };
+      if (trophyEarned("wordOfMouth")) { done(); return; }
+      _tigerCoins(uid, "secretTrophy", { id: "wordOfMouth" }).then(done).catch(() => {});   // failed: tried again at the next launch
+    }, Math.max(0, due - Date.now()));
+  }
   function _maybeAskReview() {
     clearTimeout(_reviewTimer);
     const uid = state.activeAccountId;
+    if (uid) _reviewTrophySoon(uid);
     if (!uid || state.trustpilotSeen || !_communityDelayElapsed(REVIEW_AFTER_DAYS)) return;
     let later = 0;
     try { later = Number(localStorage.getItem(_reviewLaterKey(uid))) || 0; } catch (_) {}
@@ -5970,6 +5989,8 @@ import { initScreenTools } from './ai/screen-tools.js';
         const cached = Cache.read("userdoc", uid);
         if (cached) Cache.write("userdoc", uid, { ...cached, trustpilotSeen: true });
         _recordUsage({ trustpilotClickedAt: firebase.firestore.FieldValue.serverTimestamp() });
+        try { localStorage.setItem(_reviewTrophyKey(uid), String(Date.now() + REVIEW_TROPHY_MS)); } catch (_) {}
+        _reviewTrophySoon(uid);
         if (window.electronAPI?.openExternal) window.electronAPI.openExternal(REVIEW_URL); else window.open(REVIEW_URL);
       },
     });
