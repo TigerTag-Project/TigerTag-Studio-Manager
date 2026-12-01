@@ -495,12 +495,18 @@ export async function klipperWriteSlot(printer, slotKey, fil = {}) {
   } else if (slot.macroTool != null) {
     // No UID=: an edit changes the tool's spool (the macro merges), a scan
     // (TigerSpool, with UID=) replaces it. Klipper splits the parameters
-    // with shlex: no quotes or backslashes.
+    // with shlex: no quotes or backslashes. Because the macro merges, a field
+    // the editor sent empty goes out empty (BRAND=, SUBTYPE=), otherwise a new
+    // filament would keep the old spool's brand or sub-type. A sub-type that
+    // only repeats the material is sent empty too.
     const q = v => gv(v).replace(/['"\\]/g, "");
     let l = `TIGERTAG_SPOOL TOOL=${slot.macroTool}`;
     if (fil.material) l += ` MATERIAL=${q(fil.material)}`;
-    if (fil.vendor) l += ` BRAND=${q(fil.vendor)}`;
-    if (fil.subType) l += ` SUBTYPE=${q(fil.subType)}`;
+    if ("vendor" in fil) l += ` BRAND=${q(String(fil.vendor || "").trim())}`;
+    if ("subType" in fil) {
+      const sub = String(fil.subType || "").trim();
+      l += ` SUBTYPE=${sub.toLowerCase() === String(fil.material || "").trim().toLowerCase() ? "" : q(sub)}`;
+    }
     if (color) l += ` COLOR=${color}`;
     lines.push(l);
   } else {

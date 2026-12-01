@@ -188,7 +188,10 @@ at startup (`delayed_gcode TIGERTAG_RESTORE`).
   (spaces sent as `_`, quotes and backslashes dropped — Klipper splits with shlex).
   Without `UID=` the macro merges into the tool's spool; the TigerSpool box sends
   `UID=` on a scan, which replaces it. A COLOR without COLOR_NAME drops the chip's
-  colour name. Studio edits through the shared filament sheet (vendor + material,
+  colour name. Because of that merge, Studio always sends `BRAND=` and `SUBTYPE=`
+  from its editor, empty when the field is empty (and SUBTYPE empty when it only
+  repeats the material), so a new filament never keeps the old spool's brand or
+  sub-type. Studio edits through the shared filament sheet (vendor + material,
   colour, sub-type), reached as `ctx.openFilamentEditSheet`.
 - **Installed in one click** (`macro-install.js`) when it is missing: the filament
   card shows "Make each extruder remember its spool" and every extruder opens the
