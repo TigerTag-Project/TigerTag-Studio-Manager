@@ -733,10 +733,14 @@ function createWindow() {
           width: 520,
           height: 700,
           autoHideMenuBar: true,
+          // Sandboxed like its opener (the main window, sandboxed by default):
+          // since Electron 45 a child whose sandbox state differs from its
+          // opener's process is opened in a new process with NO opener, and
+          // Firebase's popup needs window.opener.postMessage to hand the result
+          // back. Never set `sandbox: false` here.
           webPreferences: {
             nodeIntegration: false,
             contextIsolation: true,
-            sandbox: false, // nécessaire pour que window.opener.postMessage fonctionne
           },
         },
       };
