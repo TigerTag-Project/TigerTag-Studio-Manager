@@ -5934,7 +5934,7 @@ import { initScreenTools } from './ai/screen-tools.js';
   }
   /* Public review on Trustpilot (the desktop app has no store). After a week of
      use (_firstUseTs), 90 s into a session and never over another window, a
-     window asks once: "Yes" opens the review page and never asks again on any
+     window (the tiger holding a speech bubble) asks once: "Yes" opens the review page and never asks again on any
      device (users/{uid}.trustpilotSeen); "Later" asks again the next day (this
      computer). It cannot be closed otherwise. No question before it and nothing
      given in return (Trustpilot forbids incentives). */
@@ -5955,9 +5955,13 @@ import { initScreenTools } from './ai/screen-tools.js';
     // Another window open (a chest, What's New, a form…): ask a minute later.
     if (document.querySelector(".dlg, .squad-invite, .tc-reveal, .modal-overlay.open")) { _reviewTimer = setTimeout(() => _askReview(uid), 60e3); return; }
     openDialog({
-      look: "notice", icon: "star-fill", dismissible: false,
+      look: "notice", cls: "squad-notice--review", art: "tigersquad/squad-notice/tiger-review", dismissible: false,
       title: t("reviewAskTitle"), text: t("reviewAskText"),
+      body: `<span class="sqn-trustpilot-stars" aria-hidden="true">${'<i><span class="icon icon-star-fill"></span></i>'.repeat(5)}</span>
+        <span class="sqn-review-where">${esc(t("reviewAskWhere"))}<span class="icon icon-arrow-up-right icon-12" aria-hidden="true"></span></span>`,
       actions: [{ id: "yes", label: t("reviewAskYes"), kind: "primary", focus: true }, { id: "later", label: t("reviewAskLater") }],
+      // "Later" says when it comes back, under the buttons.
+      wire: card => card.querySelector(".dlg-acts")?.insertAdjacentHTML("afterend", `<p class="sqn-review-again">${esc(t("reviewAskAgain"))}</p>`),
       onAction: (id, close) => {
         close();
         if (id === "later") { try { localStorage.setItem(_reviewLaterKey(uid), String(Date.now() + REVIEW_LATER_MS)); } catch (_) {} return; }
@@ -5966,7 +5970,7 @@ import { initScreenTools } from './ai/screen-tools.js';
         const cached = Cache.read("userdoc", uid);
         if (cached) Cache.write("userdoc", uid, { ...cached, trustpilotSeen: true });
         _recordUsage({ trustpilotClickedAt: firebase.firestore.FieldValue.serverTimestamp() });
-        window.open(REVIEW_URL);
+        if (window.electronAPI?.openExternal) window.electronAPI.openExternal(REVIEW_URL); else window.open(REVIEW_URL);
       },
     });
   }

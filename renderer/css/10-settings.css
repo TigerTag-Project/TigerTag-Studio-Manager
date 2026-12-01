@@ -840,6 +840,19 @@
 .sqn-kicker { margin-bottom: -14px; font-size: 14px; font-weight: 600; color: var(--tsq-muted); }
 .sqn-when { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 12px; text-align: left; background: var(--tsq-bg2); border: 1px solid var(--tsq-line); }
 .sqn-when > small { font-size: 12px; color: var(--tsq-muted); }
+/* Trustpilot review (inventory.js _askReview): the tiger with its speech bubble greets once,
+   where the review goes in one small line, and when "Later" comes back under the buttons. */
+.squad-notice--review .sqn-art { animation: sqnReviewHi .9s .2s ease-out both; transform-origin: 50% 100%; }
+@keyframes sqnReviewHi { 0% { transform: translateY(8px) scale(.94); opacity: 0; } 45% { transform: translateY(0) rotate(-3deg) scale(1.02); opacity: 1; }
+  70% { transform: rotate(2deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .squad-notice--review .sqn-art { animation: none; } }
+/* Trustpilot's own five green stars (their brand colour), shown, not clickable. */
+.sqn-trustpilot-stars { align-self: center; display: inline-flex; gap: 4px; margin-top: -2px; }
+.sqn-trustpilot-stars i { width: 30px; aspect-ratio: 1; display: grid; place-items: center; background: #00b67a; }   /* trustpilot green */
+.sqn-trustpilot-stars .icon { width: 20px; height: 20px; background: #fff; }   /* trustpilot white star */
+.sqn-review-where { align-self: center; display: inline-flex; align-items: center; gap: 6px; margin-top: -6px; font-size: 12.5px; color: var(--tsq-muted); }
+.sqn-review-where .icon { background: var(--tsq-muted); }
+.sqn-review-again { margin: -6px 0 0; text-align: center; font-size: 12px; color: var(--tsq-muted); }
 .sqn-when > b { margin-top: -6px; font-size: 20px; color: var(--tsq-text); }
 
 @media (max-width: 560px) {
