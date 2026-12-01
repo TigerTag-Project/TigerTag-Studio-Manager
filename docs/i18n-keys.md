@@ -295,3 +295,6 @@ The Colours | Series selector: `gridGroupColors`, `gridGroupSeries`, its aria-la
 
 ### Link a past donation (renderer/inventory.js `_claimSupport`)
 `supportClaimToggle`, `supportClaimPh`, `supportClaimBtn`, `supportClaimBusy`; the answers to `claimSupport`'s status: `supportClaimOk` (`granted`: Gold), `supportClaimLinked` (`linked`: tied to the account, linked donations under 5 in all — no amount, no badge), `supportClaimNotFound`, `supportClaimTaken`, `supportClaimError` (anything else).
+
+### TigerSquad next level (renderer/inventory.js `_squadNextLevelHTML`; also the Quêtes du jour card `squadNextCardHtml`)
+`xpNextTitle`, `xpNextCount`, `xpNextJoin` (→ Bronze), `xpNextSilverHow` + `xpNextOrGold` (→ Silver, the donation shortcut), `xpNextGoldHow` (→ Gold: donations adding up to 5), `xpNextPlatinumHow` + `xpNextOrPlatinum` (→ Platinum: 50 TigerTag+ Certified, or donations adding up to 25), `xpNextTop`; the level rules `squadRule_bronze` … `squadRule_platinum`. No amount nor donation progress is ever shown.

@@ -5050,6 +5050,11 @@ import { initScreenTools } from './ai/screen-tools.js';
       return f ? { name: f.displayName || "", avatar: userAvatar(f, "av-fill") } : null;
     },
     errorTip: (el, msg) => _showErrorTip(el, msg),   // the freeze window's button pressed with something missing
+    // The next TigerSquad step for the daily view, one at a time (the ladder's own
+    // card, _squadNextLevelHTML); nothing once Platinum. Its button: join or support.
+    squadNext: () => _ownSquadTier() === "platinum" ? ""
+      : _squadNextLevelHTML(state.xpBreakdown || {}, n => Number(n).toLocaleString(state.lang || undefined)).trim().replace(/^<li/, "<div").replace(/<\/li>$/, "</div>"),
+    squadNextAct: (kind, el) => (kind === "coffee" ? _openCoffee(el) : _openSquadInvite()),
     // Loot ladder: every XP item (the server's ACH_XP, mirrored in XP_ACHIEVEMENTS)
     // + the TigerSquad, owned when the server's split gives it XP.
     loot: () => {
@@ -7324,8 +7329,9 @@ import { initScreenTools } from './ai/screen-tools.js';
   ];
   // "How do I reach the next level?" — the member's current level, the next
   // one, a progress bar when it is a count, and what to do (same rules as the
-  // server: Silver 20 TigerTag chips, Gold a donation, Platinum donation + 50
-  // certified TigerTag+).
+  // server: Silver 20 TigerTag chips, Gold donations adding up to 5, Platinum
+  // Gold + 50 certified TigerTag+ or donations adding up to 25). Donations show
+  // no amount nor progress, only the way.
   function _squadNextLevelHTML(b, fmt) {
     const tier = _ownSquadTier();
     const tags = b.chips?.n || 0, cert = state.certifiedPlusCount || 0;
@@ -7333,10 +7339,11 @@ import { initScreenTools } from './ai/screen-tools.js';
     const bar = (n, goal) => `<span class="sqb-next-bar"><i style="width:${Math.min(100, Math.round(n / goal * 100))}%"></i></span>
       <span class="sqb-next-count">${esc(t("xpNextCount", { n: fmt(Math.min(n, goal)), goal }))}</span>`;
     let to, body, cta = "";
+    const support = `<button type="button" class="sqb-next-cta" data-next="coffee">${esc(t("sbSupport"))}</button>`;
     if (!tier) { to = "bronze"; body = `<p>${esc(t("xpNextJoin"))}</p>`; cta = `<button type="button" class="sqb-next-cta" data-next="join">${esc(t("squadJoin"))}</button>`; }
-    else if (tier === "bronze") { to = "silver"; body = `${bar(tags, 20)}<p>${esc(t("xpNextSilverHow"))}</p><p class="sqb-next-alt">${esc(t("xpNextOrGold"))}</p>`; cta = `<button type="button" class="sqb-next-cta" data-next="coffee">${esc(t("reportCoffeeCta"))}</button>`; }
-    else if (tier === "silver") { to = "gold"; body = `<p>${esc(t("xpNextGoldHow"))}</p>`; cta = `<button type="button" class="sqb-next-cta" data-next="coffee">${esc(t("reportCoffeeCta"))}</button>`; }
-    else if (tier === "gold") { to = "platinum"; body = `${bar(cert, 50)}<p>${esc(t("xpNextPlatinumHow", { n: Math.max(0, 50 - cert) }))}</p>`; }
+    else if (tier === "bronze") { to = "silver"; body = `${bar(tags, 20)}<p>${esc(t("xpNextSilverHow"))}</p><p class="sqb-next-alt">${esc(t("xpNextOrGold"))}</p>`; cta = support; }
+    else if (tier === "silver") { to = "gold"; body = `<p>${esc(t("xpNextGoldHow"))}</p>`; cta = support; }
+    else if (tier === "gold") { to = "platinum"; body = `${bar(cert, 50)}<p>${esc(t("xpNextPlatinumHow", { n: Math.max(0, 50 - cert) }))}</p><p class="sqb-next-alt">${esc(t("xpNextOrPlatinum"))}</p>`; cta = support; }
     else return `<li class="sqb-next sq-platinum">${badge("platinum")}<div><b>${esc(t("xpNextTop"))}</b></div></li>`;
     return `<li class="sqb-next sq-${to}">
       <span class="sqb-next-badges">${tier ? badge(tier) : ""}<span class="icon icon-arrow-r icon-12" aria-hidden="true"></span>${badge(to)}</span>

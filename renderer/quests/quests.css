@@ -306,6 +306,8 @@ body.progress-view #gridSortWrap { display: none; }
 .qd-side-label { display: block; font-size: 13px; color: var(--qw-muted); }
 .qd-side-big { display: block; font-size: 19px; font-weight: 800; color: var(--qw-ink); }
 .qd-side small { font-size: 12px; color: var(--qw-tiger-text); }
+/* The next TigerSquad step (squadNextCardHtml): the ladder's card (.sqb-next, 10-settings.css), in the side column's radius. */
+.qd-squad-next .sqb-next { flex-direction: column; gap: 10px; border-radius: 12px; }   /* badges above the text: the column is narrow */
 .qd-next { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
 /* The streak and freeze cards share one head (.qd-card-head): the card's picture big
    (the flame's size), the title in the cards' white display face, the ⓘ at the end. */

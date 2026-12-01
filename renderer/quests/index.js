@@ -429,6 +429,9 @@ export function renderQuestsView(host, tab = "today") {
       if (wk) { if (!wk.disabled) { _weekOffset += Number(wk.dataset.qwk); paintWeek(host); } return; }
       const mo = e.target.closest("[data-qmo]");
       if (mo) { if (!mo.disabled) { _monthOffset += Number(mo.dataset.qmo); paintMonth(host); } return; }
+      // The next TigerSquad step: join, or the support menu.
+      const nx = e.target.closest(".qd-squad-next [data-next]");
+      if (nx) { _ctx.squadNextAct?.(nx.dataset.next, nx); return; }
       // Streak freezes (freezeCardHtml).
       // The ⓘ of the streak and freeze cards: their rules in a window.
       const rb = e.target.closest("[data-qrules]");
@@ -798,6 +801,7 @@ function todayHtml() {
           ${repairStripHtml()}
         </section>
         ${freezeCardHtml()}
+        ${squadNextCardHtml()}
         <section class="qd-card qd-next">
           <span class="icon icon-clock icon-24" aria-hidden="true"></span>
           <div><span class="qd-side-label">${esc(t("questsNextIn"))}</span><b class="qd-side-big">${esc(untilMidnight())}</b></div>
@@ -929,6 +933,12 @@ function repairStripHtml() {
         <span class="qf-action">${esc(t("questsFreezeRepairTitle"))}</span></button>` : "";
 }
 
+// The next TigerSquad level, one step at a time (join → Silver → Gold → Platinum):
+// the app's own ladder card (_ctx.squadNext), none once Platinum.
+function squadNextCardHtml() {
+  const html = _ctx.squadNext?.() || "";
+  return html ? `<section class="qd-squad-next">${html}</section>` : "";
+}
 function freezeCardHtml() {
   const { t, esc } = _ctx;
   const f = _freeze, caps = f?.caps || FREE_CAPS;
