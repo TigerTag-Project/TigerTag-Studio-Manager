@@ -2812,6 +2812,7 @@
   "bblSkipAsking": "Enviando o comando à impressora…",
   "bblSkipOk": "Pronto: a impressora vai pulá-los.",
   "bblSkipNoReply": "A impressora não confirmou. Verifique se o modo desenvolvedor está ativado.",
+  "creSkipNoReply": "A impressora não confirmou. Ela pode estar imprimindo este objeto agora: tente de novo em instantes.",
   "printerModelSearchPh": "Encontre sua impressora…",
   "printerModelSearchEmpty": "Não está na lista — escolha o genérico, ele dá conta.",
   "usbScaleReweigh": "Pesar de novo",

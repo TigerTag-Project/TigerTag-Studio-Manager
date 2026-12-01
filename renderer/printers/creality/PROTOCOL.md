@@ -999,6 +999,27 @@ ipcMain.handle('cre:http', async (_e, ip, method, path, query) => {
 > est masquée pendant une impression active — un mouvement d'axe ruinerait le job. Les
 > consignes de température restent éditables en cours d'impression (réglage légitime).
 
+### 13.2 Sauter des objets (`exclude_object`)
+
+Lu sur une **K2, firmware V1.1.8.3** (le seul modèle essayé : les autres sont « compilé, non testé »).
+
+- **WebSocket 9999** : l'imprimante pousse d'elle-même `objects` (TEXTE JSON : liste de
+  `{ name, center: [x, y], polygon: [[x, y], …] }`, en mm, `y` vers l'arrière du plateau),
+  `excluded_objects` (TEXTE JSON : liste de noms) et `current_object` (un nom). Pas d'image du plateau :
+  Studio le dessine avec les contours.
+- **Moonraker** (même état, en vrai JSON, et la taille du plateau) :
+  `GET /printer/objects/query?exclude_object=&toolhead=axis_minimum,axis_maximum` →
+  `status.exclude_object.{objects, excluded_objects, current_object}` et `status.toolhead.axis_minimum/maximum`.
+  C'est le repli d'un modèle qui ne pousse pas la liste ; la taille du plateau vient toujours de là (aucune table par modèle).
+- **Saut** : `POST /printer/gcode/script?script=EXCLUDE_OBJECT NAME=<nom>` (G-code Klipper standard, via
+  `creHttp` du processus principal). Un nom avec espace ou guillemet est refusé par Studio.
+- ⚠ L'imprimante **refuse l'objet qu'elle imprime à cet instant** : HTTP 200 mais, dans le journal,
+  `// Forbidden EXCLUDE_OBJECT current_print_object:<nom>`. Elle passe d'un objet à l'autre couche par couche :
+  Studio attend que `current_object` change (30 s au plus) avant d'envoyer.
+- **Confirmation** : le nom apparaît dans `excluded_objects` (`// Excluding object <nom>` dans le journal).
+- Le firmware contient aussi une commande WebSocket `excludeObjects` : son format n'a pas été vu, elle n'est pas utilisée.
+- Affichage (`creSkipState`) : impression en cours ou en pause, au moins 2 objets ; bouton dans la rangée du haut, à côté de la lampe.
+
 ---
 
 ## 14. Gestion des erreurs

@@ -2812,6 +2812,7 @@
   "bblSkipAsking": "Opdracht naar de printer sturen…",
   "bblSkipOk": "Klaar: de printer slaat ze over.",
   "bblSkipNoReply": "De printer heeft het niet bevestigd. Controleer of de ontwikkelaarsmodus aan staat.",
+  "creSkipNoReply": "De printer heeft het niet bevestigd. Hij print dit object misschien net: probeer het zo nog eens.",
   "printerModelSearchPh": "Zoek je printer…",
   "printerModelSearchEmpty": "Staat er niet bij — kies de generieke, die doet het prima.",
   "usbScaleReweigh": "Opnieuw wegen",

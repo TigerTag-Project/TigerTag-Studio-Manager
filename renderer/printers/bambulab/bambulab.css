@@ -266,3 +266,10 @@
   50%      { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--bsk-glow) 70%, transparent), 0 0 56px 12px color-mix(in srgb, var(--bsk-glow) 42%, transparent), 0 0 220px 60px color-mix(in srgb, var(--bsk-glow) 22%, transparent), 0 24px 70px rgba(0, 0, 0, .55); }
 }
 @media (prefers-reduced-motion: reduce) { .bsk-dlg { animation: none; } }
+
+/* The same window for a Creality: the plate is drawn from the printer's outlines (printers/creality/skip-dialog.js). */
+.bsk-plate:has(.bsk-svg) { aspect-ratio: auto; max-height: none; background: none; border: none; }
+.bsk-svg { display: block; width: 100%; max-height: 300px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; }
+.bsk-grid { fill: none; stroke: var(--border-soft); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.bsk-obj { cursor: pointer; stroke: var(--border-strong); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.bsk-obj.is-hv { stroke: var(--text); stroke-width: 2px; }

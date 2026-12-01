@@ -2812,6 +2812,7 @@
   "bblSkipAsking": "Sending the command to the printer…",
   "bblSkipOk": "Done: the printer is skipping them.",
   "bblSkipNoReply": "The printer did not confirm. Check that Developer Mode is on.",
+  "creSkipNoReply": "The printer did not confirm. It may be printing this object right now: try again in a moment.",
   "printerModelSearchPh": "Find your printer…",
   "printerModelSearchEmpty": "Not in the list — pick the generic one, it'll do the job.",
   "usbScaleReweigh": "Weigh again",

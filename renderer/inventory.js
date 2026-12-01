@@ -73,6 +73,7 @@ import {
   bambuMotorsOff, bambuFan, bambuFanPct, bambuSetTemp, bambuSetToolTemp, bambuSetSpeedMode,
 } from './printers/bambulab/index.js';
 import { openBambuSkipDialog } from './printers/bambulab/skip-dialog.js';
+import { openCreSkipDialog } from './printers/creality/skip-dialog.js';
 import { renderBambuCamBanner } from './printers/bambulab/widget_camera.js';
 import {
   ffgKey, ffgGetConn, ffgIsOnline,
@@ -36572,6 +36573,14 @@ import { initScreenTools } from './ai/screen-tools.js';
           if (host) host.innerHTML = renderAnycubicLogInner(_activePrinter);
           const countEl = $("acuLogCount");
           if (countEl) countEl.textContent = "0";
+          return;
+        }
+        // Creality — skip objects (small button beside the lamp, shown while a print has 2+ objects).
+        const creSkipBtn = e.target.closest("[data-cre-skip]");
+        if (creSkipBtn && _activePrinter?.brand === "creality") {
+          e.preventDefault(); e.stopPropagation();
+          const conn = creGetConn(creKey(_activePrinter));
+          if (conn) openCreSkipDialog(conn);
           return;
         }
         // Creality — LED toggle (click) + open file sheet (folder button).

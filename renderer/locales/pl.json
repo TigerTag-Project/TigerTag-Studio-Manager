@@ -2840,6 +2840,7 @@
   "bblSkipAsking": "Wysyłanie polecenia do drukarki…",
   "bblSkipOk": "Gotowe: drukarka je pomija.",
   "bblSkipNoReply": "Drukarka nie potwierdziła. Sprawdź, czy tryb dewelopera jest włączony.",
+  "creSkipNoReply": "Drukarka nie potwierdziła. Możliwe, że właśnie drukuje ten obiekt: spróbuj ponownie za chwilę.",
   "printerModelSearchPh": "Znajdź swoją drukarkę…",
   "printerModelSearchEmpty": "Nie ma na liście — wybierz ogólny, da radę.",
   "usbScaleReweigh": "Zważ ponownie",

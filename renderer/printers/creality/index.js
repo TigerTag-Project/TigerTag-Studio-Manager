@@ -197,6 +197,11 @@ export function creConnect(printer) {
       // Peripherals
       lightSw:       null,   // 1 = LED on
       cfsConnect:    null,   // 1 = CFS module plugged in
+      // Skip objects: what the printer says about this print's plate (PROTOCOL.md "Skip objects")
+      objects:         [],   // [{ name, polygon: [[x, y], …] }] in bed mm, y toward the back
+      excludedObjects: [],   // names already skipped
+      currentObject:   null, // the object being printed right now (it changes layer by layer)
+      bed:             null, // { x0, y0, x1, y1 } mm, read once from Moonraker (toolhead axis limits)
       // Fans (percent 0-100) — from the full-state push on connect; updated
       // optimistically on set. Case + side are otherwise chamber-temp auto-controlled.
       modelFanPct:     null, // part-cooling fan
@@ -312,6 +317,7 @@ function creOpenSocket(conn) {
     }
 
     creMergeStatus(conn, obj);
+    creObjectsSync(conn);
     creNotifyChange(conn);
   });
 
@@ -441,8 +447,9 @@ export function creActionFan(printer, key, pct) {
 // lines. Both the request and Moonraker's reply are pushed to the live log
 // so command failures (cold extrude, unknown heater…) are visible on real
 // hardware. Returns true on HTTP 200 without a Klipper error.
-export async function creGcode(printer, script, label) {
-  const conn = _creConns.get(creKey(printer));
+export const creGcode = (printer, script, label) => _creGcodeConn(_creConns.get(creKey(printer)), script, label);
+
+async function _creGcodeConn(conn, script, label) {
   if (!conn || conn.status !== "connected") return false;
   creLogPush(conn, "→", JSON.stringify({ gcode: label || script }));
   try {
@@ -666,6 +673,93 @@ document.getElementById("creFileSheetRefresh")?.addEventListener("click", () => 
 
 // Merge a Creality WS response into conn.data.
 // Faithfully mirrors _connectCrePrinter()'s message handler in the Flutter app.
+// ── Skip objects ──────────────────────────────────────────────────────────
+// The printer pushes `objects` (name + outline of each object, in bed mm), `excluded_objects` and
+// `current_object` on the WebSocket, each as JSON text; Klipper's `exclude_object` says the same
+// through Moonraker, which is the fallback for a model that does not push them and where the bed
+// size comes from. The skip itself is the standard `EXCLUDE_OBJECT NAME=<name>` G-code.
+const _asJson = v => { if (typeof v !== "string") return v; try { return JSON.parse(v); } catch { return null; } };
+
+export function creParseObjects(raw) {
+  const arr = _asJson(raw);
+  if (!Array.isArray(arr)) return [];
+  const out = [];
+  for (const o of arr.slice(0, 100)) {
+    const name = typeof o?.name === "string" ? o.name.slice(0, 80) : "";
+    if (!name) continue;
+    const polygon = (Array.isArray(o.polygon) ? o.polygon : [])
+      .filter(pt => Array.isArray(pt) && Number.isFinite(Number(pt[0])) && Number.isFinite(Number(pt[1])))
+      .map(pt => [Number(pt[0]), Number(pt[1])]);
+    out.push({ name, polygon: polygon.length >= 3 ? polygon : [] });
+  }
+  return out;
+}
+function creParseNames(raw) { const a = _asJson(raw); return Array.isArray(a) ? a.filter(s => typeof s === "string") : []; }
+
+/** The plate's objects and the bed, from Moonraker. Never throws. */
+async function creMoonObjects(conn, withBed) {
+  try {
+    const q = { exclude_object: "" };
+    if (withBed) q.toolhead = "axis_minimum,axis_maximum";
+    const r = await window.electronAPI.creHttp(conn.ip, "GET", "/printer/objects/query", q, 6000);
+    const st = r?.json?.result?.status;
+    if (!st) return;
+    const d = conn.data;
+    if (st.exclude_object) {
+      if (!conn._wsObjects) {
+        d.objects = creParseObjects(st.exclude_object.objects);
+        d.excludedObjects = creParseNames(st.exclude_object.excluded_objects);
+        d.currentObject = st.exclude_object.current_object || null;
+      }
+    } else if (!conn._wsObjects) conn._noObjects = true;   // no exclude_object here: stop asking
+    const lo = st.toolhead?.axis_minimum, hi = st.toolhead?.axis_maximum;
+    if (Array.isArray(lo) && Array.isArray(hi) && hi[0] > lo[0] && hi[1] > lo[1]) d.bed = { x0: lo[0], y0: lo[1], x1: hi[0], y1: hi[1] };
+    creNotifyChange(conn);
+  } catch (_) { /* the next push or poll tries again */ }
+}
+
+// Called on every push: ask Moonraker only for what the WebSocket did not give (the list, the bed).
+function creObjectsSync(conn) {
+  const d = conn.data;
+  if (!_creIsPrinting(d)) {
+    if (d.objects.length || d.excludedObjects.length) { d.objects = []; d.excludedObjects = []; d.currentObject = null; }
+    conn._wsObjects = false; conn._noObjects = false;
+    return;
+  }
+  const needList = !conn._wsObjects && !conn._noObjects;
+  const needBed = !d.bed && !conn._bedAsked && d.objects.length >= 2;
+  if ((!needList && !needBed) || conn._moonBusy || Date.now() - (conn._moonAt || 0) < 6000) return;
+  conn._moonBusy = true; conn._moonAt = Date.now();
+  if (needBed) conn._bedAsked = true;
+  creMoonObjects(conn, needBed).finally(() => { conn._moonBusy = false; });
+}
+
+/** What the skip window needs, or null when objects cannot be skipped now. */
+export function creSkipState(conn) {
+  const d = conn?.data;
+  if (!conn || conn.status !== "connected" || !_creIsPrinting(d) || d.objects.length < 2) return null;
+  return { list: d.objects.map(o => ({ id: o.name, name: o.name })), objects: d.objects, skipped: d.excludedObjects, bed: d.bed };
+}
+
+// The printer refuses to drop the object it is printing this very moment (its log says "Forbidden
+// EXCLUDE_OBJECT current_print_object"), and it moves from one object to the next layer by layer:
+// wait for the object to stop being the current one, at most 30 s.
+async function creWaitNotCurrent(conn, name) {
+  for (let i = 0; i < 75 && conn.data.currentObject === name; i++) await new Promise(r => setTimeout(r, 400));
+  return conn.data.currentObject !== name;
+}
+
+/** Skip these objects (names), one EXCLUDE_OBJECT each; the printer's `excluded_objects` says whether it obeyed. */
+export async function creSkipObjects(conn, names) {
+  for (const name of names) {
+    if (typeof name !== "string" || !/^[^\s"';#\\]+$/.test(name)) return false;   // Klipper takes no space or quote in a name
+    if (!await creWaitNotCurrent(conn, name)) return false;
+    if (!await _creGcodeConn(conn, `EXCLUDE_OBJECT NAME=${name}`, `skip ${name}`)) return false;
+  }
+  if (!conn._wsObjects) await creMoonObjects(conn, false);   // no push to tell us: read the answer now
+  return true;
+}
+
 function creMergeStatus(conn, obj) {
   const d = conn.data;
   const asNum = v => { if (v == null) return null; const n = Number(v); return isNaN(n) ? null : n; };
@@ -748,6 +842,11 @@ function creMergeStatus(conn, obj) {
   // ── Peripherals ───────────────────────────────────────────────────────
   if ("lightSw"    in obj) d.lightSw    = asNum(obj.lightSw);
   if ("cfsConnect" in obj) d.cfsConnect = asNum(obj.cfsConnect);
+
+  // ── Objects of the plate: pushed as JSON TEXT, not as arrays ──────────
+  if ("objects" in obj) { d.objects = creParseObjects(obj.objects); conn._wsObjects = true; }
+  if ("excluded_objects" in obj) d.excludedObjects = creParseNames(obj.excluded_objects);
+  if ("current_object" in obj) d.currentObject = typeof obj.current_object === "string" && obj.current_object ? obj.current_object : null;
 
   // ── Fans (percent) — arrive in the full-state push on connect ─────────
   if ("modelFanPct"     in obj) d.modelFanPct     = asNum(obj.modelFanPct);
@@ -874,6 +973,7 @@ function creLogPush(conn, dir, raw) {
 // updated block-by-block (see _creUpdateLive) instead of rebuilt wholesale.
 function renderCreHead(conn) {
   if (conn.status !== "connected") return "";
+  const skip = creSkipState(conn) ? ctx.esc(ctx.t("bblSkipRow")) : "";
   const ledOn  = conn.data.lightSw === 1;
   const ledTip = ctx.esc(ledOn
     ? (ctx.t("creLedOnTip")  || "Turn off LED")
@@ -886,6 +986,10 @@ function renderCreHead(conn) {
               title="${ctx.esc(ctx.t("creFilesTitle"))}">
         <span class="icon icon-folder icon-16"></span>
       </button>
+      ${skip ? `<button type="button" class="cre-action-btn cre-action-btn--skip" data-cre-skip="1"
+              aria-label="${skip}" data-acu-tip="${skip}">
+        <span class="icon icon-skip-forward icon-16" aria-hidden="true"></span>
+      </button>` : ""}
       <button type="button"
               class="cre-action-btn cre-action-btn--led${ledOn ? " cre-action-btn--led-on" : ""}"
               data-cre-action="led" title="${ledTip}">
