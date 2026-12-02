@@ -6004,6 +6004,44 @@ import { initScreenTools } from './ai/screen-tools.js';
     });
   }
 
+  /* Why support, for an account below Gold: after 3 days of use, then every 3 days, 3 min
+     into a session and never over another window, one window says what supporting changes
+     — TigerSystem stays free, no ads, no data sold — what Gold (5) and Platinum (25) bring,
+     with their badges, and links the Hub's transparency page (where the money goes). Only "I support"
+     (the support chooser) or "Later" close it; either way it comes back 3 days later on this
+     computer, and never once the account is Gold or Platinum. */
+  const SUPPORT_ASK_EVERY = 3 * 864e5, SUPPORT_ASK_DELAY_MS = 180e3;
+  const _supportAskKey = uid => `tigertag.supportAsk.${uid}`;
+  let _supportAskTimer = null;
+  const _belowGold = () => { const tier = _ownSquadTier(); return !state.supporter && tier !== "gold" && tier !== "platinum"; };
+  function _maybeAskSupport() {
+    clearTimeout(_supportAskTimer);
+    const uid = state.activeAccountId;
+    if (!uid || !_belowGold() || !_communityDelayElapsed(3)) return;
+    let next = 0;
+    try { next = Number(localStorage.getItem(_supportAskKey(uid))) || 0; } catch (_) {}
+    _supportAskTimer = setTimeout(() => _askSupport(uid), Math.max(SUPPORT_ASK_DELAY_MS, next - Date.now()));
+  }
+  function _askSupport(uid) {
+    if (uid !== state.activeAccountId || !_belowGold()) return;
+    if (document.querySelector(".dlg, .squad-invite, .tc-reveal, .modal-overlay.open, .support-menu")) { _supportAskTimer = setTimeout(() => _askSupport(uid), 60e3); return; }
+    try { localStorage.setItem(_supportAskKey(uid), String(Date.now() + SUPPORT_ASK_EVERY)); } catch (_) {}
+    const why = (icon, key) => `<li><span class="icon icon-${icon} icon-16" aria-hidden="true"></span><span>${esc(t(key))}</span></li>`;
+    const badge = (tier, key) => `<li><img class="sqn-why-badge" src="${esc(SQUAD_ASSETS[tier])}" alt="" aria-hidden="true"><span>${esc(t(key))}</span></li>`;
+    const transparency = `https://tigersystem.io/${state.lang || "en"}/transparency`;
+    openDialog({
+      look: "notice", cls: "squad-notice--support", art: "tigersquad/squad-notice/tiger-support", dismissible: false,
+      title: t("supportAskTitle"), text: t("supportAskText"),
+      // What a gift pays for, then the two levels it opens with their badges, and where the money goes.
+      body: `<ul class="sqn-why">${why("heart-fill", "supportAskWhy1")}${badge("gold", "supportAskWhy2")}${badge("platinum", "supportAskWhy3")}</ul>
+        <button type="button" class="sqn-why-link" data-transparency>${esc(t("supportAskTransparency"))}<span class="icon icon-arrow-up-right icon-12" aria-hidden="true"></span></button>`,
+      // The page about the costs opens in the browser; the window stays (only an action closes it).
+      wire: card => card.querySelector("[data-transparency]")?.addEventListener("click", () => window.electronAPI?.openExternal?.(transparency)),
+      actions: [{ id: "yes", label: t("supportAskYes"), kind: "primary", focus: true }, { id: "later", label: t("reviewAskLater") }],
+      onAction: (id, close) => { close(); if (id === "yes") setTimeout(() => _openCoffee(null), 180); },
+    });
+  }
+
   // "Buy me a coffee" — every entry point (sidebar / About / What's New) opens
   // the page directly and marks the nudge done, so we never pester someone who
   // already visited it.
@@ -7707,6 +7745,8 @@ import { initScreenTools } from './ai/screen-tools.js';
     const m = document.createElement("div");
     m.className = "support-menu";
     m.setAttribute("role", "menu");
+    // The supporter code and "Already gave?" tie a gift to the account: shown to every account
+    // below Platinum, a Gold included — its next gifts count towards Platinum (25 in all).
     // Laid out like the Hub's support page (tigersystem.io/transparency): the ask in one
     // headline, what a gift keeps running, PayPal first and recommended, the others beside.
     const pay = (id, logo, name) => `
@@ -7724,13 +7764,13 @@ import { initScreenTools } from './ai/screen-tools.js';
         <span class="support-opt-rec">${esc(t("supportRecommended"))}</span>
         <img src="../assets/svg/logos/logo_paypal.svg" alt="" aria-hidden="true"><b>${esc(t("supportPaypalCta"))}</b></button>
       <div class="support-opt-row">${pay("kofi", "logo_kofi.svg", "Ko-fi")}${pay("bmc", "logo_buy_me_coffee.svg", "Buy Me a Coffee")}</div>
-      ${!state.supporter && state.activeAccountId ? `
+      ${state.activeAccountId && _ownSquadTier() !== "platinum" ? `
       <div class="support-menu-code">
         <span>${esc(t("supportCodeHint"))}</span>
         <button type="button" class="support-code-chip${_supporterCodeCached() ? "" : " is-loading"}" data-support-copy="${esc(_supporterCodeCached() || "")}"><span>${esc(_supporterCodeCached() || "TS-····-····")}</span><span class="icon icon-copy icon-12" aria-hidden="true"></span></button>
       </div>` : ""}
       ${!anchor?.closest?.(".squad-invite") ? _supportSquadRowHTML() : ""}
-      ${!state.supporter && state.activeAccountId ? `
+      ${state.activeAccountId && _ownSquadTier() !== "platinum" ? `
       <details class="support-claim">
         <summary>${esc(t("supportClaimToggle"))}</summary>
         <form class="support-claim-form">
@@ -47537,6 +47577,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       _maybePromptAvatar();
       _maybeNudgeCommunity();
       _maybeAskReview();
+      _maybeAskSupport();
 
       // The public profile is NOT republished at sign-in: it is written only by
       // the server (setProfile) and read live from userProfiles/{uid}. Never

@@ -828,6 +828,16 @@
 .sqn-kicker { margin-bottom: -14px; font-size: 14px; font-weight: 600; color: var(--tsq-muted); }
 .sqn-when { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 12px; text-align: left; background: var(--tsq-bg2); border: 1px solid var(--tsq-line); }
 .sqn-when > small { font-size: 12px; color: var(--tsq-muted); }
+/* Why support (inventory.js _askSupport): three short reasons, an icon each. */
+.sqn-why { list-style: none; margin: -2px 0 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; border-radius: 12px;
+  text-align: left; background: var(--tsq-bg2); border: 1px solid var(--tsq-line); }
+.sqn-why li { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.4; color: var(--tsq-text); }
+.sqn-why .icon { flex-shrink: 0; margin-top: 1px; background: var(--game-orange); }
+.sqn-why-badge { flex-shrink: 0; width: 26px; height: auto; aspect-ratio: 1; margin: -4px 0 -4px -5px; }   /* the Gold / Platinum badge on its line */
+.sqn-why-link { align-self: center; display: inline-flex; align-items: center; gap: 6px; margin-top: -4px; padding: 4px 8px; border: 0; border-radius: 8px;
+  background: none; color: var(--tsq-muted); font: 600 12.5px/1 inherit; cursor: pointer; }
+.sqn-why-link:hover { color: var(--tsq-text); background: var(--tsq-bg2); }
+.sqn-why-link .icon { background: currentColor; }
 /* Trustpilot review (inventory.js _askReview): the tiger with its speech bubble greets once,
    and where the review goes in one small line. */
 .squad-notice--review .sqn-art { animation: sqnReviewHi .9s .2s ease-out both; transform-origin: 50% 100%; }

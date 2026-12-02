@@ -307,3 +307,6 @@ The Colours | Series selector: `gridGroupColors`, `gridGroupSeries`, its aria-la
 
 ### TigerSquad next-step moments
 `squadHowShort_<tier>` (bronze, silver, gold, platinum — appended to `themeStyleLocked` on a locked colour style or the intensity slider), `questsStreakLostGold` (`{{days}}`: a streak gone out below Gold, `repairStripHtml`) and its button `questsBecomeGold` (members below Gold; a non-member sees `squadJoin`), `questsFreezeErrSquad` (buying a freeze outside the TigerSquad). The flame-out window (`renderer/quests/index.js` `askRelight`): `questsFlameOutTitle`, `questsFlameOutRelight` (Gold / Platinum, button `questsFreezeRepair`), `questsFlameOutGold` (below Gold, button `questsBecomeGold` or `squadJoin`), `squadLaterCta`. The next level offered to a member (`_squadUpsell`: feedback panel card, support menu row, account menu): `xpNextTitle`, `squadHowShort_<tier>`, and the buttons `questsBecomeGold` / `squadBecomePlatinum`.
+
+### Support window below Gold (renderer/inventory.js `_askSupport`)
+`supportAskTitle`, `supportAskText`, `supportAskWhy1` (what a gift pays for), `supportAskWhy2` (Gold from 5 €, with its badge), `supportAskWhy3` (Platinum from 25 €, with its badge), `supportAskYes` (opens the support chooser), `supportAskTransparency` (the Hub's transparency page), and `reviewAskLater` for "Later".
