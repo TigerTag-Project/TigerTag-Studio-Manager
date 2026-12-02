@@ -220,6 +220,8 @@ export function bambuConnect(printer, { skipCam = false } = {}) {
       lastCamUrl:    null,
       lastCamBuf:    null,
       printPreviewUrl: null,   // current print's model preview (data-URI), fetched via FTPS
+      skippedObjects: [],      // identify_id of the objects the printer skipped (print.s_obj)
+      skipPlate: null,         // { key, list: [{ id, name }], pick } read from the .3mf (LAN only)
     },
   };
   _bambuConns.set(key, conn);
@@ -317,6 +319,26 @@ export function bambuPrintControl(conn, action) {
   if (!conn || !["pause", "resume", "stop"].includes(action)) return;
   _publish(conn, { print: { sequence_id: _nextSeq(), command: action } });
 }
+
+/** Skip objects (PROTOCOL.md §5.7): `ids` are identify_id numbers. LAN only. */
+export function bambuSkipObjects(conn, ids) {
+  if (!conn || conn.cloud || !Array.isArray(ids)) return;
+  const list = ids.map(Number).filter(Number.isFinite);
+  if (!list.length) return;
+  _publish(conn, { print: { sequence_id: _nextSeq(), command: "skip_objects", obj_list: list } });
+}
+
+/** What "skip objects" can show for this printer right now, or null when it must stay hidden:
+ *  a LAN printer, printing or paused, whose plate (read from its .3mf) has at least two objects. */
+export function bambuSkipState(conn) {
+  const sp = conn?.data?.skipPlate;
+  if (!conn || conn.cloud || conn.status !== "connected" || !sp || sp.list.length < 2) return null;
+  if (sp.key !== conn._thumbKey) return null;                       // the plate read belongs to another job
+  if (conn.data.printState !== "printing" && conn.data.printState !== "paused") return null;
+  const skipped = conn.data.skippedObjects || [];
+  return { list: sp.list, pick: sp.pick, skipped, left: sp.list.filter(o => !skipped.includes(o.id)).length };
+}
+
 
 /** Send one or more raw G-code lines (joined by \n, trailing \n appended). */
 function _bblGcode(conn, lines) {
@@ -807,17 +829,19 @@ function _bblFetchCloudCover(conn) {
 function _bblFetchThumbnail(conn, rawFile, plateIdx) {
   if (!window.bambulab?.fetchThumbnail || !conn?.ip || !conn?.password || !rawFile) return;
   const key = `${rawFile}|${plateIdx ?? ""}`;
-  if (conn._thumbKey === key && conn.data.printPreviewUrl) return; // already have it
+  if (conn._thumbKey === key && (conn.data.printPreviewUrl || conn.data.skipPlate)) return; // already have it
   if (conn._thumbInFlight) return;
   const now = Date.now();
   if (conn._thumbTryKey === key && now - (conn._thumbTryAt || 0) < 10000) return; // retry throttle
   conn._thumbTryKey = key; conn._thumbTryAt = now; conn._thumbInFlight = true;
-  window.bambulab.fetchThumbnail({ ip: conn.ip, accessCode: conn.password, fileHint: rawFile, plateIdx })
+  // `objects: true` asks the same download for the plate's objects too (skip objects, §5.7).
+  window.bambulab.fetchThumbnail({ ip: conn.ip, accessCode: conn.password, fileHint: rawFile, plateIdx, objects: true })
     .then((res) => {
       conn._thumbInFlight = false;
-      if (res?.ok && res.dataUri) {
+      if (res?.ok && (res.dataUri || res.objects)) {
         conn._thumbKey = key;
-        conn.data.printPreviewUrl = res.dataUri;
+        if (res.dataUri) conn.data.printPreviewUrl = res.dataUri;
+        conn.data.skipPlate = res.objects?.length ? { key, list: res.objects, pick: res.pick || null } : null;
         _bblNotify(conn);
       }
     })
@@ -843,6 +867,9 @@ function _bblMerge(conn, msg) {
   // Layers
   if (typeof p.layer_num      === "number") d.layerNum      = p.layer_num;
   if (typeof p.total_layer_num === "number") d.totalLayerNum = p.total_layer_num;
+
+  // Objects skipped so far (PROTOCOL.md §5.7): a list of identify_id.
+  if (Array.isArray(p.s_obj)) d.skippedObjects = p.s_obj.map(Number).filter(Number.isFinite);
 
   // Filename (first non-empty field wins). Keep the RAW path too — it's the FTPS
   // hint for the thumbnail fetch (exact name looked up in /model, then /cache, /).
@@ -1259,7 +1286,7 @@ export function renderBambuLiveInner(p) {
   return `
     ${unbound}
     ${renderBambuJobCard(p, conn)}
-    ${renderBambuControlCard(p, conn)}
+    ${renderBambuControlCard(p, conn, { skip: !!bambuSkipState(conn) })}
     ${renderBambuTempCard(conn, heatedChamber)}
     ${renderBambuFilamentCard(p, conn)}`;
 }

@@ -290,6 +290,34 @@ L'état revient en push dans `print.spd_lvl`.
 
 ---
 
+### 5.7 Sauter des objets (skip_objects, LAN seulement)
+
+Pendant une impression de **2 objets ou plus** sur le même plateau, on peut en annuler un seul.
+```json
+{ "print": { "sequence_id": "N", "command": "skip_objects", "obj_list": [1204, 1206] } }
+```
+`obj_list` = les `identify_id` des objets à sauter (entiers). Irréversible : un objet sauté ne
+reprend pas. L'imprimante rapporte les objets déjà sautés dans le push `print.s_obj` (liste
+d'entiers, cumulative pour l'impression en cours) : c'est **la seule confirmation**, Studio
+n'affiche « sauté » qu'après l'avoir lue.
+
+Où trouver les objets : dans le `.3mf` téléchargé en FTPS pour la miniature (§11) —
+- `Metadata/slice_info.config` : un `<object identify_id="…" name="…" skipped="true|false"/>` par
+  objet du `<plate>` (Studio ignore les objets déjà `skipped="true"`, borne à 100 objets et 80
+  caractères de nom) ;
+- `Metadata/pick_N.png` : le plateau où chaque objet est peint d'une couleur unie, `id = B<<16 |
+  G<<8 | R`. Un clic sur l'image lit le pixel (les pixels semi-transparents sont ignorés) et
+  retrouve l'objet ; sans objet reconnu sur l'image, la fenêtre n'affiche que la liste.
+
+Conditions d'affichage (`bambuSkipState`) : imprimante **LAN** connectée (le mode cloud n'affiche
+rien), impression en cours ou en pause, au moins 2 objets, `.3mf` du plateau courant lu.
+
+⚠ Sur firmware récent, la commande peut être ignorée tant que le **mode développeur LAN** est
+désactivé. Studio ne sait pas le détecter : il attend 8 s l'écho `s_obj`, sinon affiche que
+l'imprimante n'a pas confirmé et rappelle ce mode.
+
+---
+
 ## 6. Format des messages PUSH (report)
 
 Tous les messages reçus sur `device/{serialNumber}/report` sont du JSON. La racine contient généralement une clé `print` avec les données d'état.

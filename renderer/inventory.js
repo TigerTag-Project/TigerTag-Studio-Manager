@@ -72,6 +72,7 @@ import {
   bambuPrintControl, bambuLight, bambuMove, bambuHome,
   bambuMotorsOff, bambuFan, bambuFanPct, bambuSetTemp, bambuSetToolTemp, bambuSetSpeedMode,
 } from './printers/bambulab/index.js';
+import { openBambuSkipDialog } from './printers/bambulab/skip-dialog.js';
 import { renderBambuCamBanner } from './printers/bambulab/widget_camera.js';
 import {
   ffgKey, ffgGetConn, ffgIsOnline,
@@ -34953,6 +34954,7 @@ import { initScreenTools } from './ai/screen-tools.js';
   // _printerCtx at call time (not at import time), so this is always ready.
   Object.assign(_printerCtx, {
     esc, t,
+    setupHoldToConfirm,   // the skip objects window holds its confirmation like every irreversible action
     // toast() wants a host element first; the printer modules only have a message.
     toast: (msg, _type) => _flashMessage(String(msg || "")),
     isForcedOffline: (key) => _ppForcedOfflineKeys.has(key),
@@ -36280,6 +36282,13 @@ import { initScreenTools } from './ai/screen-tools.js';
         if (bblPrintBtn && _activePrinter?.brand === "bambulab") {
           const conn = bambuGetConn(bambuKey(_activePrinter));
           if (conn) bambuPrintControl(conn, bblPrintBtn.dataset.bblPrint);
+          return;
+        }
+        // Skip objects (LAN only): the compact row under the filaments opens the window.
+        const bblSkipBtn = e.target.closest("[data-bbl-skip]");
+        if (bblSkipBtn && _activePrinter?.brand === "bambulab") {
+          const conn = bambuGetConn(bambuKey(_activePrinter));
+          if (conn) openBambuSkipDialog(conn);
           return;
         }
         // Temperature target: click pill → inline number input (preheat).

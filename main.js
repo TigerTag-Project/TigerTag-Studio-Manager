@@ -3563,7 +3563,56 @@ function _bblExtractPlatePng(zipBuf, plateIdx) {
   });
 }
 
-ipcMain.handle('bambulab:fetch-thumbnail', async (_evt, { ip, accessCode, fileHint, plateIdx } = {}) => {
+// The objects of a plate, for "skip objects" (PROTOCOL.md §5.7): Metadata/slice_info.config lists
+// each one (identify_id + name) and Metadata/pick_N.png paints each one in its own colour
+// (id = B<<16 | G<<8 | R), which is how a tap on the picture finds its object.
+function _bblExtractObjects(zipBuf, plateIdx) {
+  return new Promise((resolve) => {
+    let yauzl; try { yauzl = require('yauzl'); } catch { return resolve(null); }
+    yauzl.fromBuffer(zipBuf, { lazyEntries: true }, (err, zip) => {
+      if (err || !zip) return resolve(null);
+      const found = {};
+      const readEntryToBuf = (entry, cb) => zip.openReadStream(entry, (e, rs) => {
+        if (e || !rs) return cb(null);
+        const c = []; rs.on('data', d => c.push(d)); rs.on('end', () => cb(Buffer.concat(c))); rs.on('error', () => cb(null));
+      });
+      zip.on('entry', (entry) => {
+        const n = entry.fileName.toLowerCase();
+        if (n === 'metadata/slice_info.config' || /^metadata\/pick_\d+\.png$/.test(n)) {
+          return readEntryToBuf(entry, (b) => { if (b) found[n] = b; zip.readEntry(); });
+        }
+        zip.readEntry();
+      });
+      zip.on('end', () => { try { zip.close(); } catch {} resolve(_bblParseObjects(found, plateIdx)); });
+      zip.readEntry();
+    });
+  });
+}
+function _bblParseObjects(found, plateIdx) {
+  const xml = found['metadata/slice_info.config']?.toString('utf8');
+  if (!xml) return null;
+  const want = String(Number(plateIdx) || '');
+  let plateXml = null, plateNo = null, m;
+  const plateRe = /<plate>([\s\S]*?)<\/plate>/g;
+  while ((m = plateRe.exec(xml))) {
+    const idx = (m[1].match(/<metadata\s+key="index"\s+value="(\d+)"/) || [])[1];
+    if (!plateXml || (want && idx === want)) { plateXml = m[1]; plateNo = idx; if (want && idx === want) break; }
+  }
+  if (!plateXml) return null;
+  const unesc = (v) => String(v).replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const objects = [];
+  const objRe = /<object\b([^>]*?)\/?>/g;
+  while ((m = objRe.exec(plateXml)) && objects.length < 100) {
+    const a = {};
+    m[1].replace(/([\w:-]+)="([^"]*)"/g, (_, k, v) => { a[k] = v; return ''; });
+    if (a.skipped === 'true' || !/^\d+$/.test(a.identify_id || '')) continue;
+    objects.push({ id: Number(a.identify_id), name: unesc(a.name || '').slice(0, 80) });
+  }
+  const pick = found[`metadata/pick_${plateNo || 1}.png`] || null;
+  return { objects, pick: pick ? `data:image/png;base64,${pick.toString('base64')}` : null };
+}
+
+ipcMain.handle('bambulab:fetch-thumbnail', async (_evt, { ip, accessCode, fileHint, plateIdx, objects: wantObjects } = {}) => {
   if (!ip || !accessCode) return { ok: false, error: 'missing ip/accessCode' };
   let FTP; try { FTP = require('basic-ftp'); } catch { return { ok: false, error: 'basic-ftp not installed' }; }
   const { Writable } = require('stream');
@@ -3611,8 +3660,11 @@ ipcMain.handle('bambulab:fetch-thumbnail', async (_evt, { ip, accessCode, fileHi
     }
     if (!zipBuf || !zipBuf.length) return { ok: false, error: 'no .3mf found on printer' };
     const png = await _bblExtractPlatePng(zipBuf, plateIdx);
-    if (!png) return { ok: false, error: 'no plate thumbnail in .3mf' };
-    return { ok: true, dataUri: `data:image/png;base64,${png.toString('base64')}` };
+    // The same download also serves the plate's objects (one FTPS session, not two).
+    const objs = wantObjects ? await _bblExtractObjects(zipBuf, plateIdx) : null;
+    if (!png && !objs) return { ok: false, error: 'no plate thumbnail in .3mf' };
+    return { ok: true, dataUri: png ? `data:image/png;base64,${png.toString('base64')}` : null,
+             ...(objs ? { objects: objs.objects, pick: objs.pick } : {}) };
   } catch (e) {
     return { ok: false, error: e?.message || String(e) };
   } finally {
