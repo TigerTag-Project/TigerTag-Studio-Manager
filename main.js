@@ -4075,6 +4075,7 @@ ipcMain.handle('cre:http', async (_evt, ip, method, path, query, timeoutMs) => {
   const ALLOWED = [
     /^\/printer\/gcode\/script$/,
     /^\/printer\/print\/start$/,
+    /^\/printer\/objects\/query$/,
     /^\/server\/files\/gcodes\/.+/,
   ];
   if (!ALLOWED.some((rx) => rx.test(p))) {

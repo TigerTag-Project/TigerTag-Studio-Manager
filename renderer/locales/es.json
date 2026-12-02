@@ -2823,6 +2823,7 @@
   "bblSkipAsking": "Enviando la orden a la impresora…",
   "bblSkipOk": "Hecho: la impresora los omite.",
   "bblSkipNoReply": "La impresora no lo confirmó. Comprueba que el modo desarrollador esté activado.",
+  "creSkipNoReply": "La impresora no lo confirmó. Quizá esté imprimiendo este objeto ahora mismo: inténtalo de nuevo en un momento.",
   "printerModelSearchPh": "Busca tu impresora…",
   "printerModelSearchEmpty": "No está en la lista: elige el genérico, cumple de sobra.",
   "usbScaleReweigh": "Volver a pesar",

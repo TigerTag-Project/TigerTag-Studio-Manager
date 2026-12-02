@@ -18,9 +18,16 @@ const { mjpeg, snapshot, listen, routeLowPort, runGcode } = require('./common');
 
 const FILE = id => `${id}.gcode`;
 const GCODE_DIR = '/usr/data/printer_data/gcodes';
+// The demo plate: four cubes of 26 mm around the middle of the bed, as Creality Print lays out a
+// multi-object job. The real printer pushes them as JSON TEXT (not arrays), `y` toward the back.
+const BED = 350;   // the demo model is a K2 Plus
+const CUBES = [0, 1, 2, 3].map(i => {
+  const cx = BED / 2 + (i % 2 ? 14 : -14), cy = BED / 2 + (i < 2 ? 14 : -14);
+  return { name: `CUBE_ID_${i}_COPY_0`, center: [cx, cy], polygon: [[cx - 13, cy - 13], [cx + 13, cy - 13], [cx + 13, cy + 13], [cx - 13, cy + 13], [cx - 13, cy - 13]] };
+});
 const cfsColor = c => `#0${String(c || '').replace(/^#/, '').slice(-6).toLowerCase()}`;
 
-function status(m, fans) {
+function status(m, fans, skipped = [], pushObjects = true) {
   const n = m.nozzles()[0], bed = m.heaters.bed, ch = m.heaters.chamber, active = m.print && m.phase !== 'idle';
   return {
     nozzleTemp: n.cur.toFixed(2), targetNozzleTemp: n.target,
@@ -35,6 +42,10 @@ function status(m, fans) {
     layer: active ? m.layer : 0, TotalLayer: active ? m.print.layersTotal : 0,
     printFileName: active ? `${GCODE_DIR}/${FILE(m.print.id)}` : '',
     lightSw: m.light ? 1 : 0, cfsConnect: 1,
+    ...(active && pushObjects ? {
+      objects: JSON.stringify(CUBES), excluded_objects: JSON.stringify(skipped),
+      current_object: (CUBES.find(c => !skipped.includes(c.name)) || {}).name || '',
+    } : {}),
     modelFanPct: m.fan, caseFanPct: fans.case, auxiliaryFanPct: fans.aux,
     curFeedratePct: m.speedPct, curFlowratePct: 100,
     curPosition: `X:${m.position.x.toFixed(2)} Y:${m.position.y.toFixed(2)} Z:${m.position.z.toFixed(2)}`,
@@ -70,6 +81,14 @@ async function start({ machine: m, address: host, library, record = {} }) {
   const fans = { case: 0, aux: 0 };
   const cfs = { vendor: [], ext: { vendor: 'Generic', type: 'PLA', color: '#0ffffff' } };
   const mode = { relative: false };
+  const skipped = [];                                  // names the print has dropped (EXCLUDE_OBJECT)
+  const pushObjects = !record.moonrakerOnly;           // a model that only answers through Moonraker
+  const gcodeExtra = (cmd, p) => {
+    if (cmd !== 'EXCLUDE_OBJECT') return false;
+    if (!CUBES.some(c => c.name === p.NAME)) throw new Error(`Unknown object '${p.NAME}'`);
+    if (!skipped.includes(p.NAME)) skipped.push(p.NAME);
+    return true;
+  };
   const closers = [];
   const camStreams = new Set();
 
@@ -85,10 +104,10 @@ async function start({ machine: m, address: host, library, record = {} }) {
       const p = msg.params || {};
       if (msg.method === 'get') {
         if (p.printerInfo) {
-          ws.send(JSON.stringify({ hostname: `K2Plus-DEMO${m.id.slice(0, 4)}`, model: 'K2 Plus', modelVersion: 'demo', deviceSn: `DEMO${m.id.slice(0, 10).toUpperCase()}`, ...status(m, fans) }));
+          ws.send(JSON.stringify({ hostname: `K2Plus-DEMO${m.id.slice(0, 4)}`, model: 'K2 Plus', modelVersion: 'demo', deviceSn: `DEMO${m.id.slice(0, 10).toUpperCase()}`, ...status(m, fans, skipped, pushObjects) }));
           return;
         }
-        ws.send(JSON.stringify(status(m, fans)));
+        ws.send(JSON.stringify(status(m, fans, skipped, pushObjects)));
         if (p.boxsInfo) ws.send(JSON.stringify(boxsInfo(m, cfs)));
         if (p.getGcodeFileInfo2 || p.reqGcodeList) ws.send(JSON.stringify(fileList(library)));
         return;
@@ -102,7 +121,7 @@ async function start({ machine: m, address: host, library, record = {} }) {
         if (fan) {
           const pct = Math.round(Number(fan[2]) / 2.55);
           if (fan[1] === '0') m.setFan(pct); else if (fan[1] === '1') fans.case = pct; else fans.aux = pct;
-        } else { try { runGcode(m, g, mode); } catch (_) {} }
+        } else { try { runGcode(m, g, mode, gcodeExtra); } catch (_) {} }
       }
       if (p.modifyMaterial) {
         const mm = p.modifyMaterial;
@@ -111,7 +130,7 @@ async function start({ machine: m, address: host, library, record = {} }) {
           if (m.setSlot(Number(mm.id), { material: mm.type, color, empty: false }) && mm.vendor != null) cfs.vendor[Number(mm.id)] = mm.vendor;
         } else cfs.ext = { vendor: mm.vendor || 'Generic', type: mm.type || '', color: `#0${color.slice(1).toLowerCase()}` };
       }
-      ws.send(JSON.stringify(status(m, fans)));
+      ws.send(JSON.stringify(status(m, fans, skipped, pushObjects)));
       if (p.modifyMaterial || p.feedInOrOut) ws.send(JSON.stringify(boxsInfo(m, cfs)));
     });
   });
@@ -119,7 +138,8 @@ async function start({ machine: m, address: host, library, record = {} }) {
   let tick = 0;
   const pushT = setInterval(() => {
     tick++;
-    sendAll(status(m, fans));
+    if (!m.print || m.phase === 'idle') skipped.length = 0;
+    sendAll(status(m, fans, skipped, pushObjects));
     if (tick % 5 === 0) sendAll(boxsInfo(m, cfs));
     if (tick % 10 === 0) sendAll({ ModeCode: 'heart_beat' });
   }, 1000);
@@ -133,7 +153,14 @@ async function start({ machine: m, address: host, library, record = {} }) {
       const ok = r => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ result: r })); };
       const err = msg => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: { code: 400, message: msg } })); };
       req.resume();
-      if (p === '/printer/gcode/script') { try { runGcode(m, u.searchParams.get('script'), mode); return ok('ok'); } catch (e) { return err(e.message); } }
+      if (p === '/printer/gcode/script') { try { runGcode(m, u.searchParams.get('script'), mode, gcodeExtra); return ok('ok'); } catch (e) { return err(e.message); } }
+      if (p === '/printer/objects/query') {
+        const q = u.searchParams, out = {};
+        const active = m.print && m.phase !== 'idle';
+        if (q.has('exclude_object')) out.exclude_object = { objects: active ? CUBES : [], excluded_objects: skipped.slice(), current_object: null };
+        if (q.has('toolhead')) out.toolhead = { axis_minimum: [0, 0, -5, 0], axis_maximum: [BED, BED, 350, 0] };
+        return ok({ eventtime: 0, status: out });
+      }
       if (p === '/printer/print/start') {
         if (m.isBusy) return err('Printer is busy');
         m.start(String(u.searchParams.get('filename') || '').split('/').pop().replace(/\.gcode$/, '') || undefined);

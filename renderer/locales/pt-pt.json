@@ -2823,6 +2823,7 @@
   "bblSkipAsking": "A enviar o comando à impressora…",
   "bblSkipOk": "Feito: a impressora vai saltá-los.",
   "bblSkipNoReply": "A impressora não confirmou. Verifica se o modo de programador está ativo.",
+  "creSkipNoReply": "A impressora não confirmou. Pode estar a imprimir este objeto neste momento: tenta de novo daqui a pouco.",
   "printerModelSearchPh": "Encontra a tua impressora…",
   "printerModelSearchEmpty": "Não está na lista — escolhe o genérico, serve perfeitamente.",
   "usbScaleReweigh": "Pesar outra vez",

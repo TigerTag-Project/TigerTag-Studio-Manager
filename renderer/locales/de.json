@@ -2823,6 +2823,7 @@
   "bblSkipAsking": "Befehl wird an den Drucker gesendet …",
   "bblSkipOk": "Erledigt: Der Drucker überspringt sie.",
   "bblSkipNoReply": "Der Drucker hat nicht bestätigt. Prüfe, ob der Entwicklermodus aktiv ist.",
+  "creSkipNoReply": "Der Drucker hat nicht bestätigt. Vielleicht druckt er dieses Objekt gerade: Versuche es gleich noch einmal.",
   "printerModelSearchPh": "Finde deinen Drucker…",
   "printerModelSearchEmpty": "Nicht in der Liste — nimm das generische Modell, das passt schon.",
   "usbScaleReweigh": "Neu wiegen",

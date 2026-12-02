@@ -2817,6 +2817,7 @@
   "bblSkipAsking": "正在向打印机发送指令…",
   "bblSkipOk": "完成：打印机将跳过这些对象。",
   "bblSkipNoReply": "打印机未确认。请检查是否已开启开发者模式。",
+  "creSkipNoReply": "打印机没有确认。它可能正在打印这个对象：请稍后再试。",
   "printerModelSearchPh": "查找你的打印机……",
   "printerModelSearchEmpty": "列表里没有 —— 选通用型号就行。",
   "usbScaleReweigh": "重新称重",

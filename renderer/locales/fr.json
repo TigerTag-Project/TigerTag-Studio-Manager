@@ -2823,6 +2823,7 @@
   "bblSkipAsking": "Envoi de la commande à l'imprimante…",
   "bblSkipOk": "C'est fait : l'imprimante les saute.",
   "bblSkipNoReply": "L'imprimante n'a pas confirmé. Vérifie que le mode Développeur est activé.",
+  "creSkipNoReply": "L'imprimante n'a pas confirmé. Elle imprime peut-être cet objet en ce moment : réessaie dans un instant.",
   "printerModelSearchPh": "Trouve ton imprimante…",
   "printerModelSearchEmpty": "Pas dans la liste — prends le modèle générique, il fera l'affaire.",
   "usbScaleReweigh": "Re-peser",

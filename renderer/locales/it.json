@@ -2823,6 +2823,7 @@
   "bblSkipAsking": "Invio del comando alla stampante…",
   "bblSkipOk": "Fatto: la stampante li salta.",
   "bblSkipNoReply": "La stampante non ha confermato. Controlla che la modalità sviluppatore sia attiva.",
+  "creSkipNoReply": "La stampante non ha confermato. Forse sta stampando questo oggetto proprio ora: riprova tra un momento.",
   "printerModelSearchPh": "Trova la tua stampante…",
   "printerModelSearchEmpty": "Non è in lista: scegli quello generico, fa il suo lavoro.",
   "usbScaleReweigh": "Ripesa",
