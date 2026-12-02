@@ -15,6 +15,7 @@
  */
 import { questBump } from "../../quests/index.js";
 import { ctx } from '../context.js';
+import { bambuError } from './errors.js';
 import { registerBrand } from '../registry.js';
 import { meta, schema, helper } from './settings.js';
 import { renderBambuJobCard, renderBambuTempCard, renderBambuFilamentCard, renderBambuControlCard, bambuBayCount, bambuHasExt } from './cards.js';
@@ -206,6 +207,9 @@ export function bambuConnect(printer, { skipCam = false } = {}) {
     // flash to zero while the MQTT handshake completes and pushall arrives.
     // Clear the camera frame state — the stream is being restarted.
     data: _prevData ? { ..._prevData, lastCamUrl: null, lastCamBuf: null } : {
+      printError:    0,     // `print_error`, `hms`, `stg_cur`: read by errors.js
+      hms:           [],
+      stageId:       null,
       printState:    null,
       printFilename: null,
       progress:      0,
@@ -857,6 +861,11 @@ function _bblMerge(conn, msg) {
   const st = _normState(p);
   if (st != null) d.printState = st;
 
+  // Problems and the stage (errors.js). A push may omit them: only what is there replaces.
+  if (p.print_error != null) d.printError = Number(p.print_error) || 0;
+  if (Array.isArray(p.hms)) d.hms = p.hms.slice(0, 20).map(h => ({ attr: Number(h?.attr) || 0, code: Number(h?.code) || 0 }));
+  if (p.stg_cur != null) d.stageId = Number(p.stg_cur);
+
   // Progress
   if (p.mc_percent != null) d.progress = +(p.mc_percent) || 0;
 
@@ -1269,6 +1278,22 @@ async function _bblAdoptLanAddress(conn, ip) {
 
 // ── Live block renderer ────────────────────────────────────────────────────
 
+/** The red banner under the job while the printer reports a problem (errors.js). */
+function renderBambuErrorBanner(conn) {
+  const err = conn.status === "connected" ? bambuError(conn.data) : null;
+  if (!err) return "";
+  const module = err.module ? ` · ${ctx.esc(ctx.t("bblErrMod_" + err.module))}` : "";
+  return `
+    <div class="ffg-error-banner bbl-error-banner">
+      <span class="icon icon-alert icon-16" aria-hidden="true"></span>
+      <div class="bbl-error-txt">
+        <span>${ctx.esc(ctx.t("bblErrTitle"))}</span>
+        <small>${ctx.esc(ctx.t("bblErrCode", { code: err.code }))}${module}</small>
+        <a href="${ctx.esc(err.wiki)}" target="_blank" rel="noopener">${ctx.esc(ctx.t("bblErrWiki"))}</a>
+      </div>
+    </div>`;
+}
+
 export function renderBambuLiveInner(p) {
   const conn = _bambuConns.get(bambuKey(p));
   if (!conn) return `
@@ -1286,6 +1311,7 @@ export function renderBambuLiveInner(p) {
   return `
     ${unbound}
     ${renderBambuJobCard(p, conn)}
+    ${renderBambuErrorBanner(conn)}
     ${renderBambuControlCard(p, conn, { skip: !!bambuSkipState(conn) })}
     ${renderBambuTempCard(conn, heatedChamber)}
     ${renderBambuFilamentCard(p, conn)}`;

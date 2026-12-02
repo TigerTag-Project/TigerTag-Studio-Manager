@@ -201,7 +201,7 @@ High-level (preferred — shaped for questions people ask):
 | `get_spool` | one spool in full: colours, weights, location, temperatures (own, else the material's recommendation — `temperatures_source` says which), twin |
 | `inventory_summary` | totals, by material, by brand, low stock, not stored |
 | `list_racks` | racks, size (levels, positions, depth), printer-feed racks, spools stored |
-| `list_printers` | printers, model name, online now — and, live from Studio's connection to each machine (local server only, null otherwise): `job` (state, progress %, paused, minutes left, file, layer) and `loaded` (per slot: colour hex, material, brand, name, empty) |
+| `list_printers` | printers, model name, online now — and, live from Studio's connection to each machine (local server only, null otherwise): `job` (state, progress %, paused, minutes left, file, layer, `stage`: why a Bambu Lab is paused), `error` (Bambu Lab: `print_error` and HMS codes with severity and module, wiki link; null when nothing is reported) and `loaded` (per slot: colour hex, material, brand, name, empty) |
 | `list_friends` | accepted friends |
 | `friend_inventory` | a friend's spools (same filters) |
 | `list_wishlists` | own or a friend's lists with items |

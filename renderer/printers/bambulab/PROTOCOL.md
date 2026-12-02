@@ -1548,11 +1548,26 @@ signatures, which is worth knowing when a control silently does nothing.
 Tables (all locales) ship with `pybambu`: `hms_error_text/hms_<lang>.json.gz`,
 under the `device_hms` key.
 
+**What Studio reads** (`errors.js`, LAN and cloud alike), formats and tables as in the ha-bambulab
+integration (MIT):
+
+- `print.print_error` (int) → 8 hex digits, `117473286` → `0700_8006`. `0` is none; `50348044`
+  (`0300_400C`) is the user's own cancel, not an error.
+- `print.hms[]`: severity is `code >>> 16` (1 fatal, 2 serious, 3 common, 4 info), module is
+  `(attr >>> 24) & 0xFF` (`0x03` motion controller, `0x05` mainboard, `0x07` AMS, `0x08` toolhead,
+  `0x0C` camera). `0C00_0300_0003_000B` (inspecting the first layer) is ignored.
+- `print.stg_cur`: kept to name a pause (`paused_user` 16, `paused_filament_runout` 6,
+  `paused_ams_lost` 26, `paused_first_layer_error` 34, `paused_nozzle_clog` 35 …).
+
+A banner shows for a `print_error` or a fatal / serious HMS entry (panel: under the job; board: one
+line on the job widget). `list_printers` gives `job.stage` and `error`. No error text is shipped: the
+code and Bambu Lab's wiki. Not seen on a real machine reporting an error (demo mode only).
+
 ### 17.9 Received but not yet used
 
 Confirmed present in a real X1C payload and read by nothing today:
 `wifi_signal` (`"-40dBm"`), `nozzle_type` + `device.nozzle.info[].wear`,
-`hms`, `printer.print_time`, `sdcard`, `upgrade_state`.
+`printer.print_time`, `sdcard`, `upgrade_state`.
 
 ### 17.10 Pitfalls, in one list
 

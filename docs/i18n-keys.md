@@ -293,6 +293,9 @@ The Colours | Series selector: `gridGroupColors`, `gridGroupSeries`, its aria-la
 ### Bambu Lab: skip objects, LAN (renderer/printers/bambulab/skip-dialog.js)
 `bblSkipRow` (the button's tip and the window's title), `bblSkipHelp` (how to pick), `bblSkipPlate` (the plate picture's label), `bblSkipAlready` (an object already skipped), `bblSkipNone` (the held button with nothing ticked), `bblSkipGo` (`{{n}}`: the held button), `bblSkipNote` (irreversible), `bblSkipAsking`, `bblSkipOk`, `bblSkipNoReply` (the printer did not echo `s_obj`: Developer Mode hint), `creSkipNoReply` (the same for a Creality, which refuses the object it is printing at that moment); the window is shared by both brands (renderer/printers/skip-dialog.js).
 
+### Bambu Lab: reported problems (renderer/printers/bambulab/errors.js)
+`bblErrTitle` (the banner under the job), `bblErrCode` (`{{code}}`: the banner and the board's job widget), `bblErrWiki` (the link), `bblErrMod_ams` / `bblErrMod_toolhead` / `bblErrMod_mc` / `bblErrMod_mainboard` / `bblErrMod_camera` (the module an HMS code names).
+
 ### Rack row and column names (renderer/inventory.js `_renderRackLabelInputs`, #286)
 `rackLabelsToggle` (the disclosure under the rack's dimensions), `rackLabelsHint`, `rackLevelLabels`, `rackPositionLabels` (the two field labels), `rackLabelsDuplicate` (Save refused: two rows or two columns show the same name).
 

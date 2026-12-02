@@ -73,6 +73,7 @@ import {
   bambuMotorsOff, bambuFan, bambuFanPct, bambuSetTemp, bambuSetToolTemp, bambuSetSpeedMode,
 } from './printers/bambulab/index.js';
 import { openBambuSkipDialog } from './printers/bambulab/skip-dialog.js';
+import { bambuError, bambuPauseReason } from './printers/bambulab/errors.js';
 import { openCreSkipDialog } from './printers/creality/skip-dialog.js';
 import { renderBambuCamBanner } from './printers/bambulab/widget_camera.js';
 import {
@@ -30292,7 +30293,10 @@ import { initScreenTools } from './ai/screen-tools.js';
        dies. Same memory as the brand side cards: printers/job-bar.js. */
     const bar = jobBar(conn, state, pct);
 
-    return { state, pct, isActive, isDone, paused, filename, remainSec, thumbUrl, bar,
+    const error = p.brand === "bambulab" ? bambuError(d) : null;
+    const pauseReason = p.brand === "bambulab" ? bambuPauseReason(d) : null;
+
+    return { state, pct, isActive, isDone, paused, filename, remainSec, thumbUrl, bar, error, pauseReason,
              layer: Number(layer) || 0, layerTotal: Number(layerTotal) || 0 };
   }
   // Length of a job bar: the live % while running, 100 when done, the frozen
@@ -30352,7 +30356,7 @@ import { initScreenTools } from './ai/screen-tools.js';
   // filename on every card. Brand-agnostic: same guard helps all 5 brands.
   function _jobSignature(job) {
     if (!job) return "";
-    return `${job.state}|${job.isActive ? 1 : 0}|${job.pct}|${job.bar.tone}|${job.bar.pct}|${job.remainSec ?? ""}|${job.filename ?? ""}`;
+    return `${job.state}|${job.isActive ? 1 : 0}|${job.pct}|${job.bar.tone}|${job.bar.pct}|${job.remainSec ?? ""}|${job.filename ?? ""}|${job.error?.code ?? ""}`;
   }
   /* Only the fill moves. The card is a machine, a name, a dot and a track; a
      job starting or finishing changes one width, so there is nothing to rebuild
@@ -30524,6 +30528,7 @@ import { initScreenTools } from './ai/screen-tools.js';
         </div>
       </div>
       <div class="job-card-bar">${jobBarFill({ tone: job?.bar?.tone || "idle", pct })}</div>
+      <div class="job-card-err"${job?.error ? "" : " hidden"}><span class="icon icon-alert icon-13" aria-hidden="true"></span><span class="job-card-err-txt">${job?.error ? esc(t("bblErrCode", { code: job.error.code })) : ""}</span></div>
       <div class="job-card-row">
         <span class="job-card-time">${esc(remain)} · ${esc(_fmtEndClock(job))}</span>
         <span class="job-card-val">${esc(layers)}</span>
@@ -30569,6 +30574,11 @@ import { initScreenTools } from './ai/screen-tools.js';
     set(".job-card-time",
         `${job?.isActive && job.remainSec > 0 ? _fmtRemain(job.remainSec) : "—"} · ${_fmtEndClock(job)}`);
     set(".job-card-val", job?.layerTotal > 0 ? `${job.layer} / ${job.layerTotal}` : "—");
+    const errRow = el.querySelector(".job-card-err");
+    if (errRow) {
+      errRow.hidden = !job?.error;
+      set(".job-card-err-txt", job?.error ? t("bblErrCode", { code: job.error.code }) : "");
+    }
     el.classList.toggle("is-stale", !job);
   }
 
@@ -48544,7 +48554,8 @@ import { initScreenTools } from './ai/screen-tools.js';
       name: "list_printers",
       title: "List 3D printers",
       description: "The user's 3D printers known to Studio, with brand, model and whether Studio currently sees them online — and, live from the printers Studio is connected to: "
-        + "the job (state, progress %, time left, file, layer) and the filament loaded in each slot (colour hex, material, brand, empty). "
+        + "the job (state, progress %, time left, file, layer, and stage: why it is paused) and the filament loaded in each slot (colour hex, material, brand, empty). "
+        + "error (Bambu Lab) is set when the machine reports a problem: print_error and HMS codes with severity and module, and Bambu Lab's wiki; a paused job with an error did not pause on purpose. "
         + "Use it for \"what is my printer doing\", \"when does it finish\", \"what is loaded\". Live fields are null when Studio is not connected to that printer.",
       inputSchema: { type: "object", properties: {} },
       annotations: { readOnlyHint: true },
@@ -48673,19 +48684,17 @@ import { initScreenTools } from './ai/screen-tools.js';
     },
     list_printers() {
       _mcpRows();   // same signed-in / own-account guard
+      const liveJob = p => { try { return _getPrinterJob(p); } catch (_) { return null; } };
       return {
-        printers: (state.printers || []).map(p => ({
+        printers: (state.printers || []).map(p => ({ p, j: liveJob(p) })).map(({ p, j }) => ({
           id: p.id, brand: p.brand, name: p.printerName || null,
           model: p.printerModelId ? printerModelName(p.brand, p.printerModelId) : null,
           online: (() => { try { return _isPrinterOnline(p); } catch (_) { return null; } })(),
           // Live, from Studio's own connection to the machine (nothing stored).
-          job: (() => {
-            try {
-              const j = _getPrinterJob(p);
-              return j ? { state: j.state, progress_pct: j.pct, paused: j.paused, time_left_min: j.remainSec != null ? Math.round(j.remainSec / 60) : null,
-                file: j.filename, layer: j.layerTotal ? `${j.layer}/${j.layerTotal}` : null } : null;
-            } catch (_) { return null; }
-          })(),
+          job: j ? { state: j.state, progress_pct: j.pct, paused: j.paused, time_left_min: j.remainSec != null ? Math.round(j.remainSec / 60) : null,
+            file: j.filename, layer: j.layerTotal ? `${j.layer}/${j.layerTotal}` : null, stage: j.pauseReason } : null,
+          // The problem the machine reports (Bambu Lab only for now): codes, no text.
+          error: j?.error ? { print_error: j.error.print_error, hms: j.error.hms, wiki: j.error.wiki } : null,
           loaded: (() => {
             const slots = _printerSlots(p);
             return slots.length ? slots.map(x => ({ slot: x.label, empty: !!x.empty, color_hex: x.color || null, material: x.material || null, brand: x.vendor || null, name: x.detail || null })) : null;
