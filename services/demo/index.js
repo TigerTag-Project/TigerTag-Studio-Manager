@@ -137,8 +137,9 @@ function register({ ipcMain, ffmpegPath, log = () => {}, dataDir = null }) {
     if (!m) return null;
     const cmd = o.command;
     if (cmd === 'start') m.start(o.print);
-    else if (cmd === 'pause') m.pause();
-    else if (cmd === 'resume') m.resume();
+    else if (cmd === 'pause') { m.fault = false; m.pause(); }
+    else if (cmd === 'resume') { m.fault = false; m.resume(); }
+    else if (cmd === 'fault') { m.pause(); m.fault = true; }   // a stop on a problem (Bambu face)
     else if (cmd === 'stop') m.stop();
     const { command, ...rest } = o;
     if (Object.keys(rest).length) m.set(rest);

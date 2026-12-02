@@ -73,6 +73,7 @@ const SERIAL_PREFIX = { 1: '030', 2: '039', 3: '01P', 4: '01S', 5: '00M', 6: '03
 function report(m, extra, full) {
   const n = m.nozzles()[m.activeTool] || m.nozzles()[0], bed = m.heaters.bed, ch = m.heaters.chamber, active = m.print && m.phase !== 'idle';
   if (!active) extra.skipped.length = 0;   // skipped objects belong to one print
+  const fault = !!m.fault && m.phase === 'paused';   // demo:set {command:'fault'}: stopped on a filament runout
   return { print: {
     command: 'push_status', msg: full ? 0 : 1, sequence_id: '0',
     gcode_state: STATE[m.phase] || 'IDLE',
@@ -86,6 +87,9 @@ function report(m, extra, full) {
     cooling_fan_speed: fan15(m.fan), big_fan1_speed: fan15(extra.aux), big_fan2_speed: fan15(extra.chamberFan),
     spd_lvl: speedLvl(m.speedPct), spd_mag: m.speedPct,
     s_obj: extra.skipped.slice(),
+    print_error: fault ? 0x07008006 : 0,
+    hms: fault ? [{ attr: 0x07002000, code: 0x00020001 }] : [],
+    stg_cur: fault ? 6 : m.phase === 'paused' ? 16 : 0,
     lights_report: [{ node: 'chamber_light', mode: m.light ? 'on' : 'off' }],
     ipcam: { ipcam_dev: '1', rtsp_url: 'disable_rtsp_jpeg_tcp' },
     ams: amsBlock(m, extra.trays),
