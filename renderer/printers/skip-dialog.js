@@ -14,8 +14,9 @@
 import { openDialog } from '../dialog.js';
 import { ctx } from './context.js';
 
-const PALETTE = ["#5b8def", "#e08a5b", "#4fbf9a", "#a58bef", "#e0c25b", "#d46a9a"];
-const SKIPPED = "#3a4152", SELECTED = "#ff7a18";
+// Colours are theme tokens (00-base.css --plate-obj-*, --primary), read when the window opens:
+// the Bambu plate repaints a canvas, which needs the values themselves.
+const token = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 const HOLD_MS = 1500;   // an object skipped cannot come back: hard-destructive hold (hold-to-confirm.md)
 
 export function openSkipObjectsDialog({ state, skip, mountPlate, noReplyKey = "bblSkipNoReply" }) {
@@ -40,6 +41,8 @@ export function openSkipObjectsDialog({ state, skip, mountPlate, noReplyKey = "b
       const go = card.querySelector('[data-dlg="skip"]'), goTxt = go.querySelector(".dlg-act-txt");
       const key = (id) => String(id);
       const sel = new Set(), byKey = new Map(first.list.map(o => [key(o.id), o.id]));
+      const PALETTE = [1, 2, 3, 4, 5, 6].map(i => token(`--plate-obj-${i}`, "#5b8def"));
+      const SKIPPED = token("--plate-obj-skipped", "#3a4152"), SELECTED = token("--primary", "#ff7a18");
       const colors = new Map(first.list.map((o, i) => [key(o.id), PALETTE[i % PALETTE.length]]));
       let hv = null, busy = false, plate = null;
       const skippedNow = () => new Set((state()?.skipped || first.skipped).map(key));

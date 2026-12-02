@@ -71,6 +71,12 @@
     --device-frame: #3a3a3f;    /* the metal band */
     --device-frame-hi: #6b6b72; /* its lit edge */
     --device-glass: #050507;    /* the black border around the screen, the island */
+    /* The objects of a plate in the "Skip objects" window (printers/skip-dialog.js), the same in
+       both themes: one colour per object in turn, and a skipped one. Read in JS (the Bambu plate
+       repaints a canvas), so they stay plain #rrggbb. */
+    --plate-obj-1: #5b8def; --plate-obj-2: #e08a5b; --plate-obj-3: #4fbf9a;
+    --plate-obj-4: #a58bef; --plate-obj-5: #e0c25b; --plate-obj-6: #d46a9a;
+    --plate-obj-skipped: #3a4152;
     --primary: #ff7a18;
     --primary-hover: #e96900;
     --primary-soft: #ffe9d6;
