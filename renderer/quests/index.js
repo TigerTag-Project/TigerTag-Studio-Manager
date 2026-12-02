@@ -290,7 +290,7 @@ async function askRelight() {
       close();
       if (id !== "go") return;
       if (step === "relight") openFreeze("repair");
-      else _ctx.squadNextAct?.(step, document.getElementById("sbCoffeeBtn"));
+      else _ctx.squadNextAct?.(step, null);   // no anchor: the support menu opens centred
     },
     // The flame swells behind the window, like the streak rules'.
     wire: card => backfire(card.closest(".tc-reveal"), card, FLAME, { at: "top", size: 420, dur: 4, soft: true }),

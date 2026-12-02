@@ -180,7 +180,7 @@ Tiger Studio Manager is the Electron desktop companion to the TigerTag ecosystem
 - Notification center (bell) with unread badge, gathering friend requests and app/community updates (v1.10.12).
 - Notification sounds — a chime for genuinely new arrivals only (friend request, acceptance, firmware update), never for history replay (v1.10.29).
 - Community nudge system — one-time invites to Discord, GitHub star, and MakerWorld 3D files (v1.10.27), plus a "grab some goodies" Shop button nudge (v1.10.31) and a **Wiki** button (v2.27.0, contributed). One shared table drives the badge, the notification and the per-account "seen" flag for every entry.
-- "Buy me a coffee" support nudges at four entry points using the official brand assets (v2.5.0).
+- "Buy me a coffee" support nudges using the official brand assets (v2.5.0); the sidebar shortcut was removed in v2.64.1.
 - Persistent, cross-device notification feed — Firestore-backed events (starting with low-stock), 40-entry cap, "Mark all read", no delete (v2.6.0).
 - App-update notice promoted to a cloud event (persists, syncs across devices, one-click Restart on the downloading device) (v2.7.0).
 - Notification centre redesigned — 520 px, tabs with unread counts (Envelopes, Squad, System, Stock), cards grouped by day and tinted by kind that open their destination, every low-stock spool folded into one card, illustrated community nudges (v2.44.0).
