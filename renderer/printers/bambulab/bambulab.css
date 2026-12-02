@@ -274,17 +274,8 @@
 .bsk-obj { cursor: pointer; stroke: var(--border-strong); stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .bsk-obj.is-hv { stroke: var(--text); stroke-width: 2px; }
 
-/* ── A reported problem: the banner under the job, and one line on the board's job card ── */
+/* ── A reported problem: the banner under the job (the board's job card line: 40-printers.css .job-card-err) ── */
 .bbl-error-banner { align-items: flex-start; margin-top: 12px; }
 .bbl-error-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .bbl-error-txt small { font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
 .bbl-error-txt a { font-size: 12px; color: inherit; text-decoration: underline; }
-.job-card-err {
-  display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 8px;
-  background: color-mix(in srgb, var(--danger) 12%, transparent); border: 1px solid var(--danger); color: var(--danger-hover);
-  font-size: 12px; font-weight: 600; min-width: 0;
-}
-.job-card-err[hidden] { display: none; }
-.job-card-err .icon { background-color: var(--danger); flex-shrink: 0; }
-.job-card-err-txt { overflow-wrap: anywhere; }
-

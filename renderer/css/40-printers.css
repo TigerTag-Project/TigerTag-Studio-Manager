@@ -3141,6 +3141,15 @@ details[open] .pba-step-chev { transform: rotate(90deg); }
   .job-card-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .job-card-time { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
   .job-card-val  { font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; }
+  /* The problem the machine reports (Bambu Lab for now: errors.js), one red line under the bar. */
+  .job-card-err {
+    display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 8px;
+    background: color-mix(in srgb, var(--danger) 12%, transparent); border: 1px solid var(--danger); color: var(--danger-hover);
+    font-size: 12px; font-weight: 600; min-width: 0;
+  }
+  .job-card-err[hidden] { display: none; }
+  .job-card-err .icon { background-color: var(--danger); flex-shrink: 0; }
+  .job-card-err-txt { overflow-wrap: anywhere; }
   /* Dimmed whole when the machine is not talking — the same treatment the
      storage and temperature widgets get, so a quiet machine reads the same
      everywhere on the board. */
