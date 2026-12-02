@@ -76,7 +76,11 @@
   rebuild unchanged. The Firebase sign-in popup (the Google fallback when the browser sign-in
   fails) is no longer opened with `sandbox: false`: since Electron 45 a child window whose sandbox
   differs from its opener's opens with no `window.opener`, which would have broken the popup
-  (`main.js` `setWindowOpenHandler`). Electron 45 needs macOS 13 or later and 64-bit Windows; the
+  (`main.js` `setWindowOpenHandler`). Label PNG export waits for the offscreen window's first
+  frame before capturing it (`_captureFirstFrame`, `main.js` `label:render`): on Electron 45 an
+  immediate `capturePage()` failed every time with "UnknownVizError" (about one time in two
+  already on 41); the PNG now also comes out at the label's exact dot size (offscreen windows
+  render at scale 1.0 since Electron 42). Electron 45 needs macOS 13 or later and 64-bit Windows; the
   Electron binary is now fetched on first `electron .` run rather than by `npm install`.
 - Catalogue: a search whose results are all in brands the user does not follow now says which.
   One line ("Nothing in the brands you follow, but N products elsewhere"), the brands followed as
