@@ -519,23 +519,33 @@
   .support-menu-star:hover { color: #FFC83D; background: color-mix(in srgb, #FFC83D 12%, transparent); }
   /* The button that opened the popover stays lit while it is open. */
   .support-anchor-open { box-shadow: 0 0 0 2px #FFD600, 0 0 14px color-mix(in srgb, #FFD600 35%, transparent) !important; }
+  /* The ask, like the Hub's support page: one headline with "free" in the accent. */
+  /* The headline and lead beside the mascot giving a heart (assets-src/img/tigersquad/squad-notice/tiger-support.png). */
+  .support-menu-hero { display: flex; align-items: center; gap: 4px; }
+  .support-menu-hero > div { flex: 1; min-width: 0; }
+  .support-menu-art { flex-shrink: 0; height: 104px; width: auto; margin: -4px -6px -6px 0; }
+  .support-menu-head { margin: 2px 4px 0; font-size: 19px; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; color: var(--text); }
+  .support-menu-head em { font-style: normal; color: var(--primary); }
   .support-opt {
-    display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; padding: 10px; text-align: left;
+    position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 40px; padding: 0 12px;
     border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text);
     cursor: pointer; font-family: inherit; transition: border-color .15s, background .15s, transform .15s;
   }
-  .support-opt img { width: 28px; height: 28px; flex-shrink: 0; }
-  .support-opt span:not(.icon) { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .support-opt { position: relative; }
-  .support-opt .support-opt-go { position: absolute; top: 9px; right: 9px; background-color: var(--muted); opacity: 0; transform: translate(-3px, 3px); transition: opacity .15s, transform .15s; }
-  .support-opt:hover .support-opt-go { opacity: 1; transform: none; }
-  .support-opt b { font-size: 13.5px; }
-  .support-opt small { font-size: 11.5px; color: var(--muted); }
+  .support-opt img { width: 20px; height: 20px; flex-shrink: 0; }
+  .support-opt b { font-size: 13px; white-space: nowrap; }
+  /* PayPal first: the big orange button, with its "Recommended" tag on the edge. */
+  .support-opt.support-opt--main { height: 46px; margin-top: 10px; border-color: transparent; background: var(--primary); color: var(--on-accent);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--primary) 35%, transparent); }
+  .support-opt.support-opt--main b { font-size: 14px; }
+  .support-opt.support-opt--main:hover { background: var(--primary-hover); }
+  .support-opt-rec { position: absolute; top: -9px; right: 12px; padding: 2px 8px; border-radius: 999px; background: #FFD600; color: #1a1205;
+    font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  .support-opt-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .support-opt:hover { transform: translateY(-2px); }
   @media (prefers-reduced-motion: reduce) { .support-opt:hover { transform: none; } }
   .support-opt[data-support="bmc"]:hover { border-color: #FFD600; background: color-mix(in srgb, #FFD600 10%, var(--surface-2)); }
   .support-opt[data-support="kofi"]:hover { border-color: #29ABE0; background: color-mix(in srgb, #29ABE0 12%, var(--surface-2)); }
-  .support-opt[data-support="paypal"]:hover { border-color: #0070E0; background: color-mix(in srgb, #0070E0 12%, var(--surface-2)); }
+
 
 /* Buy Me a Coffee cup on a dark surface — the brand cup's outline is black, so
    the dark theme swaps in the white-outline variant (the coffee stays #FFDD00).

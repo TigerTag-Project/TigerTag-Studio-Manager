@@ -563,12 +563,7 @@
 .rep-squad-count .icon { width: 15px; height: 15px; background: var(--sq-a, #FF923F); }
 .rep-squad--in .rep-coffee-cta.rep-coffee-cta { background: transparent; color: var(--text); border: 1px solid var(--border); }
 .rep-squad--in .rep-coffee-cta.rep-coffee-cta:hover { background: var(--surface-2); filter: none; }
-/* The next level offered to a member below Platinum: its badge, the way there, and an accent button. */
-.rep-squad-next { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
-.rep-squad-next img { width: 30px; height: auto; aspect-ratio: 1; flex-shrink: 0; }
-.rep-squad-next b { display: block; font-size: 12.5px; color: var(--text); }
-.rep-squad-next small { display: block; font-size: 12px; line-height: 1.35; color: var(--muted); }
-.rep-squad-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+/* A member below Platinum sees only the next level: its badge, the way there, an accent button. */
 .rep-squad--in .rep-coffee-cta.rep-squad-up { background: var(--primary); color: var(--on-accent); border-color: transparent; }
 .rep-squad--in .rep-coffee-cta.rep-squad-up:hover { background: var(--primary-hover); }
 

@@ -7707,19 +7707,23 @@ import { initScreenTools } from './ai/screen-tools.js';
     const m = document.createElement("div");
     m.className = "support-menu";
     m.setAttribute("role", "menu");
-    const opt = (id, logo, name, sub) => `
+    // Laid out like the Hub's support page (tigersystem.io/transparency): the ask in one
+    // headline, what a gift keeps running, PayPal first and recommended, the others beside.
+    const pay = (id, logo, name) => `
       <button type="button" class="support-opt" data-support="${id}" role="menuitem">
-        <img src="../assets/svg/logos/${logo}" alt="" aria-hidden="true">
-        <span><b>${name}</b><small>${esc(t(sub))}</small></span>
-        <span class="icon icon-arrow-up-right icon-12 support-opt-go" aria-hidden="true"></span>
-      </button>`;
+        <img src="../assets/svg/logos/${logo}" alt="" aria-hidden="true"><b>${name}</b></button>`;
     m.innerHTML = `
       <span class="support-menu-caret" aria-hidden="true"></span>
       <div class="support-menu-title">${esc(t("sbSupport"))}<span class="icon icon-heart-fill icon-12 support-menu-heart" aria-hidden="true"></span></div>
-      <p class="support-menu-intro">${esc(t(state.supporter ? "supportThanks" : "supportIntro"))}</p>
-      ${opt("bmc", "logo_buy_me_coffee.svg", "Buy Me a Coffee", "supportBmcSub")}
-      ${opt("kofi", "logo_kofi.svg", "Ko-fi", "supportKofiSub")}
-      ${opt("paypal", "logo_paypal.svg", "PayPal", "supportPaypalSub")}
+      <div class="support-menu-hero">
+        <div><h3 class="support-menu-head">${esc(t("supportHeadline", { free: "\u0000" })).replace("\u0000", `<em>${esc(t("supportHeadlineFree"))}</em>`)}</h3>
+          <p class="support-menu-intro">${esc(t("supportLead"))}</p></div>
+        ${artImg("tigersquad/squad-notice/tiger-support", { cls: "support-menu-art" })}
+      </div>
+      <button type="button" class="support-opt support-opt--main" data-support="paypal" role="menuitem">
+        <span class="support-opt-rec">${esc(t("supportRecommended"))}</span>
+        <img src="../assets/svg/logos/logo_paypal.svg" alt="" aria-hidden="true"><b>${esc(t("supportPaypalCta"))}</b></button>
+      <div class="support-opt-row">${pay("kofi", "logo_kofi.svg", "Ko-fi")}${pay("bmc", "logo_buy_me_coffee.svg", "Buy Me a Coffee")}</div>
       ${!state.supporter && state.activeAccountId ? `
       <div class="support-menu-code">
         <span>${esc(t("supportCodeHint"))}</span>
