@@ -69,6 +69,19 @@
   `questsMonthPaliers` (11 locales).
 
 ## Changed
+- Electron 41 → 45.5.0 (maintenance; Electron 41 is out of support). Chromium 156, Node 24.22.3.
+  No new API adopted. `package.json` (`electron ^45.5.0`); `package-lock.json` also moves `nan`
+  2.28 → 2.30 (the V8 of Electron 45 needs it for `@pokusew/pcsclite`, the NFC reader) and
+  `node-abi` 4.33 → 4.43 (so `electron-rebuild` knows Electron 45); `node-hid` and serialport
+  rebuild unchanged. The Firebase sign-in popup (the Google fallback when the browser sign-in
+  fails) is no longer opened with `sandbox: false`: since Electron 45 a child window whose sandbox
+  differs from its opener's opens with no `window.opener`, which would have broken the popup
+  (`main.js` `setWindowOpenHandler`). Label PNG export waits for the offscreen window's first
+  frame before capturing it (`_captureFirstFrame`, `main.js` `label:render`): on Electron 45 an
+  immediate `capturePage()` failed every time with "UnknownVizError" (about one time in two
+  already on 41); the PNG now also comes out at the label's exact dot size (offscreen windows
+  render at scale 1.0 since Electron 42). Electron 45 needs macOS 13 or later and 64-bit Windows; the
+  Electron binary is now fetched on first `electron .` run rather than by `npm install`.
 - Catalogue: a search whose results are all in brands the user does not follow now says which.
   One line ("Nothing in the brands you follow, but N products elsewhere"), the brands followed as
   chips (4 at most, then "+N"), the brands with results as rows — name, product count, a

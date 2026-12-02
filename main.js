@@ -733,10 +733,14 @@ function createWindow() {
           width: 520,
           height: 700,
           autoHideMenuBar: true,
+          // Sandboxed like its opener (the main window, sandboxed by default):
+          // since Electron 45 a child whose sandbox state differs from its
+          // opener's process is opened in a new process with NO opener, and
+          // Firebase's popup needs window.opener.postMessage to hand the result
+          // back. Never set `sandbox: false` here.
           webPreferences: {
             nodeIntegration: false,
             contextIsolation: true,
-            sandbox: false, // nécessaire pour que window.opener.postMessage fonctionne
           },
         },
       };
@@ -4440,7 +4444,9 @@ ipcMain.handle('label:render', async (_evt, opts = {}) => {
       : _labelTitled(html, fileName).replace('<body>', `<body><style>@page{size:${mmW}mm ${mmH}mm;margin:0}html,body{width:${mmW}mm;height:${mmH}mm;overflow:hidden}.lbl{transform:scale(${96 / (dpi || 203)});transform-origin:0 0}</style>`);
     await win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(page));
     if (format === 'png') {
-      let img = await win.webContents.capturePage({ x: 0, y: 0, width: Math.ceil(wDots), height: Math.ceil(hDots) });
+      let img = await _captureFirstFrame(win.webContents, { x: 0, y: 0, width: Math.ceil(wDots), height: Math.ceil(hDots) });
+      // Offscreen windows render at scale 1.0 since Electron 42, so the capture is already
+      // wDots wide; the resize stays for any other scale.
       const sz = img.getSize();
       if (sz.width !== Math.ceil(wDots)) img = img.resize({ width: Math.ceil(wDots), height: Math.ceil(hDots), quality: 'best' });
       fs.writeFileSync(filePath, img.toPNG());
@@ -4470,6 +4476,21 @@ ipcMain.handle('label:render', async (_evt, opts = {}) => {
     if (!win.isDestroyed()) win.destroy();
   }
 });
+
+// An offscreen window has nothing to capture until its compositor has drawn a first frame:
+// capturePage() straight after loadURL() fails with "UnknownVizError" — every time on
+// Electron 45, about one time in two already on 41. Give it a frame, retry a few times.
+async function _captureFirstFrame(wc, rect) {
+  let lastErr = null;
+  for (let i = 0; i < 20; i++) {
+    await new Promise(r => setTimeout(r, 50 + i * 25));
+    try {
+      const img = await wc.capturePage(rect);
+      if (!img.isEmpty()) return img;
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('no frame to capture');
+}
 
 // A printed or saved label is named after its file (the print queue, the PDF's title),
 // not after the page's data URL.
