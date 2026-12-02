@@ -5874,12 +5874,13 @@ import { initScreenTools } from './ai/screen-tools.js';
       icon: "package", titleKey: "notifMakerworldTitle", textKey: "notifMakerworldText", art: "community-makerworld",
     },
     // "Buy me a coffee" support nudge — unlike the others it only surfaces its
-    // notification + sidebar badge after the user has been around for a few
-    // days (delayDays): asking a warm, engaged user converts far better than
-    // begging on day one. The sidebar button itself is always live.
+    // notification after the user has been around for a few days (delayDays):
+    // asking a warm, engaged user converts far better than begging on day one.
+    // No sidebar button (removed, founder 2026-12-02): support stays one tap away
+    // from the TigerSquad view, the next-level card, About and What's New.
     coffee: {
       url: COFFEE_URL,
-      btnId: "sbCoffeeBtn", seen: "coffeeSeen", clickedAt: "coffeeClickedAt",
+      btnId: null, seen: "coffeeSeen", clickedAt: "coffeeClickedAt",
       icon: "coffee", titleKey: "notifCoffeeTitle", textKey: "notifCoffeeText", art: "community-coffee",
       delayDays: 3,
     },
@@ -5923,9 +5924,9 @@ import { initScreenTools } from './ai/screen-tools.js';
     const c = COMMUNITY[k];
     if (!c) return;
     _markCommunitySeen(k);
-    // Support: the platform chooser (Buy Me a Coffee / Ko-fi / PayPal), anchored
-    // to the sidebar's coffee button, never one platform imposed.
-    if (k === "coffee") { const b = $("sbCoffeeBtn"); _openCoffee(b ? { currentTarget: b } : null); return; }
+    // Support: the platform chooser (Buy Me a Coffee / Ko-fi / PayPal), opened
+    // centred (no sidebar button any more), never one platform imposed.
+    if (k === "coffee") { _openCoffee(null); return; }
     window.open(c.url);
   }
   // Clicking the sidebar button → open the notification center while the nudge is
@@ -28435,7 +28436,6 @@ import { initScreenTools } from './ai/screen-tools.js';
   $("sbGithubBtn").addEventListener("click", () => _clickCommunityBtn("github"));
   $("sbMakerWorldBtn").addEventListener("click", () => _clickCommunityBtn("makerworld"));
   $("sbDiscordBtn").addEventListener("click", () => _clickCommunityBtn("discord"));
-  $("sbCoffeeBtn")?.addEventListener("click", _openCoffee);
   // Improvements & suggestions → in-app report that becomes a public GitHub issue (report/index.js).
   initReport({
     t, esc,
@@ -45232,8 +45232,14 @@ import { initScreenTools } from './ai/screen-tools.js';
     ]);
     const live = {};
     for (const c of countries) live[c.cc] = { xp: c.xp, n: c.n };
+    // My league: the rankings' own read when loaded, else the country my public profile is
+    // published under (tigerSquad.country — set by the server even when never picked by hand),
+    // else the one I picked.
+    const profileSnap = _ownSnap.profile?.uid === uid ? _ownSnap.profile.snap : null;
+    const published = profileSnap?.get?.("tigerSquad.country");
     Object.assign(_league, { uid, at: Date.now(), day: hist.length ? today : "", days: hist, live,
-      country: (_squadBoardCache?.uid === uid && _squadBoardCache.viewer === uid ? _squadBoardCache.board.me?.country : null) || state.squadCountry || null });
+      country: (_squadBoardCache?.uid === uid && _squadBoardCache.viewer === uid ? _squadBoardCache.board.me?.country : null)
+        || (/^[A-Z]{2}$/.test(published || "") ? published : null) || state.squadCountry || null });
   }
   function _xphState() {
     const host = $("invXpHistView");
