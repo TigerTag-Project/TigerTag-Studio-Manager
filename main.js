@@ -586,7 +586,7 @@ function _saveWindowState(win) {
     // getNormalBounds() = the size to come back to when un-maximized.
     const b = (win.isMaximized() || win.isFullScreen()) ? win.getNormalBounds() : win.getBounds();
     fs.writeFileSync(_winStatePath(), JSON.stringify({
-      ...b, maximized: win.isMaximized(), fullScreen: win.isFullScreen(),
+      ...b, maximized: win.isMaximized(), fullScreen: win.isFullScreen() || !!win._refullScreen,
     }));
   } catch (e) { console.warn('[window] state save failed:', e.message); }
 }
@@ -634,12 +634,36 @@ function createWindow() {
   // and is let through. Windows / Linux keep the default close→quit behaviour,
   // unless "close to the notification area" is on (and its icon exists): then the
   // window is hidden the same way and the tray icon brings it back.
+  // macOS fullscreen: hiding a fullscreen window leaves its Space on screen, all
+  // black. So the window leaves fullscreen first, hides once that is done, and
+  // goes back to fullscreen the next time it is shown (`_refullScreen`).
   mainWindow.on('close', (e) => {
     if (_isQuitting) return;
     if (process.platform === 'darwin' || _canHideToTray()) {
       e.preventDefault();
+      if (process.platform === 'darwin' && mainWindow.isFullScreen()) {
+        if (mainWindow._leavingFullScreen) return;
+        mainWindow._leavingFullScreen = true;
+        let done = false;
+        const hideNow = () => {
+          if (done || mainWindow.isDestroyed()) return;
+          done = true;
+          mainWindow._leavingFullScreen = false;
+          mainWindow.hide();
+          mainWindow._refullScreen = true;   // set after hide: leaving fullscreen emits its own 'show'
+        };
+        mainWindow.once('leave-full-screen', () => setTimeout(hideNow, 0));
+        setTimeout(hideNow, 2000);           // never stay up if the event does not come
+        setTimeout(() => { if (!mainWindow.isDestroyed()) mainWindow.setFullScreen(false); }, 0);
+        return;
+      }
       mainWindow.hide();
     }
+  });
+  mainWindow.on('show', () => {
+    if (!mainWindow._refullScreen) return;
+    mainWindow._refullScreen = false;
+    mainWindow.setFullScreen(true);
   });
   // A Windows shutdown / log-off must never be blocked by that hide.
   mainWindow.on('session-end', () => { _isQuitting = true; });
