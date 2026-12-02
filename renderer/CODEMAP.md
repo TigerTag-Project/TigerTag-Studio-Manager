@@ -247,7 +247,7 @@ Manual spool creation: full chip-schema editor with bottom-sheets. All helpers p
 
 ---
 
-## Spool detail panel (L19072-27200)
+## Spool detail panel (L19072-27380)
 | L | What | Anchors |
 |---|---|---|
 | 6664-6817 | Structural signature (patch vs rebuild), weight patch, saved check | `_detailStructuralSig`, `_patchDetailWeight` |

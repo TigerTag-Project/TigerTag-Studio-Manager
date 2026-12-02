@@ -1136,6 +1136,8 @@ function coffeeHTML() {
 function squadHTML() {
   const member = ctx.squadMember?.();
   if (member) {
+    // The next level (Gold, then Platinum) and its button, above "See the ranking".
+    const up = ctx.squadUpsell?.();
     // Filled once the count arrives (cached after the first ask); hidden if it never does.
     ctx.squadMemberCount?.().then(n => {
       _overlay?.querySelectorAll("[data-squad-count]").forEach(el => {
@@ -1158,9 +1160,13 @@ function squadHTML() {
       <img class="rep-coffee-cup" src="${esc(member.src)}" alt="" aria-hidden="true">
       <div class="rep-coffee-txt">
         <div class="rep-coffee-title">${esc(t("squadInTitle"))}<span class="rep-squad-tier">${esc(member.label)}</span></div>
-        <div class="rep-coffee-sub">${esc(t("squadInBody"))}</div>
+        ${up ? `<div class="rep-squad-next"><img src="${esc(up.src)}" alt="" aria-hidden="true"><span><b>${esc(t("xpNextTitle", { tier: up.label }))}</b><small>${esc(up.how)}</small></span></div>`
+          : `<div class="rep-coffee-sub">${esc(t("squadInBody"))}</div>`}
         <div class="rep-squad-count" data-squad-count hidden><span class="icon icon-community" aria-hidden="true"></span><b></b></div>
-        <button type="button" class="rep-coffee-cta" data-rep="squadWall" data-url="${esc(member.wall)}">${esc(t("squadBoardOpen"))}</button>
+        <div class="rep-squad-acts">
+          ${up ? `<button type="button" class="rep-coffee-cta rep-squad-up" data-rep="coffee">${esc(up.cta)}</button>` : ""}
+          <button type="button" class="rep-coffee-cta" data-rep="squadWall" data-url="${esc(member.wall)}">${esc(t("squadBoardOpen"))}</button>
+        </div>
       </div>
     </div>`;
   }

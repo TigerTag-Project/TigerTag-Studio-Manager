@@ -201,6 +201,7 @@
   "questsStreakBroken": "连续中断",
   "questsStreakLostGold": "连胜熄灭了（{{days}}）。Gold 本可以重燃它。",
   "questsBecomeGold": "成为 Gold",
+  "squadBecomePlatinum": "升级 Platinum",
   "questsFlameOutTitle": "火焰熄灭了",
   "questsFlameOutRelight": "你的连胜熄灭了，但一切都没丢：你的徽章可在 48 小时内免费重燃，每月一次。",
   "questsFlameOutGold": "你的连胜熄灭了。Gold 可以在 48 小时内免费重燃它。",

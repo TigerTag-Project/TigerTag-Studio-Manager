@@ -1545,6 +1545,9 @@
   }
   .acct-drop-action.acct-drop-squad:hover { background: linear-gradient(90deg, rgba(255, 138, 46, .28), rgba(255, 170, 97, .14)); box-shadow: inset 0 0 0 1px rgba(255, 146, 63, .8), 0 0 14px rgba(255, 146, 63, .3); }
   .acct-drop-squad .icon { background: #FF923F; width: 15px; height: 15px; }
+  /* A member below Platinum: the next level's badge and "Become Gold" / "Go Platinum". */
+  .acct-drop-up-badge { width: 16px; height: auto; aspect-ratio: 1; flex-shrink: 0; }
+  .acct-drop-action.acct-drop-up { font-weight: 700; color: var(--ink-85); }
   .acct-drop-squad-txt {
     background: linear-gradient(100deg, #FF8A2E 0%, #FFB463 38%, #FFF3DC 50%, #FFB463 62%, #FF8A2E 100%) 0 0 / 250% 100%;
     -webkit-background-clip: text; background-clip: text; color: transparent;

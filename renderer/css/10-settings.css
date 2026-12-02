@@ -621,6 +621,7 @@
 .support-squad-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .support-squad-txt b { font-size: 12.5px; color: var(--text); }
 .support-squad-txt small { font-size: 11px; line-height: 1.35; color: var(--muted); }
+.support-squad:is(div) { cursor: default; }   /* the next-level invitation: a card, not a link (the options above pay) */
 /* Joined from the popover: the card folds away (leaving lives in My profile). */
 /* My profile → TigerSquad row. */
 .eac-squad-label { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }

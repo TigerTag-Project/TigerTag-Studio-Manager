@@ -2705,7 +2705,11 @@ import { initScreenTools } from './ai/screen-tools.js';
       <button class="acct-drop-action acct-drop-squad" data-drop-action="squad-ranking">
         <span class="icon icon-community icon-13"></span>
         <span class="acct-drop-squad-txt">${esc(t("acctSquadRanking"))}</span>
-      </button>` : `
+      </button>${(up => up ? `
+      <button class="acct-drop-action acct-drop-up" data-drop-action="squad-up">
+        <img class="acct-drop-up-badge" src="${esc(up.src)}" alt="" aria-hidden="true">
+        <span>${esc(up.cta)}</span>
+      </button>` : "")(_squadUpsell())}` : `
       <button class="acct-drop-action acct-drop-squad" data-drop-action="squad-join">
         <span class="icon icon-community icon-13"></span>
         <span class="acct-drop-squad-txt">${esc(t("squadJoin"))}</span>
@@ -2734,6 +2738,7 @@ import { initScreenTools } from './ai/screen-tools.js';
         else if (action === "invite-friends") setViewMode("squadInvite");
         else if (action === "squad-ranking") _openSquadView("countries");
         else if (action === "squad-join") _openSquadInvite();
+        else if (action === "squad-up") _openCoffee(null);   // the next level (Gold, then Platinum): the support chooser
         else if (action === "manage-profiles") openProfilesModal();
         else if (action === "open-settings") openSettings();
       });
@@ -7662,6 +7667,14 @@ import { initScreenTools } from './ai/screen-tools.js';
         <span class="support-squad-txt"><b>${esc(t("squadJoin"))}</b><small>${esc(t(state.supporter ? "squadJoinSubMember" : "squadJoinSubFree"))}</small></span>
         <span class="icon icon-arrow-r icon-12 support-squad-go" aria-hidden="true"></span>
       </button>`;
+    // Below Platinum: the member knows their level (they are giving here) — the row only
+    // invites them to the next one (Gold, then Platinum) and says how; the options above pay.
+    const up = _squadUpsell();
+    if (up) return `
+      <div class="support-squad support-squad--in sq-${up.to}">
+        <img class="support-squad-badge" src="${esc(up.src)}" alt="" aria-hidden="true">
+        <span class="support-squad-txt"><b>${esc(up.cta)}</b><small>${esc(up.how)}</small></span>
+      </div>`;
     const n = _squadCountCache?.n;
     if (!(n >= 1)) _squadMemberCount().then(c => {
       const el = _supportMenu?.querySelector(".support-squad-n");
@@ -7679,6 +7692,14 @@ import { initScreenTools } from './ai/screen-tools.js';
           <small class="support-squad-n"${n >= 1 ? "" : " hidden"}>${n >= 1 ? esc(t("squadMembers", { n })) : ""}</small></span>
         <span class="icon icon-arrow-up-right icon-12 support-squad-go" aria-hidden="true"></span>
       </button>`;
+  }
+  // The next level worth asking for wherever the TigerSquad status shows: Bronze or Silver →
+  // Gold (donations), Gold → Platinum; none for a Platinum or a non-member (they get "join").
+  function _squadUpsell() {
+    const tier = state.activeAccountId ? _ownSquadTier() : null;
+    const to = tier === "gold" ? "platinum" : tier === "bronze" || tier === "silver" ? "gold" : null;
+    return to ? { to, label: squadTierLabel(to), src: SQUAD_ASSETS[to], how: t(`squadHowShort_${to}`),
+      cta: t(to === "gold" ? "questsBecomeGold" : "squadBecomePlatinum") } : null;
   }
   function _openCoffee(e) {
     const anchor = e?.currentTarget || (e instanceof Element ? e : null);
@@ -28453,6 +28474,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     },
     squadMemberCount: () => _squadMemberCount(),
     squadRank: () => _squadRank(),
+    squadUpsell: () => _squadUpsell(),   // the next level to offer (Gold, then Platinum), or null
     openSquadBoard: tab => _openSquadView(tab),
     openSquad: () => { if (!document.querySelector(".squad-invite")) _openSquadInvite(); },
     timeAgo: ms => timeAgo(ms),
