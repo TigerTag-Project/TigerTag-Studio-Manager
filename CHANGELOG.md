@@ -5,6 +5,39 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## v2.65.0 — 2026-12-02
+
+### Added
+- **Creality: skip objects during a print** (PR #384, Ptitlouis6012). Same button and window as the Bambu one, now shared (`renderer/printers/skip-dialog.js`); the plate is drawn from the outlines the printer pushes (`objects`, `excluded_objects`, `current_object` on its WebSocket, Moonraker `exclude_object` as fallback, bed size from Moonraker); the skip is `EXCLUDE_OBJECT NAME=…`, sent once the object is no longer the one being printed (30 s at most); `cre:http` may read `/printer/objects/query`. Seen on a K2 only. Merge follow-up: window object colours are theme tokens (`--plate-obj-1`…`6`, `--plate-obj-skipped` in `00-base.css`), `creality/PROTOCOL.md` §13.2 in English.
+- **Bambu Lab (LAN): skip objects during a print** (PR #383, Ptitlouis6012). Button beside the lamp for a printing / paused LAN printer with 2+ objects; window with plate picture and object grid; tick, hold, one `skip_objects` command; "skipped" shows only once `print.s_obj` says so, after ~8 s without it the window points to Developer Mode. Objects and picture come from the `.3mf` already downloaded for the thumbnail (`main.js` `_bblExtractObjects`); 10 `bblSkip*` keys; `renderer/printers/bambulab/skip-dialog.js`, `PROTOCOL.md` §5.7; the demo printer obeys it. Not tried on a real printer yet.
+- **"Flamme éteinte" window**: a streak of 7+ days gone out, once per broken streak, 4 s after it is seen and never over another window (ceremony look, flame swelling behind, out flame → relit flame with the day count). Gold / Platinum with this month's relight left: "Rallumer ma série de N jours" opens the relight window; below Gold: "Un Gold l'aurait rallumée", Gold badge, "Devenir Gold" (support menu) or "Rejoindre la TigerSquad". The "streak broken" toast is no longer shown for those streaks (`askRelight`, `flameOutDue`, `tigertag.flameOut.<uid>`, `renderer/quests/index.js`; `.qflame-out` in `quests.css`).
+- **Trustpilot review window**: after a week of use (`_firstUseTs`), 90 s into a session, never over another window; asks "Ton avis, sans filtre." over Trustpilot's five green stars (new art `tiger-review.png`). "Oui" opens `https://www.trustpilot.com/evaluate/tigersystem.io` and is never asked again (`users/{uid}.trustpilotSeen`); "Plus tard" asks the next day on this computer (`tigertag.reviewLater.<uid>`). No cross, Escape or outside click. (`_maybeAskReview` / `_askReview`, `renderer/inventory.js`; `.squad-notice--review`, `.sqn-trustpilot-stars` in `10-settings.css`; `trustpilot` exempted in `scripts/check-theme-tokens.mjs`). `openDialog` takes `dismissible: false` (`renderer/dialog.js`).
+- **"Tu aimes TigerSystem ?" window** for accounts below Gold: after 3 days of use then every 3 days, 3 min into a session, never over another window; three reasons (gift, Gold from 5 € in all, Platinum from 25 €) and "Voir où va l'argent" (Hub transparency page, window stays open). Only "Je soutiens" (support chooser) or "Plus tard" close it; returns 3 days later (`tigertag.supportAsk.<uid>`), stops once Gold (`_maybeAskSupport` / `_askSupport`; `.sqn-why` in `10-settings.css`).
+- **Trophies**: one new hidden trophy (backend only).
+
+### Changed
+- **Electron 41 → 45.5.0** (maintenance; 41 out of support). Chromium 156, Node 24.22.3. No new API adopted. `package.json` `electron ^45.5.0`; lockfile moves `nan` 2.28 → 2.30 (V8 of Electron 45, `@pokusew/pcsclite`) and `node-abi` 4.33 → 4.43; `node-hid` / serialport rebuild unchanged. The Firebase sign-in popup no longer opens with `sandbox: false` (a child window whose sandbox differs from its opener's has no `window.opener` since Electron 45; `main.js` `setWindowOpenHandler`). Label PNG export waits for the offscreen window's first frame (`_captureFirstFrame`, `label:render`): an immediate `capturePage()` failed with "UnknownVizError" on 45; the PNG now matches the label's exact dot size (offscreen windows render at scale 1.0 since Electron 42). Electron 45 needs macOS 13+ and 64-bit Windows; the binary is fetched on first `electron .` run, not by `npm install`.
+- **Requests ("Raconte-nous tout !")**: a printer's data can join any new request, whatever the product or kind (catalogue fix, brand included); it was offered only for Tiger Studio (`renderer/report/index.js`, `printersHere`).
+- **Support menu** laid out like the Hub's support page: headline "Aide TigerSystem à rester gratuit.", PayPal first as the big orange "Donner avec PayPal" tagged "Recommandé", Ko-fi and Buy Me a Coffee side by side, mascot giving a heart (new art `tiger-support.png`); code hint, TigerSquad row, "already gave?" link and footer unchanged (`_openCoffee`; `.support-menu-head`, `.support-opt--main`, `.support-opt-rec`, `.support-opt-row` in `10-settings.css`).
+- **TigerSquad: next level offered wherever a member's level shows** (Bronze / Silver → Gold, Gold → Platinum; none for Platinum): feedback panel card, support menu row, account menu row (`_squadUpsell`, report ctx `squadUpsell`, `squadHTML`, `.support-squad:is(div)`, `.acct-drop-up`).
+- **Tiger Quests, streak freezes ⓘ**: the window says who fills each reserve and draws each badge's reserves as slots (`freezeRuleHtml`, `.is-locked`). **Quêtes du jour**: "Next level" card under the freezes (`_squadNextLevelHTML`, `squadNextCardHtml`, `.qd-squad-next`).
+- **TigerSquad, next step at the moment a perk is out of reach**: a locked colour style / intensity slider says how to reach its level (`squadHowShort_<tier>`, `_showErrorTip`); below Gold, a lost streak of 3+ days shows a strip in Quêtes du jour (`repairStripHtml`, `.qf-strip--lost`); buying a freeze outside the TigerSquad says joining is free (`questsFreezeErrSquad`).
+- Donation thresholds: Gold 5 € in all, Platinum 25 € in all or Gold + 50 Certified (`xpNextOrPlatinum`, `squadRule_*`); step buttons read "Support the project".
+
+### Fixed
+- Support menu: the supporter code and "Déjà donné ?" show to every account below Platinum, a Gold included (`_openCoffee`).
+- XP history "Évolution de l'XP", league curve: a server-set league country showed "Choisis le pays de ta ligue…"; it now falls back on `userProfiles/{uid}.tigerSquad.country` (`_loadLeagues`).
+- Klipper TigerTag macro: `klipperWriteSlot` sends `BRAND=` / `SUBTYPE=` empty when the editor's field is empty (SUBTYPE also when it repeats the material), as the macro merges (`renderer/printers/klipper/core.js`, `PROTOCOL.md` §7a′).
+- `claimSupport` answer `linked` showed "The check failed"; now a success line `supportClaimLinked` (`_claimSupport`; backend 4a482c3).
+
+### Removed
+- Sidebar "Buy me a coffee" (Ko-fi) shortcut (`renderer/inventory.html`, `.sb-coffee-btn`, `COMMUNITY.coffee.btnId`).
+
+### i18n
+- Added `bblSkip*`, `creSkipNoReply`, `reviewAsk*`, `supportAsk*`, `supportHeadline`, `supportHeadlineFree`, `supportLead`, `supportRecommended`, `supportPaypalCta`, `squadBecomePlatinum`, `squadHowShort_*`, `questsStreakLostGold`, `questsBecomeGold`, `questsFlameOut*`, `questsFreezeRule*`, `questsFreezeSlotsTitle`, `questsFreezeGivePalierCol`, `xpNextOrPlatinum`, `supportClaimLinked`; reworded `xpNextOrGold`, `xpNextGoldHow`, `squadRule_gold`, `squadRule_platinum`, `questsFreezeErrSquad`; removed `coffeeBtn`, `supportIntro`, `supportThanks`, `supportBmcSub`, `supportKofiSub`, `supportPaypalSub`, `questsFreezeHint`, `questsFreezeCapsTitle`, `questsFreezeEarnedCol`, `questsFreezeReceivedCol` (11 locales).
+
+---
+
 ## v2.64.0 — 2026-11-30
 
 ### Added

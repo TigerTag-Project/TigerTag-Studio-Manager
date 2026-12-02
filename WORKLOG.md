@@ -1,74 +1,15 @@
-# Worklog — v2.64.0 (in progress)
+# Worklog — v2.65.0 (in progress)
 
 ## Added
-- Klipper: filament memory on plain extruders, through the TigerTag macro (recode of PR #371).
-  With `gcode_macro TIGERTAG_SPOOL` on the printer, each extruder shows the spool the macro
-  keeps (material, brand, sub-type, colour; tag "TigerTag" on the card) and a click opens the
-  shared filament sheet, whose Apply sends `TIGERTAG_SPOOL TOOL= MATERIAL= BRAND= SUBTYPE= COLOR=`
-  (`renderer/printers/klipper/core.js` `buildSlots` / `klipperWriteSlot`, `filament-edit.js`).
-  The sheet is reached as the host service `ctx.openFilamentEditSheet` (`renderer/printers/context.js`,
-  bound in `renderer/inventory.js`), so the plugin imports nothing of Snapmaker's
-  (`renderer/printers/snapmaker/index.js` `openFilamentEditSheet` / `sfeOpen` / `sfeSaveElsewhere`).
-- Klipper: one-click install of that macro (`renderer/printers/klipper/macro-install.js`). Without
-  it, the filament card says "Make each extruder remember its spool" and every extruder opens a
-  window listing six steps, each lit as it runs: check the printer is free (not printing, config
-  folder writable), back up printer.cfg (`printer-tigertag-<date>.cfg`), add `tigertag.cfg` (+
-  `[save_variables]` when missing), add `[include tigertag.cfg]` at the top of printer.cfg, restart
-  Klipper, check the macro answers. Klipper refusing the config puts printer.cfg back and restarts
-  it; a read-only config shows the three steps by hand (save the file, upload, add the line).
-  `tigertag.cfg` is TigerSpool's file byte for byte. Main side (`main.cjs`): `upload` (a `*.cfg` at
-  the config root only), `/printer/restart`, `/server/files/roots`, `/server/files/config/<x>.cfg`
-  (read as text). Styles in `klipper.css`; 34 strings in the plugin's table (`klipperMem*`,
-  11 locales); protocol in `renderer/printers/klipper/PROTOCOL.md` §7a′, host services in
-  `docs/PRINTER-PLUGINS.md`.
-- Demo mode: every demo Klipper plays that install — a config folder with a printer.cfg,
-  `/server/files/roots`, config read / upload, `/printer/restart` (startup 1.5 s), then the
-  `TIGERTAG_SPOOL` macro and its `spools` once printer.cfg includes tigertag.cfg
-  (`services/demo/faces/klipper.js`, `docs/DEMO-MODE.md`). That config folder survives a restart
-  of Studio like a real SD card: each demo printer gets its own folder,
-  `userData/demo/<brand>/<id>/` (`dataDir`, passed by `main.js` through `services/demo/index.js`),
-  holding `config/*.cfg` and, while a `[save_variables]` section exists, the spools
-  (`variables.json`). Never deleted: a record missing from a sync may belong to another account.
-- Racks: rows and columns can be named (#286, #361). "Name the rows and columns", folded under the
-  rack's dimensions (open when the rack has names), gives one small field per row (6 characters)
-  and per column (4), the default letter / number as placeholder; two rows or two columns showing
-  the same name refuse Save. Display only: a spool still points at the level / position indexes,
-  so renaming moves nothing; the rack stores `levelLabels` / `positionLabels` (string arrays,
-  written only when a name is set, removed when all are cleared). Every place showing where a
-  spool stands goes through `rackSlotLabel` — Storage view (row and column headers, slot tips),
-  the spool's storage line, the .xlsx export, the TigerScale card (host service
-  `ctx.rackSlotLabel`): row name + column name ("PLA3", "B7F"), a dash where they would run
-  together ("B7-3"). A rack with names shows them all the time, its name column as wide as the
-  longest; the names are part of the Storage view's two render signatures (`_rackStructureSig`,
-  `_rackViewSig` through `_rackLabelsSig`), so a rename redraws the rack at once
-  (`rackLevelLabel`, `rackPositionLabel`, `_renderRackLabelInputs`, `renderer/inventory.js`;
-  `.rec-labels*`, `renderer/css/60-modals.css`; `.rp-rack--named`, `--lbl`,
-  `renderer/css/30-racks.css`; `docs/firestore-schema.md`, and the integration guide's data model).
-  No Firestore rule change (racks are owner-written, no field list). The AI assistant tools still
-  give level / position indexes. i18n: `rackLabelsToggle`, `rackLabelsHint`, `rackLevelLabels`,
-  `rackPositionLabels`, `rackLabelsDuplicate` (11 locales).
-- Tiger Quests › Today, streak card: arrows on each side of the week's pills step back through past
-  weeks (won, frozen, missed days) and up to 4 weeks ahead (the days to play), with the week's
-  name above the pills ("This week", "Last week", "Next week", else its date range from `Intl`).
-  A palier day carries the flame in its pill: dark on a won one, orange on one ahead. Drawn from
-  what is already loaded — the daily doc's 14-day `history` plus the live streak walked back from
-  `lastFullDay` — no extra read; older days show a faint outline and the back arrow stops there.
-  A Week | Month switch in the card's head (the app's sliding switch, small, a soft orange pill)
-  shows instead a month
-  calendar, Monday first: won days orange and frozen days icy, joined into one band along each
-  row, today dashed, paliers with the flame; ‹ › step through the months the same data covers and
-  one month ahead; under the month's name, its days won (· frozen), or for a month not started yet
-  its streak bonuses ahead. Arrows and the switch repaint only that part; leaving the view brings
-  it back to this week / month (`streakDays`, `streakDayOf`, `streakWeek`, `streakMonth`,
-  `streakWeekHtml`, `streakMonthHtml`, `streakCalSegHtml`, `paintWeek`, `paintMonth`,
-  `paintCalMode`, `renderer/quests/index.js`; `.qd-wk-*`, `.qd-cal-seg`, `.qd-month`, `.qd-mo-*`,
-  `.qd-pip.is-palier` / `.is-unknown`, `renderer/quests/quests.css`; `docs/QUESTS.md`).
-  i18n: `questsWeekThis`, `questsWeekLast`, `questsWeekNext`, `questsWeekShowPrev`,
-  `questsWeekShowNext`, `questsViewWeek`, `questsViewMonth`, `questsStreakViewAria`,
-  `questsMonthShowPrev`, `questsMonthShowNext`, `questsMonthWon`, `questsMonthFrozen`,
-  `questsMonthPaliers` (11 locales).
+- "Tu aimes TigerSystem ?" window, for an account below Gold (not a supporter, not Gold / Platinum): after 3 days of use, then every 3 days, 3 min into a session and never over another window, the mascot giving a heart, "Aide-nous à le garder gratuit. Pas de pub, pas de données revendues…" and three reasons — what a gift pays for, Gold from 5 € in all (its badge: the wall, rainbow styles, the monthly flame relight), Platinum from 25 € (its badge: the aurora style) — plus "Voir où va l'argent", which opens the Hub's transparency page without closing the window. Only "Je soutiens" (opens the support chooser) or "Plus tard" close it; it comes back 3 days later on this computer (`tigertag.supportAsk.<uid>`) and stops once the account is Gold (`_maybeAskSupport` / `_askSupport`, `renderer/inventory.js`; `.sqn-why` in `10-settings.css`).
+- Creality: skip objects during a print (PR #384, Ptitlouis6012) — same button and window as the Bambu one (now shared, `renderer/printers/skip-dialog.js`); the plate is drawn from the outlines the printer pushes (`objects`, `excluded_objects`, `current_object` on its WebSocket, Moonraker `exclude_object` as fallback, bed size from Moonraker); the skip is `EXCLUDE_OBJECT NAME=…`, sent once the object is no longer the one being printed (30 s at most); `cre:http` may read `/printer/objects/query`. Seen on a K2 only. Merge follow-up: the window's object colours are theme tokens (`--plate-obj-1`…`6`, `--plate-obj-skipped` in `00-base.css`), `creality/PROTOCOL.md` §13.2 in English.
+- Bambu Lab (LAN): skip objects during a print (PR #383, Ptitlouis6012) — a small button beside the lamp, for a printing or paused LAN printer with at least two objects on the plate, opens a window with the plate picture and a grid of the objects; tick, then hold to skip them in one `skip_objects` command; "skipped" shows only once the printer's `print.s_obj` says so, and after ~8 s without it the window points to Developer Mode. Objects and plate picture come from the `.3mf` already downloaded for the thumbnail (`main.js` `_bblExtractObjects`); 10 `bblSkip*` keys (11 locales); `renderer/printers/bambulab/skip-dialog.js`, `PROTOCOL.md` §5.7; demo printer obeys it. Not tried on a real printer yet.
+- Trustpilot review window: after a week of use (`_firstUseTs`), 90 s into a session and never over another window, the tiger holding a speech bubble (new art `assets-src/img/tigersquad/squad-notice/tiger-review.png`, greets once, still with reduced motion) asks "Ton avis, sans filtre." over Trustpilot's five green stars (their brand colour, not clickable) — "Oui, je laisse un avis" opens `https://www.trustpilot.com/evaluate/tigersystem.io` in the browser and it is never asked again on any device (`users/{uid}.trustpilotSeen`); "Plus tard" asks again the next day on this computer (`tigertag.reviewLater.<uid>`), without saying so. No cross, Escape and a click outside do nothing; nothing given in return (`_maybeAskReview` / `_askReview`, `renderer/inventory.js`; `.squad-notice--review`, `.sqn-trustpilot-stars`, `renderer/css/10-settings.css`; `trustpilot` added to the brand colours `scripts/check-theme-tokens.mjs` exempts). `openDialog` takes `dismissible: false` for a window only an action closes (`renderer/dialog.js`).
 
 ## Changed
+- Requests ("Raconte-nous tout !"): a printer's data can now be attached to any new request, whatever the product (Tiger Touch, POD, Scale, Spool, RFID Connect) or the kind (catalogue fix, brand included) — it was offered only for Tiger Studio and not for catalogue / brand requests (`renderer/report/index.js`, `printersHere`).
+- Support menu ("Soutenir le projet"), laid out like the Hub's support page (tigersystem.io/transparency): the headline "Aide TigerSystem à rester gratuit." ("gratuit" in the accent), what a gift keeps running, PayPal first as the big orange "Donner avec PayPal" button tagged "Recommandé", then Ko-fi and Buy Me a Coffee side by side; the headline sits beside the mascot giving a heart (new art `assets-src/img/tigersquad/squad-notice/tiger-support.png`, the approved "back" tiger with a heart instead of the notepad); the code hint, the TigerSquad row, the "already gave?" link and the footer are unchanged (`_openCoffee`, `renderer/inventory.js`; `.support-menu-head`, `.support-opt--main`, `.support-opt-rec`, `.support-opt-row` in `10-settings.css`).
+- TigerSquad, the next level offered wherever a member's level shows (Bronze / Silver → Gold, Gold → Platinum; nothing for a Platinum): the TigerSquad card of the feedback panel (below Platinum only the invitation: the next level's badge, "Prochain niveau : Platinum", the way there and an orange "Passer Platinum" / "Devenir Gold" button — nothing about the current level), the TigerSquad row of the support menu (below Platinum it only invites to the next level: its badge, "Passer Platinum" / "Devenir Gold" and the way there), and the account menu (a "Passer Platinum" / "Devenir Gold" row with the badge, opening the support menu) (`_squadUpsell`, report ctx `squadUpsell`, `renderer/report/index.js` `squadHTML`, `10-settings.css` `.support-squad:is(div)`, `60-modals.css` `.acct-drop-up`).
 - Electron 41 → 45.5.0 (maintenance; Electron 41 is out of support). Chromium 156, Node 24.22.3.
   No new API adopted. `package.json` (`electron ^45.5.0`); `package-lock.json` also moves `nan`
   2.28 → 2.30 (the V8 of Electron 45 needs it for `@pokusew/pcsclite`, the NFC reader) and
@@ -82,78 +23,30 @@
   already on 41); the PNG now also comes out at the label's exact dot size (offscreen windows
   render at scale 1.0 since Electron 42). Electron 45 needs macOS 13 or later and 64-bit Windows; the
   Electron binary is now fetched on first `electron .` run rather than by `npm install`.
-- Catalogue: a search whose results are all in brands the user does not follow now says which.
-  One line ("Nothing in the brands you follow, but N products elsewhere"), the brands followed as
-  chips (4 at most, then "+N"), the brands with results as rows — name, product count, a
-  "Follow <brand>" key that adds it at once (its products show, the search kept) — most results
-  first, 5 shown and "Show the N others" for the rest, then "Manage all my brands" opening the
-  panel. Layout from a ChatGPT mockup (`_catElsewhereHTML`, `renderer/inventory.js`; `.cv-ew-*`,
-  `renderer/css/70-detail-misc.css`). i18n: added `catBrandsElsewhereTitle`, `catBrandsYouFollow`,
-  `catBrandsWithResults`, `catBrandsProducts`, `catBrandsFollow`, `catBrandsShowMore`,
-  `catBrandsManageAll` (11 locales); removed `catBrandsElsewhere`, `catBrandsElsewhereCta`
-  (`docs/i18n-keys.md`).
-- Catalogue: a search found in no brand at all keeps "Nothing in the catalogue" and its create
-  key, and now also names the brands it ran in when the user follows only some ("You follow"
-  chips, then "Manage all my brands") — the same chips as above, through `_catFollowedHTML`
-  (`renderer/inventory.js`; `.cv-empty-cta + .cv-ew-followed`, `renderer/css/70-detail-misc.css`).
-- Printers › Cameras view: the "Cameras" play / pause key of the board (#272) is now on the camera
-  wall's bar too. Pause: each card keeps its place and size and shows a play key in its frame,
-  every stream is closed (Bambu Lab, Creality, FlashForge, Anycubic stopped; URL feeds and external
-  cameras go with their element; the machine open in the side panel keeps its feed) and Bambu Lab /
-  Anycubic connect without their camera while it lasts. Play (the bar key or a card's key) rebuilds
-  the wall and starts every feed. Kept for the session (`_camWallPaused`, `_camWallSetPaused`,
-  `_renderPrinterCam`, `renderer/inventory.js`; `.cam-wall-paused`, `renderer/css/40-printers.css`;
-  existing keys `boardCamAllLabel` / `boardCamPlayAll` / `boardCamStopAll`).
-- Printers: an empty Bambu Lab AMS tray and an empty or unmounted Anycubic ACE slot say "No
-  filament" (`snapNoFilament`, as Snapmaker and Elegoo) instead of "?", which reads as "chip not
-  read" in the slicers (#270; `renderer/printers/bambulab/cards.js`,
-  `renderer/printers/anycubic/cards.js`, `renderer/printers/anycubic/PROTOCOL.md`). The "?" stays
-  where it means that: filament present but not identified (Creality, Klipper).
-- Launch: the printers and the racks of the last session show at once, like the spools, instead
-  of waiting for Firestore's first snapshot (measured 21–35 s on a cold start with a large local
-  Firestore cache; now ~0.9 s, with the spools). Each is kept as a local copy, `tigertag.printers.<uid>`
-  and `tigertag.racks.<uid>` (`Cache`), written when the listeners answer and painted in
-  `subscribePrinters` / `subscribeRacks`; each printer brand's slice is replaced when its listener
-  answers. A copy is for drawing only: copied printers are tagged `_cached` and skipped by the
-  auto-connect loops (grid, table, cameras), `syncAllPrinterUnits`, demo faces and the always-on
-  connections; copied racks leave the automation barrier (`_racksLoadedFor`) up. Removing an
-  account clears both copies (`renderer/inventory.js`, `.agents/rules/paint-last-known.md`,
-  `CLAUDE.md`).
-- Printer board (plan view): an empty or unmounted bay square shows no "?" any more (#270; outline
-  or colour ring alone, the tip names the bay; `renderer/inventory.js`).
-- Cold-start trace (`window._coldStartTrace()`): more marks, `auth-restored` (the saved session is
-  back), `cache-paint` (inventory painted from the local copy), `racks-cache-paint`,
-  `printers-cache-paint` and `printers-first-snapshot` (every brand's printers answered)
-  (`renderer/inventory.js`).
+- Tiger Quests, Streak freezes ⓘ: the window says who fills each reserve ("Mine": a freeze every 5 days in a row or bought; "From friends": only friends' gifts; a missed day uses a friend's freeze first) and the table draws each badge's reserves as slots — the card's own "Mine" / "From friends" / to give each milestone, full up to the badge's size, faint up to the largest one (`renderer/quests/index.js` `freezeRuleHtml`, `renderer/quests/quests.css` `.is-locked`).
+- Tiger Quests, Quêtes du jour: a "Next level" card in the side column, under the streak freezes — one TigerSquad step at a time (join → Silver → Gold → Platinum) with its progress and its button (join, or the support menu); none once Platinum. It is the TigerSquad view's own ladder card (`_squadNextLevelHTML` via the quests ctx `squadNext` / `squadNextAct`; `renderer/quests/index.js` `squadNextCardHtml`, `quests.css` `.qd-squad-next`).
+- TigerSquad, the next step at the moment a perk is out of reach: a locked colour style (or the intensity slider) now says how to reach its level in a few words ("Débloqué au rang TigerSquad Platinum — Gold + 50 TigerTag+ Certified, ou 25 € de dons", `squadHowShort_<tier>`, `_showErrorTip` in `renderer/inventory.js`); below Gold, a streak of 3 days or more that went out shows a short strip in Quêtes du jour — "Série éteinte (12 jours). Un Gold l'aurait rallumée." — with an orange next-step button (join the TigerSquad, else "Devenir Gold", which opens the support menu) (`repairStripHtml`, quests ctx `squadGoldStep`, `.qf-strip--lost` in `renderer/quests/quests.css`); buying a freeze outside the TigerSquad says joining is free (`questsFreezeErrSquad`).
+- Tiger Quests, a streak of 7 days or more gone out: once per broken streak, 4 s after it is seen and never over another window, a "Flamme éteinte" window (the TigerCoins ceremony look, the flame swelling behind it, the out flame → the relit one with the day count). Gold / Platinum with this month's relight left: "Rallumer ma série de N jours" opens the relight window; below Gold: "Un Gold l'aurait rallumée", the Gold badge on the relit flame and "Devenir Gold" (the support menu), or "Rejoindre la TigerSquad" for a non-member; "Peut-être plus tard" closes it. The "streak broken" toast is no longer shown for those streaks; the daily view's strip stays (`askRelight`, `flameOutDue`, `tigertag.flameOut.<uid>`, `renderer/quests/index.js`; `.qflame-out` in `renderer/quests/quests.css`).
 
 ## Fixed
-- Bambu Lab camera: a play right after a pause (board or camera wall) started nothing for 20 s —
-  a picture already on its way when the stream was stopped landed a moment later and made the
-  camera look running. Pictures are now dropped for 3 s after a deliberate stop unless a start was
-  asked since (`camStoppedAt`, `renderer/printers/bambulab/index.js`).
-- Bambu Lab cloud: a printer switched off now goes "Offline" instead of staying "Online" with its
-  last state for as long as Studio runs (#376). The account's broker stays up when a machine is
-  off, but it publishes `{"event":{"event":"client.disconnected"}}` on the machine's report topic:
-  that marks it offline at once (it used to count as a report and kept it "connected"), and
-  `client.connected` asks for a pushall, whose report brings it back. That event is not retained,
-  so as a fallback a cloud printer silent for 20 s is looked up in the account's machine list
-  (`online`, one REST call for the account, at most every 60 s, from a 10 s watchdog) and marked
-  offline when it says `online: false` — this covers a machine already off at launch. A cloud
-  printer marked offline keeps its session (no rebuild on render). Checked on a real account: P1P
-  off at launch → Offline after ~30 s; X1C switched off → the event arrived ~10 s later, the list
-  only after ~2 min (`renderer/printers/bambulab/index.js` `_cloudLivenessCheck`,
-  `PROTOCOL.md` §17.5 / §17.6).
-- Printer units (AMS, CFS, Canvas…) no longer rewritten to Firestore in a loop
-  (`syncPrinterUnits`, `renderer/inventory.js`). Firestore does not keep a map's key order, so a
-  stored slot `hw` read back as `{trayId, amsId}` differed from the live `{amsId, trayId}` under
-  `JSON.stringify`: every live tick rewrote the unit with a new `seenAt` (~50,000 device writes an
-  hour across the fleet, 2.62.0 and 2.63.0 on Windows). Now:
-  - the comparison (`_unitBare`) sorts keys at every depth (`_stableJson`);
-  - a reading this session already wrote is never written again (`_unitLastWritten`), whatever
-    the stored copy looks like — this also ends a ping-pong between two computers on one account;
-  - at most one units write per printer every 30 s (`UNITS_WRITE_MIN_MS`); a unit that appears
-    or goes is written at once, a change inside the window by a trailing call at its end.
+- Support menu: the supporter code to paste in the payment message and "Déjà donné ? Relie ton don" now show to every account below Platinum, a Gold included — they were hidden once an account had given, so a Gold's next gifts towards Platinum (25 in all) had no way to be tied to it (`_openCoffee`, `renderer/inventory.js`).
+- XP history, "Évolution de l'XP", league curve: an account whose league country was set by the server (never picked by hand) got "Choisis le pays de ta ligue…" instead of its country's curve, unless the TigerSquad rankings had been opened first. It now falls back on the country the public profile is published under (`userProfiles/{uid}.tigerSquad.country`) before the hand-picked one (`_loadLeagues`, `renderer/inventory.js`).
+- Klipper (TigerTag macro): choosing a new filament for an extruder no longer keeps the previous spool's brand or sub-type — `klipperWriteSlot` sends `BRAND=` / `SUBTYPE=` empty when the editor's field is empty (SUBTYPE also when it only repeats the material), since the macro merges (`renderer/printers/klipper/core.js`, `PROTOCOL.md` §7a′). Same behaviour as Tiger NFC Connect.
+- Support menu, "Already gave? Link your gift": the `claimSupport` answer `linked` (payment found and tied to the account, its linked donations still under 5 in all) showed "The check failed". It is now a success with its own line, `supportClaimLinked` — donations add up, Gold comes at 5 € in all, any currency; no amount, no progress figure, no badge (`_claimSupport`, `renderer/inventory.js`; backend rule of TigerTag_Firebase_Backend 4a482c3).
+- TigerSquad next level and level rules followed the old donation rules: Gold now reads "donations adding up to 5 € in all, any currency", Platinum "Gold + 50 TigerTag+ Certified or 25 € of donations in all" (`xpNextOrPlatinum`, a Support button on the Gold → Platinum step); the step buttons say "Support the project" instead of "Buy a coffee" (`_squadNextLevelHTML`, `renderer/inventory.js`).
 
 ## Removed
+- Sidebar: the "Buy me a coffee" (Ko-fi) shortcut under Discord is gone — it took room for little; support stays one tap away from the TigerSquad view, the next-level card, About and What's New, and the coffee notification opens the support chooser centred (`renderer/inventory.html`, `.sb-coffee-btn` CSS in `10-settings.css` / `00-base.css`, `COMMUNITY.coffee.btnId`).
 
 ## i18n
+- Quests streak-freezes info popover: added `questsFreezeRuleOwn`, `questsFreezeRuleBonus`, `questsFreezeRuleUse`, `questsFreezeSlotsTitle`, `questsFreezeGivePalierCol`; removed `questsFreezeHint`, `questsFreezeCapsTitle`, `questsFreezeEarnedCol`, `questsFreezeReceivedCol` (11 locales).
+- `supportClaimLinked` (11 locales; key reference in `docs/i18n-keys.md`, "Link a past donation").
+- TigerSquad ladder: added `xpNextOrPlatinum`; reworded `xpNextOrGold`, `xpNextGoldHow`, `squadRule_gold`, `squadRule_platinum` to the new donation rules (11 locales).
+- Trustpilot review window: added `reviewAskTitle`, `reviewAskText`, `reviewAskWhere`, `reviewAskYes`, `reviewAskLater` (11 locales).
+- TigerSquad next-step moments: added `squadHowShort_bronze` / `_silver` / `_gold` / `_platinum`, `questsStreakLostGold`, `questsBecomeGold`, `questsFlameOutTitle`, `questsFlameOutRelight`, `questsFlameOutGold`; reworded `questsFreezeErrSquad` (11 locales).
+- Bambu / Creality skip objects (PR #383, #384): added the `bblSkip*` keys and `creSkipNoReply` (11 locales).
+- Sidebar coffee shortcut removed: removed `coffeeBtn` (11 locales).
+- TigerSquad next level offers: added `squadBecomePlatinum` (11 locales).
+- Support menu: added `supportHeadline`, `supportHeadlineFree`, `supportLead`, `supportRecommended`, `supportPaypalCta`; removed `supportIntro`, `supportThanks`, `supportBmcSub`, `supportKofiSub`, `supportPaypalSub` (11 locales).
+- Support window below Gold: added `supportAskTitle`, `supportAskText`, `supportAskWhy1`…`3`, `supportAskYes`, `supportAskTransparency` (11 locales).
+- `squadHowShort_platinum` reworded donations first: "25 € de dons au total, ou Gold + 50 TigerTag+ Certified" (11 locales).

@@ -55,13 +55,13 @@ Manage your spool inventory, connect your 3D printers, and keep everything in sy
 
 [![Latest release](https://img.shields.io/github/v/release/TigerTag-Project/TigerTag-Studio-Manager?label=Latest&color=FF6B00)](https://github.com/TigerTag-Project/TigerTag-Studio-Manager/releases/latest)
 
-*Intel + Apple Silicon · macOS: Signed & Notarized · No installation knowledge required.*
+*Intel + Apple Silicon (macOS 13 or later) · 64-bit Windows · macOS: Signed & Notarized · No installation knowledge required.*
 
 <br>
 
 [![Build & Release](https://github.com/TigerTag-Project/TigerTag-Studio-Manager/actions/workflows/build.yml/badge.svg)](https://github.com/TigerTag-Project/TigerTag-Studio-Manager/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-orange.svg)](LICENSE)
-[![Electron](https://img.shields.io/badge/Electron-41-blue)](https://www.electronjs.org/)
+[![Electron](https://img.shields.io/badge/Electron-45-blue)](https://www.electronjs.org/)
 [![Node.js](https://img.shields.io/badge/Node.js-24-green)](https://nodejs.org/)
 
 </div>
@@ -233,7 +233,7 @@ Organize your filament collection into physical racks — drag spools onto slots
 
 ### 🐯 TigerSquad
 - Join the TigerSquad for free — the community of makers behind open 3D printing, with a public [wall of fame](https://tigersystem.io/en/tigersquad)
-- Four levels shown as a badge on your avatar: Bronze, Silver (20 TigerTag chips), Gold (a coffee), Platinum (a coffee + 50 certified TigerTag+)
+- Four levels shown as a badge on your avatar: Bronze, Silver (20 TigerTag chips), Gold (5 € in donations in all), Platinum (25 € in all, or Gold + 50 certified TigerTag+)
 - XP for every TigerTag chip you own — certified TigerTag+ count the most — to rank the makers
 - XP for exploring the ecosystem too — friends, printers, a TigerScale, the phone app and more
 - Rankings: three leagues side by side — countries, your country and makers worldwide — with daily up / down arrows and the live community pulse
@@ -402,7 +402,7 @@ npm start
 
 | Layer | Technology |
 |---|---|
-| Desktop shell | [Electron](https://www.electronjs.org/) 41 |
+| Desktop shell | [Electron](https://www.electronjs.org/) 45 |
 | UI | Vanilla HTML / CSS / JavaScript (no framework, no bundler) |
 | Auth & data | [Firebase](https://firebase.google.com/) (Auth + Firestore) |
 | NFC reading | [nfc-pcsc](https://github.com/pokusew/nfc-pcsc) + ACR122U |

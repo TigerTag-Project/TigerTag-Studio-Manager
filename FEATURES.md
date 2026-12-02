@@ -1,6 +1,6 @@
 # Tiger Studio Manager — Feature Catalogue
 
-Tiger Studio Manager is the Electron desktop companion to the TigerTag ecosystem: a filament-inventory manager built around RFID/NFC-tagged spools ("TigerTag" chips), a fully-digital "TigerData" tier (and its catalogue-identified "TigerData+" rung), live 3D-printer integration across seven brands plus Klipper and OctoPrint, physical storage/rack management, a Firebase-backed social layer (friends, shareable wishlists, public profiles), and companion hardware (TD1S color sensor, TigerScale, TigerSpool printer reader, TigerPOD dual-reader stand). This document catalogues every **shipped** feature, grouped by domain, current as of **v2.64.0**. Per-version release detail lives in `CHANGELOG.md`; forward-looking / in-progress work lives in `ROADMAP.md`.
+Tiger Studio Manager is the Electron desktop companion to the TigerTag ecosystem: a filament-inventory manager built around RFID/NFC-tagged spools ("TigerTag" chips), a fully-digital "TigerData" tier (and its catalogue-identified "TigerData+" rung), live 3D-printer integration across seven brands plus Klipper and OctoPrint, physical storage/rack management, a Firebase-backed social layer (friends, shareable wishlists, public profiles), and companion hardware (TD1S color sensor, TigerScale, TigerSpool printer reader, TigerPOD dual-reader stand). This document catalogues every **shipped** feature, grouped by domain, current as of **v2.65.0**. Per-version release detail lives in `CHANGELOG.md`; forward-looking / in-progress work lives in `ROADMAP.md`.
 
 ---
 
@@ -11,6 +11,14 @@ Tiger Studio Manager is the Electron desktop companion to the TigerTag ecosystem
 - **Colours | Series view** — Inventory, Catalogue and Favorites (grid and list) group products by brand and series under full-width headings; the inventory sort gains "Series" (v2.63.0).
 - **Scan anywhere** — a barcode / QR scanner works outside any field: a TigerQR link, a spool's code or a catalogue barcode / SKU opens the right thing; US-layout scanners on AZERTY keyboards are handled (v2.63.0).
 - **Lists multi-select and Select All** — checkboxes, shift-click ranges and the bulk bar in a list; a "Select All" key in tile views (v2.63.0).
+- **Skip objects during a print** — Bambu Lab (LAN) and Creality printers: a button opens the plate with its objects, tick the failed ones and hold to skip them while the rest keeps printing; contributed by Ptitlouis6012 (v2.65.0).
+- **Flame-out window** — a streak of 7 days or more that went out opens a "Flamme éteinte" window: Gold / Platinum relight it, others see the next TigerSquad step (v2.65.0).
+- **Next TigerSquad level offered** — the feedback panel, support menu, account menu and Quêtes du jour show the next level and how to reach it (Gold: 5 € in donations in all; Platinum: 25 € in all or 50 TigerTag+ Certified) (v2.65.0).
+- **Support and review windows** — a redesigned support menu (PayPal recommended), a 3-day "Tu aimes TigerSystem ?" window below Gold and a one-time Trustpilot review window (v2.65.0).
+- **Skip objects during a print** — Bambu Lab (LAN) and Creality printers: a button opens the plate with its objects; tick the failed ones and hold to skip them while the rest keeps printing; contributed by Ptitlouis6012 (v2.65.0).
+- **Flame-out window** — a streak of 7 days or more that went out opens a "Flamme éteinte" window: Gold / Platinum relight it, others see the next TigerSquad step (v2.65.0).
+- **Next TigerSquad level offered** — the feedback panel, support menu, account menu and Quêtes du jour show the next level and how to reach it (Gold: 5 € in donations in all; Platinum: 25 € in all or 50 TigerTag+ Certified) (v2.65.0).
+- **Support and review windows** — a redesigned support menu (PayPal recommended), a 3-day "Tu aimes TigerSystem ?" window below Gold and a one-time Trustpilot review window (v2.65.0).
 - **Catalogue search across brands** — a search found only in brands you do not follow names them, each with a one-click Follow key (search kept); a search found nowhere names the brands it ran in (v2.64.0).
 - **Remaining filament length** next to a spool's weight ("353 g ≈ 141 m"), from the weight, the density and the diameter — filament only (v2.42.0).
 - **First steps** — with no spool (or no printer in the Printers view), "Where do we start?" offers three first wins (add a spool, plug in the TigerPOD, connect a printer), each with its picture; then an optional "Going further" strip for the hardware steps (v2.48.0).
@@ -180,7 +188,7 @@ Tiger Studio Manager is the Electron desktop companion to the TigerTag ecosystem
 - Notification center (bell) with unread badge, gathering friend requests and app/community updates (v1.10.12).
 - Notification sounds — a chime for genuinely new arrivals only (friend request, acceptance, firmware update), never for history replay (v1.10.29).
 - Community nudge system — one-time invites to Discord, GitHub star, and MakerWorld 3D files (v1.10.27), plus a "grab some goodies" Shop button nudge (v1.10.31) and a **Wiki** button (v2.27.0, contributed). One shared table drives the badge, the notification and the per-account "seen" flag for every entry.
-- "Buy me a coffee" support nudges using the official brand assets (v2.5.0); the sidebar shortcut was removed in v2.64.1.
+- "Buy me a coffee" support nudges using the official brand assets (v2.5.0); the sidebar shortcut was removed in v2.65.0.
 - Persistent, cross-device notification feed — Firestore-backed events (starting with low-stock), 40-entry cap, "Mark all read", no delete (v2.6.0).
 - App-update notice promoted to a cloud event (persists, syncs across devices, one-click Restart on the downloading device) (v2.7.0).
 - Notification centre redesigned — 520 px, tabs with unread counts (Envelopes, Squad, System, Stock), cards grouped by day and tinted by kind that open their destination, every low-stock spool folded into one card, illustrated community nudges (v2.44.0).

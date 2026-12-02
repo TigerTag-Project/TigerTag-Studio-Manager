@@ -16716,5 +16716,300 @@
         }
       }
     ]
+  },
+  "2.65.0": {
+    "date": "2026-12-02",
+    "items": [
+      {
+        "icon": "printer",
+        "title": {
+          "en": "Skip one failed object, keep the print",
+          "fr": "Saute un objet raté, garde l'impression",
+          "de": "Ein misslungenes Objekt überspringen, der Druck läuft weiter",
+          "es": "Salta un objeto fallido y sigue imprimiendo",
+          "it": "Salta un oggetto fallito, la stampa continua",
+          "zh": "跳过失败的物体，继续打印",
+          "pt": "Pule um objeto falho e siga imprimindo",
+          "pt-pt": "Salta um objeto falhado e continua a imprimir",
+          "pl": "Pomiń nieudany obiekt, druk trwa dalej",
+          "ru": "Пропустите неудавшийся объект, печать продолжится",
+          "nl": "Sla een mislukt object over, de print gaat door"
+        },
+        "body": {
+          "en": "On a Bambu Lab printer in LAN mode, a button beside the lamp lists the objects on the plate. Tick the one that went wrong, hold, and the others finish. Thanks to Ptitlouis6012.",
+          "fr": "Sur une Bambu Lab en mode LAN, un bouton près de la lampe liste les objets du plateau. Coche celui qui a tourné au vinaigre, maintiens, et les autres finissent. Merci à Ptitlouis6012.",
+          "de": "Bei einem Bambu-Lab-Drucker im LAN-Modus listet ein Button neben der Lampe die Objekte auf der Platte. Das missratene ankreuzen, halten, und die anderen werden fertig. Danke an Ptitlouis6012.",
+          "es": "En una Bambu Lab en modo LAN, un botón junto a la lámpara lista los objetos de la placa. Marca el que salió mal, mantén pulsado y los demás terminan. Gracias a Ptitlouis6012.",
+          "it": "Su una Bambu Lab in modalità LAN, un pulsante accanto alla lampada elenca gli oggetti sul piatto. Spunta quello andato male, tieni premuto e gli altri finiscono. Grazie a Ptitlouis6012.",
+          "zh": "在局域网模式的Bambu Lab 打印机上，灯旁的按钮会列出打印板上的物体。勾选出问题的那个，长按，其余的照常打完。感谢 Ptitlouis6012。",
+          "pt": "Em uma Bambu Lab no modo LAN, um botão ao lado da lâmpada lista os objetos da mesa. Marque o que deu errado, segure, e os outros terminam. Obrigado, Ptitlouis6012.",
+          "pt-pt": "Numa Bambu Lab em modo LAN, um botão junto à lâmpada lista os objetos da mesa. Marca o que correu mal, mantém premido e os outros acabam. Obrigado, Ptitlouis6012.",
+          "pl": "W Bambu Lab w trybie LAN przycisk obok lampki pokazuje obiekty na płycie. Zaznacz ten, który się nie udał, przytrzymaj, a reszta się dodrukuje. Dzięki, Ptitlouis6012.",
+          "ru": "На Bambu Lab в режиме LAN кнопка рядом с лампой показывает объекты на столе. Отметьте неудавшийся, удерживайте, и остальные допечатаются. Спасибо, Ptitlouis6012.",
+          "nl": "Op een Bambu Lab in LAN-modus toont een knop naast het lampje de objecten op de plaat. Vink de mislukte aan, houd ingedrukt en de rest print af. Dank aan Ptitlouis6012."
+        }
+      },
+      {
+        "icon": "printer",
+        "title": {
+          "en": "Creality: skip objects too",
+          "fr": "Creality aussi : saute les objets",
+          "de": "Creality auch: Objekte überspringen",
+          "es": "Creality también: salta objetos",
+          "it": "Anche Creality: salta gli oggetti",
+          "zh": "Creality 也能跳过物体",
+          "pt": "Creality também: pule objetos",
+          "pt-pt": "Creality também: salta objetos",
+          "pl": "Creality też: pomijaj obiekty",
+          "ru": "Creality тоже: пропуск объектов",
+          "nl": "Ook Creality: objecten overslaan"
+        },
+        "body": {
+          "en": "Same button, same window: one object ruins the plate, you skip it and the rest carries on. Seen on a K2 for now. Thanks to Ptitlouis6012 again.",
+          "fr": "Même bouton, même fenêtre : un objet gâche le plateau, tu le sautes et le reste continue. Vu sur une K2 pour l'instant. Merci encore à Ptitlouis6012.",
+          "de": "Gleicher Button, gleiches Fenster: Ein Objekt ruiniert die Platte, du überspringst es und der Rest läuft weiter. Bisher an einer K2 gesehen. Nochmals danke, Ptitlouis6012.",
+          "es": "Mismo botón, misma ventana: un objeto arruina la placa, lo saltas y el resto sigue. Visto en una K2 por ahora. Gracias otra vez, Ptitlouis6012.",
+          "it": "Stesso pulsante, stessa finestra: un oggetto rovina il piatto, lo salti e il resto continua. Visto per ora su una K2. Grazie ancora, Ptitlouis6012.",
+          "zh": "同样的按钮，同样的窗口：某个物体把打印板毁了，跳过它，其余继续。目前在 K2 上验证过。再次感谢 Ptitlouis6012。",
+          "pt": "Mesmo botão, mesma janela: um objeto estraga a mesa, você o pula e o resto continua. Visto numa K2 por enquanto. Obrigado de novo, Ptitlouis6012.",
+          "pt-pt": "Mesmo botão, mesma janela: um objeto estraga a mesa, saltas e o resto continua. Visto numa K2 por agora. Obrigado outra vez, Ptitlouis6012.",
+          "pl": "Ten sam przycisk, to samo okno: jeden obiekt psuje płytę, pomijasz go i reszta leci dalej. Na razie widziane na K2. Znowu dzięki, Ptitlouis6012.",
+          "ru": "Та же кнопка, то же окно: один объект портит стол, вы его пропускаете, остальное продолжается. Пока видели на K2. Ещё раз спасибо, Ptitlouis6012.",
+          "nl": "Zelfde knop, zelfde venster: één object verpest de plaat, je slaat het over en de rest gaat door. Voorlopig gezien op een K2. Nogmaals dank, Ptitlouis6012."
+        }
+      },
+      {
+        "icon": "flame",
+        "title": {
+          "en": "Your streak went out? Here's the way back",
+          "fr": "Ta série s'est éteinte ? Voici le retour",
+          "de": "Serie erloschen? Hier geht's zurück",
+          "es": "¿Se apagó tu racha? Hay vuelta atrás",
+          "it": "La serie si è spenta? Si può tornare",
+          "zh": "连胜熄灭了？这里能重新点燃",
+          "pt": "Sua sequência apagou? Tem volta",
+          "pt-pt": "A tua sequência apagou? Há volta",
+          "pl": "Seria zgasła? Jest droga powrotna",
+          "ru": "Серия погасла? Есть путь назад",
+          "nl": "Reeks gedoofd? Er is een weg terug"
+        },
+        "body": {
+          "en": "After a streak of 7 days or more goes out, a \"Flame out\" window shows up. Gold and Platinum can relight it right there, if this month's relight is still available.",
+          "fr": "Quand une série de 7 jours ou plus s'éteint, une fenêtre « Flamme éteinte » apparaît. Gold et Platinum peuvent la rallumer sur place, si le rallumage du mois est encore dispo.",
+          "de": "Wenn eine Serie von 7 Tagen oder mehr erlischt, erscheint ein Fenster „Flamme erloschen“. Gold und Platinum können sie dort neu entfachen, falls das Neuentfachen dieses Monats noch frei ist.",
+          "es": "Cuando se apaga una racha de 7 días o más, aparece una ventana «Llama apagada». Gold y Platinum pueden reavivarla ahí mismo si aún les queda el reencendido del mes.",
+          "it": "Quando una serie di 7 giorni o più si spegne, compare la finestra «Fiamma spenta». Gold e Platinum possono riaccenderla lì, se la riaccensione del mese è ancora disponibile.",
+          "zh": "7 天或以上的连胜熄灭后，会弹出“火焰熄灭”窗口。Gold 和 Platinum 如果本月还有重燃次数，可以当场重新点燃。",
+          "pt": "Quando uma sequência de 7 dias ou mais apaga, aparece a janela «Chama apagada». Gold e Platinum podem reacendê-la ali mesmo, se ainda tiverem o reacendimento do mês.",
+          "pt-pt": "Quando uma sequência de 7 dias ou mais apaga, surge a janela «Chama apagada». Gold e Platinum podem reacendê-la logo ali, se ainda tiverem o reacendimento do mês.",
+          "pl": "Gdy seria 7 dni lub dłuższa zgaśnie, pojawia się okno „Płomień zgasł”. Gold i Platinum mogą ją tam od razu rozpalić, jeśli mają jeszcze wznowienie w tym miesiącu.",
+          "ru": "Когда серия в 7 дней и больше гаснет, появляется окно «Пламя погасло». Gold и Platinum могут тут же зажечь её снова, если в этом месяце ещё есть возобновление.",
+          "nl": "Als een reeks van 7 dagen of meer dooft, verschijnt het venster «Vlam gedoofd». Gold en Platinum kunnen hem meteen weer aansteken, als de herstart van deze maand nog beschikbaar is."
+        }
+      },
+      {
+        "icon": "star",
+        "title": {
+          "en": "Always see your next TigerSquad level",
+          "fr": "Vois toujours ton prochain niveau TigerSquad",
+          "de": "Immer sehen, was das nächste TigerSquad-Level ist",
+          "es": "Ve siempre tu próximo nivel TigerSquad",
+          "it": "Vedi sempre il prossimo livello TigerSquad",
+          "zh": "随时看到下一个 TigerSquad 等级",
+          "pt": "Veja sempre seu próximo nível TigerSquad",
+          "pt-pt": "Vê sempre o teu próximo nível TigerSquad",
+          "pl": "Zawsze widoczny kolejny poziom TigerSquad",
+          "ru": "Всегда видно следующий уровень TigerSquad",
+          "nl": "Zie altijd je volgende TigerSquad-niveau"
+        },
+        "body": {
+          "en": "Where your level shows, the next one is offered: what it unlocks and how to get there. Gold is 5 € in donations in all, Platinum 25 € in all, or 50 TigerTag+ Certified.",
+          "fr": "Là où ton niveau s'affiche, le suivant est proposé : ce qu'il débloque et comment y arriver. Gold, c'est 5 € de dons au total ; Platinum, 25 € au total ou 50 TigerTag+ Certified.",
+          "de": "Wo dein Level steht, wird das nächste angeboten: was es freischaltet und wie du hinkommst. Gold sind 5 € Spenden insgesamt, Platinum 25 € insgesamt oder 50 TigerTag+ Certified.",
+          "es": "Donde sale tu nivel, se propone el siguiente: qué desbloquea y cómo llegar. Gold son 5 € de donaciones en total; Platinum, 25 € en total o 50 TigerTag+ Certified.",
+          "it": "Dove compare il tuo livello, viene proposto il successivo: cosa sblocca e come arrivarci. Gold sono 5 € di donazioni in tutto; Platinum 25 € in tutto o 50 TigerTag+ Certified.",
+          "zh": "在显示你等级的地方，会提示下一级：能解锁什么、怎么达成。Gold 为累计捐赠 5 €，Platinum 为累计 25 € 或 50 个 TigerTag+ Certified。",
+          "pt": "Onde seu nível aparece, o próximo é oferecido: o que libera e como chegar lá. Gold são 5 € em doações no total; Platinum, 25 € no total ou 50 TigerTag+ Certified.",
+          "pt-pt": "Onde o teu nível aparece, o próximo é proposto: o que desbloqueia e como lá chegar. Gold são 5 € em doações no total; Platinum, 25 € no total ou 50 TigerTag+ Certified.",
+          "pl": "Tam, gdzie widać Twój poziom, pokazuje się następny: co odblokowuje i jak go zdobyć. Gold to 5 € darowizn łącznie, Platinum 25 € łącznie lub 50 TigerTag+ Certified.",
+          "ru": "Там, где виден ваш уровень, предлагается следующий: что он открывает и как до него дойти. Gold — 5 € пожертвований в сумме, Platinum — 25 € в сумме или 50 TigerTag+ Certified.",
+          "nl": "Waar je niveau staat, wordt het volgende aangeboden: wat het ontgrendelt en hoe je er komt. Gold is 5 € aan donaties in totaal, Platinum 25 € in totaal of 50 TigerTag+ Certified."
+        }
+      },
+      {
+        "icon": "gift",
+        "title": {
+          "en": "A support menu that gets to the point",
+          "fr": "Un menu de soutien qui va à l'essentiel",
+          "de": "Ein Unterstützungsmenü, das zur Sache kommt",
+          "es": "Un menú de apoyo que va al grano",
+          "it": "Un menu di sostegno che va al punto",
+          "zh": "直奔主题的支持菜单",
+          "pt": "Um menu de apoio direto ao ponto",
+          "pt-pt": "Um menu de apoio direto ao assunto",
+          "pl": "Menu wsparcia bez owijania w bawełnę",
+          "ru": "Меню поддержки без лишних слов",
+          "nl": "Een steunmenu dat ter zake komt"
+        },
+        "body": {
+          "en": "\"Support the project\" now reads like the website's support page: what a gift keeps running, PayPal up front (recommended), Ko-fi and Buy Me a Coffee beside each other. The sidebar coffee shortcut is gone to make room.",
+          "fr": "« Soutenir le projet » ressemble maintenant à la page de soutien du site : ce que ton don fait tourner, PayPal en tête (recommandé), Ko-fi et Buy Me a Coffee côte à côte. Le raccourci café de la barre latérale a disparu pour faire de la place.",
+          "de": "„Projekt unterstützen“ sieht jetzt aus wie die Unterstützungsseite der Website: was eine Spende am Laufen hält, PayPal vorn (empfohlen), Ko-fi und Buy Me a Coffee nebeneinander. Die Kaffee-Verknüpfung in der Seitenleiste ist dafür weggefallen.",
+          "es": "«Apoyar el proyecto» se parece ahora a la página de apoyo de la web: qué mantiene un donativo, PayPal delante (recomendado), Ko-fi y Buy Me a Coffee lado a lado. El atajo del café de la barra lateral ya no está, para dejar sitio.",
+          "it": "«Sostieni il progetto» somiglia ora alla pagina di sostegno del sito: cosa tiene in piedi una donazione, PayPal in testa (consigliato), Ko-fi e Buy Me a Coffee affiancati. La scorciatoia del caffè nella barra laterale è sparita per fare posto.",
+          "zh": "“支持项目”现在和官网的支持页一个样：捐赠维持了什么，PayPal 排在最前（推荐），Ko-fi 和 Buy Me a Coffee 并排。侧边栏的咖啡快捷方式已撤下腾出位置。",
+          "pt": "“Apoiar o projeto” agora lembra a página de apoio do site: o que uma doação mantém funcionando, PayPal na frente (recomendado), Ko-fi e Buy Me a Coffee lado a lado. O atalho do café na barra lateral saiu para abrir espaço.",
+          "pt-pt": "«Apoiar o projeto» parece agora a página de apoio do site: o que um donativo mantém a funcionar, PayPal à frente (recomendado), Ko-fi e Buy Me a Coffee lado a lado. O atalho do café na barra lateral saiu para dar espaço.",
+          "pl": "„Wesprzyj projekt” wygląda teraz jak strona wsparcia na stronie: co utrzymuje darowizna, PayPal na czele (polecany), Ko-fi i Buy Me a Coffee obok siebie. Skrót do kawy na pasku bocznym zniknął, żeby zrobić miejsce.",
+          "ru": "«Поддержать проект» теперь выглядит как страница поддержки на сайте: что держит на плаву пожертвование, PayPal впереди (рекомендуем), Ko-fi и Buy Me a Coffee рядом. Ярлык кофе в боковой панели убран, чтобы освободить место.",
+          "nl": "“Steun het project” lijkt nu op de steunpagina van de website: wat een gift draaiende houdt, PayPal vooraan (aanbevolen), Ko-fi en Buy Me a Coffee naast elkaar. De koffiesnelkoppeling in de zijbalk is weg om ruimte te maken."
+        }
+      },
+      {
+        "icon": "star-fill",
+        "title": {
+          "en": "Your honest review, if you feel like it",
+          "fr": "Ton avis sans filtre, si le cœur t'en dit",
+          "de": "Deine ehrliche Meinung, wenn du magst",
+          "es": "Tu opinión sin filtro, si te apetece",
+          "it": "La tua opinione sincera, se ti va",
+          "zh": "你的真实评价，想写再写",
+          "pt": "Sua opinião sem filtro, se quiser",
+          "pt-pt": "A tua opinião sem filtro, se te apetecer",
+          "pl": "Twoja szczera opinia, jeśli masz ochotę",
+          "ru": "Ваш честный отзыв, если захотите",
+          "nl": "Je eerlijke mening, als je zin hebt"
+        },
+        "body": {
+          "en": "After a week of use, a window asks, once in a while, for a review on Trustpilot. \"Later\" asks again tomorrow; \"Yes\" opens the page and we never ask again.",
+          "fr": "Après une semaine d'usage, une fenêtre te demande de temps en temps un avis sur Trustpilot. « Plus tard » redemande demain ; « Oui » ouvre la page et on ne redemande plus jamais.",
+          "de": "Nach einer Woche Nutzung fragt ein Fenster ab und zu nach einer Bewertung auf Trustpilot. „Später“ fragt morgen wieder; „Ja“ öffnet die Seite und wir fragen nie wieder.",
+          "es": "Tras una semana de uso, una ventana te pide de vez en cuando una reseña en Trustpilot. «Más tarde» vuelve a preguntar mañana; «Sí» abre la página y no volvemos a preguntar.",
+          "it": "Dopo una settimana di utilizzo, una finestra chiede ogni tanto una recensione su Trustpilot. «Più tardi» richiede domani; «Sì» apre la pagina e non chiediamo più.",
+          "zh": "使用一周后，会偶尔弹出窗口邀请你在 Trustpilot 留评。点“稍后”明天再问；点“好”会打开页面，之后不再询问。",
+          "pt": "Depois de uma semana de uso, uma janela pede de vez em quando uma avaliação no Trustpilot. «Mais tarde» pergunta de novo amanhã; «Sim» abre a página e nunca mais perguntamos.",
+          "pt-pt": "Depois de uma semana de utilização, uma janela pede de vez em quando uma avaliação no Trustpilot. «Mais tarde» pergunta outra vez amanhã; «Sim» abre a página e nunca mais perguntamos.",
+          "pl": "Po tygodniu używania okno prosi od czasu do czasu o opinię na Trustpilot. „Później” zapyta jutro; „Tak” otwiera stronę i już nigdy nie pytamy.",
+          "ru": "После недели использования окно время от времени просит отзыв на Trustpilot. «Позже» спросит завтра; «Да» открывает страницу, и больше мы не спрашиваем.",
+          "nl": "Na een week gebruik vraagt een venster af en toe om een review op Trustpilot. «Later» vraagt het morgen opnieuw; «Ja» opent de pagina en we vragen het nooit meer."
+        }
+      },
+      {
+        "icon": "chat",
+        "title": {
+          "en": "Attach your printer's data to any request",
+          "fr": "Joins les données de ton imprimante à toute demande",
+          "de": "Druckerdaten an jede Anfrage hängen",
+          "es": "Adjunta los datos de tu impresora a cualquier solicitud",
+          "it": "Allega i dati della tua stampante a qualsiasi richiesta",
+          "zh": "任何请求都能附上打印机数据",
+          "pt": "Anexe os dados da sua impressora a qualquer pedido",
+          "pt-pt": "Anexa os dados da tua impressora a qualquer pedido",
+          "pl": "Dołącz dane drukarki do każdego zgłoszenia",
+          "ru": "Прикрепляйте данные принтера к любой заявке",
+          "nl": "Voeg printergegevens toe aan elk verzoek"
+        },
+        "body": {
+          "en": "In \"Tell us everything!\", a printer's data can now join any request, a catalogue fix or a brand included, not only Tiger Studio ones. Less back and forth.",
+          "fr": "Dans « Raconte-nous tout ! », les données d'une imprimante peuvent désormais accompagner n'importe quelle demande, correction du catalogue ou marque comprises, pas seulement celles sur Tiger Studio. Moins d'allers-retours.",
+          "de": "In „Erzähl uns alles!“ können Druckerdaten jetzt jede Anfrage begleiten, auch Katalogkorrekturen und Marken, nicht nur die zu Tiger Studio. Weniger Hin und Her.",
+          "es": "En «¡Cuéntanoslo todo!», los datos de una impresora ya pueden acompañar cualquier solicitud, incluidas correcciones de catálogo y marcas, no solo las de Tiger Studio. Menos idas y venidas.",
+          "it": "In «Raccontaci tutto!», i dati di una stampante possono ora accompagnare qualsiasi richiesta, correzioni di catalogo e marchi compresi, non solo quelle su Tiger Studio. Meno andirivieni.",
+          "zh": "在“跟我们说说吧！”里，打印机数据现在可以附在任何请求上，包括目录修正和品牌，不再只限于 Tiger Studio。少来回几趟。",
+          "pt": "Em «Conta tudo pra gente!», os dados de uma impressora agora podem acompanhar qualquer pedido, inclusive correções de catálogo e marcas, não só os do Tiger Studio. Menos idas e vindas.",
+          "pt-pt": "Em «Conta-nos tudo!», os dados de uma impressora podem agora acompanhar qualquer pedido, incluindo correções de catálogo e marcas, não só os do Tiger Studio. Menos idas e vindas.",
+          "pl": "W „Opowiedz nam wszystko!” dane drukarki mogą teraz towarzyszyć każdemu zgłoszeniu, także poprawce katalogu czy marce, nie tylko tym o Tiger Studio. Mniej pytań w tę i z powrotem.",
+          "ru": "В «Расскажи нам всё!» данные принтера теперь можно прикрепить к любой заявке, включая правки каталога и бренды, а не только про Tiger Studio. Меньше переписки туда-обратно.",
+          "nl": "In «Vertel ons alles!» kunnen printergegevens nu bij elk verzoek, ook bij cataloguscorrecties en merken, niet alleen bij Tiger Studio. Minder heen en weer."
+        }
+      },
+      {
+        "icon": "check",
+        "title": {
+          "en": "Your XP curve finds your league again",
+          "fr": "Ta courbe d'XP retrouve ta ligue",
+          "de": "Deine XP-Kurve findet ihre Liga wieder",
+          "es": "Tu curva de XP vuelve a encontrar tu liga",
+          "it": "La tua curva XP ritrova la sua lega",
+          "zh": "你的经验曲线找回了联赛",
+          "pt": "Sua curva de XP encontra a liga de novo",
+          "pt-pt": "A tua curva de XP volta a encontrar a liga",
+          "pl": "Krzywa XP znów znajduje Twoją ligę",
+          "ru": "Кривая XP снова находит вашу лигу",
+          "nl": "Je XP-curve vindt je competitie weer"
+        },
+        "body": {
+          "en": "Fixed: if your league country was set for you, \"XP evolution\" asked you to pick one instead of drawing the curve. It now draws it.",
+          "fr": "Corrigé : si le pays de ta ligue avait été fixé pour toi, « Évolution de l'XP » te demandait d'en choisir un au lieu de tracer la courbe. Maintenant, il la trace.",
+          "de": "Behoben: Wurde dein Liga-Land für dich festgelegt, bat „XP-Entwicklung“ um eine Auswahl, statt die Kurve zu zeichnen. Jetzt zeichnet es sie.",
+          "es": "Corregido: si el país de tu liga se había fijado por ti, «Evolución de XP» te pedía elegir uno en vez de dibujar la curva. Ahora la dibuja.",
+          "it": "Corretto: se il paese della tua lega era stato impostato per te, «Andamento XP» ti chiedeva di sceglierne uno invece di tracciare la curva. Ora la traccia.",
+          "zh": "已修复：如果联赛国家是系统替你设置的，“XP 变化”会让你重新选择，而不是画出曲线。现在会直接画出来。",
+          "pt": "Corrigido: se o país da sua liga tinha sido definido por você, «Evolução de XP» pedia que escolhesse um em vez de traçar a curva. Agora traça.",
+          "pt-pt": "Corrigido: se o país da tua liga tinha sido definido por ti, «Evolução de XP» pedia-te para escolher um em vez de traçar a curva. Agora traça.",
+          "pl": "Naprawiono: jeśli kraj Twojej ligi został ustawiony za Ciebie, „Zmiany XP” prosiło o wybór zamiast rysować krzywą. Teraz ją rysuje.",
+          "ru": "Исправлено: если страна вашей лиги была задана за вас, «Динамика XP» просило выбрать её вместо того, чтобы рисовать кривую. Теперь рисует.",
+          "nl": "Opgelost: als het land van je competitie voor je was ingesteld, vroeg «XP-verloop» om een keuze in plaats van de curve te tekenen. Nu tekent het de curve."
+        }
+      },
+      {
+        "icon": "wrench",
+        "title": {
+          "en": "Klipper: a new filament forgets the old one",
+          "fr": "Klipper : un nouveau filament oublie l'ancien",
+          "de": "Klipper: Neues Filament vergisst das alte",
+          "es": "Klipper: un filamento nuevo olvida el anterior",
+          "it": "Klipper: un nuovo filamento dimentica il vecchio",
+          "zh": "Klipper：新耗材不再带着旧信息",
+          "pt": "Klipper: um filamento novo esquece o anterior",
+          "pt-pt": "Klipper: um filamento novo esquece o anterior",
+          "pl": "Klipper: nowy filament zapomina stary",
+          "ru": "Klipper: новый филамент забывает старый",
+          "nl": "Klipper: nieuw filament vergeet het oude"
+        },
+        "body": {
+          "en": "Pick a new filament for an extruder and the previous spool's brand and sub-type no longer stick around.",
+          "fr": "Choisis un nouveau filament pour un extrudeur et la marque et le sous-type de la bobine précédente ne traînent plus.",
+          "de": "Wähle ein neues Filament für einen Extruder, und Marke und Untertyp der vorigen Spule bleiben nicht mehr hängen.",
+          "es": "Elige un filamento nuevo para un extrusor y la marca y el subtipo de la bobina anterior ya no se quedan pegados.",
+          "it": "Scegli un nuovo filamento per un estrusore e marca e sottotipo della bobina precedente non restano più appiccicati.",
+          "zh": "为挤出机选新耗材后，上一卷的品牌和子类型不会再残留。",
+          "pt": "Escolha um filamento novo para um extrusor e a marca e o subtipo do carretel anterior não ficam mais grudados.",
+          "pt-pt": "Escolhe um filamento novo para um extrusor e a marca e o subtipo da bobina anterior deixam de ficar agarrados.",
+          "pl": "Wybierz nowy filament dla ekstrudera, a marka i podtyp poprzedniej szpuli już nie zostają.",
+          "ru": "Выберите новый филамент для экструдера, и бренд и подтип прежней катушки больше не остаются.",
+          "nl": "Kies nieuw filament voor een extruder en merk en subtype van de vorige spoel blijven er niet meer aan plakken."
+        }
+      },
+      {
+        "icon": "trophy",
+        "title": {
+          "en": "A new hidden trophy to find",
+          "fr": "Un nouveau trophée caché à trouver",
+          "de": "Eine neue versteckte Trophäe zu finden",
+          "es": "Un nuevo trofeo oculto por encontrar",
+          "it": "Un nuovo trofeo nascosto da trovare",
+          "zh": "一个等你发现的新隐藏奖杯",
+          "pt": "Um novo troféu escondido para achar",
+          "pt-pt": "Um novo troféu escondido para descobrir",
+          "pl": "Nowe ukryte trofeum do znalezienia",
+          "ru": "Новый скрытый трофей ждёт находки",
+          "nl": "Een nieuwe verborgen trofee om te vinden"
+        },
+        "body": {
+          "en": "No hint. Not even a small one. Good luck.",
+          "fr": "Aucun indice. Même pas un petit. Bonne chance.",
+          "de": "Kein Hinweis. Nicht mal ein kleiner. Viel Glück.",
+          "es": "Ni una pista. Ni pequeña. Suerte.",
+          "it": "Nessun indizio. Neanche piccolo. Buona fortuna.",
+          "zh": "没有提示，一点都没有。祝你好运。",
+          "pt": "Nenhuma dica. Nem pequena. Boa sorte.",
+          "pt-pt": "Nenhuma pista. Nem pequena. Boa sorte.",
+          "pl": "Żadnej podpowiedzi. Nawet małej. Powodzenia.",
+          "ru": "Ни подсказки. Даже маленькой. Удачи.",
+          "nl": "Geen hint. Zelfs geen kleintje. Succes."
+        }
+      }
+    ]
   }
 }

@@ -176,6 +176,14 @@
     "logo_url": "https://cdn.tigertag.io/img?type=brand&id=4700&v=1795388418"
   },
   {
+    "id": 4742,
+    "name": "Insignia",
+    "type_ids": [
+      142
+    ],
+    "logo_url": null
+  },
+  {
     "id": 5048,
     "name": "Marswork",
     "type_ids": [
@@ -407,6 +415,14 @@
       142
     ],
     "logo_url": "https://cdn.tigertag.io/img?type=brand&id=12345&v=1794706908"
+  },
+  {
+    "id": 12373,
+    "name": "ZYLtech",
+    "type_ids": [
+      142
+    ],
+    "logo_url": null
   },
   {
     "id": 12498,
@@ -955,6 +971,22 @@
     "logo_url": "https://cdn.tigertag.io/img?type=brand&id=40853&v=1794707044"
   },
   {
+    "id": 41444,
+    "name": "Make Market",
+    "type_ids": [
+      142
+    ],
+    "logo_url": null
+  },
+  {
+    "id": 41564,
+    "name": "XYZprinting",
+    "type_ids": [
+      142
+    ],
+    "logo_url": null
+  },
+  {
     "id": 41847,
     "name": "OneFil",
     "type_ids": [
@@ -1095,7 +1127,7 @@
   },
   {
     "id": 47930,
-    "name": "eSun",
+    "name": "eSUN",
     "type_ids": [
       142,
       173
