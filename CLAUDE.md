@@ -194,6 +194,7 @@ ONE `ip` field, `host` or `host:port` (the form Studio and the Tiger Touch firmw
 | `tigertag.catalogBackoff` | `{until, n}`: automatic `product/get` asks paused after a 5xx / timeout, 30 min doubling up to 8 h |
 | `tigertag.reviewLater.<id>` | ms timestamp: the Trustpilot review window, answered "Later", is not asked again before it on this computer (`_maybeAskReview`) |
 | `tigertag.reviewTrophy.<id>` | ms timestamp: when the review window's "Yes" reports its hidden trophy (10 min after the click; kept until the backend took it) (`_reviewTrophySoon`) |
+| `tigertag.flameOut.<id>` | the `broken.day` of the last broken streak the flame-out window was shown for, so it opens once per broken streak (`renderer/quests/index.js` `askRelight`) |
 | `tigertag.nfc.lastUrl` | last link written to a chip by the NFC tools, offered again |
 | `tigertag.nfc.contact` | the NFC tools' contact card as last typed `{name, phone, email, org, url}` |
 | `tigertag.label` | the label card's last choices `{template, slots, kind, note, sheet}` (`sheet`: `label` \| `a4corner` \| `a4grid`, Print / PDF) (`renderer/labels`; exports always 300 dpi, an old `dpi` is ignored) |

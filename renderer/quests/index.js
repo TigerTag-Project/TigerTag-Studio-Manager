@@ -134,6 +134,7 @@ export function questsSignOut() {
   if (_uid) flush();
   _unsubs.forEach(u => { try { u(); } catch (_) {} });
   _unsubs = []; _uid = null; _daily = _journey = null;
+  clearTimeout(_flameOutTimer);
   _freeze = null; _freezeSig = "";
   _bumps.clear(); _gauges.clear(); _gaugeSent.clear();
   clearTimeout(_midnightTimer);
@@ -244,7 +245,56 @@ function announceFreeze(d) {
   try { localStorage.setItem(key, d.day); } catch (_) {}
   const { t } = _ctx;
   if (used) celebrate("freeze", { label: t("questsFreezeSavedText", { n: d.lastFreezeUsed.streak, days: d.lastFreezeUsed.n }) });
-  else celebrate("broken", { label: t("questsStreakBrokenText", { n: d.broken.streak }) });
+  // A week or more: the flame-out window says it instead (askRelight), not a toast too.
+  else if ((d.broken.streak || 0) < FLAME_OUT_MIN) celebrate("broken", { label: t("questsStreakBrokenText", { n: d.broken.streak }) });
+}
+
+/* A streak of a week or more gone out (daily.broken, kept 2 days by the server): once per
+   broken streak, a window at that moment. Gold / Platinum with this month's relight left:
+   relight it now (the repair window). Below Gold: a Gold would have relit it, and the next
+   step (join the TigerSquad, else Become Gold). Never over another window; the daily view's
+   strip stays for later. */
+const FLAME_OUT_MIN = 7;
+let _flameOutTimer = null;
+function flameOutDue(d) {
+  if (!_uid || !d?.broken || (d.broken.streak || 0) < FLAME_OUT_MIN) return false;
+  let seen = ""; try { seen = localStorage.getItem(`tigertag.flameOut.${_uid}`) || ""; } catch (_) {}
+  return seen !== d.broken.day;
+}
+function scheduleFlameOut(delay = 4000) {
+  clearTimeout(_flameOutTimer);
+  _flameOutTimer = setTimeout(askRelight, delay);
+}
+async function askRelight() {
+  const uid = _uid;
+  if (!flameOutDue(_daily)) return;
+  if (!_freeze) { try { await freezeCall("status"); } catch (_) {} }
+  const d = _daily;
+  if (uid !== _uid || !_freeze || !flameOutDue(d)) return;
+  if (document.querySelector(".dlg, .squad-invite, .tc-reveal, .modal-overlay.open")) { scheduleFlameOut(60e3); return; }
+  const caps = _freeze.caps || FREE_CAPS, n = d.broken.streak, month = String(d.day || "").slice(0, 7);
+  const used = d.repairMonth === month ? d.repairsUsed || 0 : 0;
+  const step = caps.repairsPerMonth > used ? "relight" : _ctx.squadGoldStep?.();
+  if (!step) return;   // Gold / Platinum whose relight of the month is used: nothing to offer
+  try { localStorage.setItem(`tigertag.flameOut.${uid}`, d.broken.day); } catch (_) {}
+  const { t } = _ctx;
+  const gold = step === "relight" ? "" : `<img class="qflame-badge" src="../assets/img/tigersquad/tigersquad-gold.webp" alt="">`;
+  openDialog({
+    look: "ceremony", cls: "qflame-out", title: t("questsFlameOutTitle"),
+    body: `<div class="qfm-mend" aria-hidden="true"><span class="qfm-flame is-out"><img src="../assets/img/quests/streak-flame-small.webp" alt=""></span>
+      <span class="qfm-mend-arrow">→</span><span class="qfm-flame">${gold}<img src="${FLAME}" alt=""><b>${n}</b></span></div>`,
+    text: t(step === "relight" ? "questsFlameOutRelight" : "questsFlameOutGold"),
+    actions: [{ id: "go", label: step === "relight" ? t("questsFreezeRepair", { n }) : t(step === "join" ? "squadJoin" : "questsBecomeGold"), kind: "primary", focus: true },
+      { id: "later", label: t("squadLaterCta") }],
+    onAction: (id, close) => {
+      close();
+      if (id !== "go") return;
+      if (step === "relight") openFreeze("repair");
+      else _ctx.squadNextAct?.(step, document.getElementById("sbCoffeeBtn"));
+    },
+    // The flame swells behind the window, like the streak rules'.
+    wire: card => backfire(card.closest(".tc-reveal"), card, FLAME, { at: "top", size: 420, dur: 4, soft: true }),
+  });
 }
 
 // ── 3. Live state + celebrations ─────────────────────────────────────────────
@@ -274,7 +324,7 @@ function onDaily(d) {
         xp: (_rewards?.daily?.streakBonus ?? 100) * combo });
     }
   }
-  if (d) { announceFreeze(d); syncFreezeStatus(d); }
+  if (d) { announceFreeze(d); syncFreezeStatus(d); if (flameOutDue(d)) scheduleFlameOut(); }
   refresh();
 }
 function onJourney(j) {
@@ -934,7 +984,7 @@ function repairStripHtml() {
   const step = !broken && (_daily?.broken?.streak || 0) >= 3 ? _ctx.squadGoldStep?.() : null;
   if (step) return `<div class="qf-strip qf-strip--lost"><img src="../assets/img/quests/streak-flame-small.webp" alt="" aria-hidden="true">
         <span>${esc(t("questsStreakLostGold", { days: t("questsDays", { n: _daily.broken.streak }) }))}</span>
-        <button type="button" class="qf-action" data-qf-squad="${step}">${esc(t(step === "join" ? "squadJoin" : "sbSupport"))}</button></div>`;
+        <button type="button" class="qf-action" data-qf-squad="${step}">${step === "join" ? "" : `<img class="qf-gold-badge" src="../assets/img/tigersquad/tigersquad-gold.webp" alt="" aria-hidden="true">`}${esc(t(step === "join" ? "squadJoin" : "questsBecomeGold"))}</button></div>`;
   // The whole strip is the button, and it glows: it is the one chance to save the streak.
   return broken ? `<button type="button" class="qf-strip qf-strip--repair" data-qf="repair"><img class="qf-repair-flame" src="../assets/img/quests/streak-flame.webp" alt="" aria-hidden="true">
         <span>${esc(t("questsStreakBroken"))}<small>${esc(t("questsDays", { n: broken.streak }))}</small></span>

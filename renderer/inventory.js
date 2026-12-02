@@ -5981,8 +5981,6 @@ import { initScreenTools } from './ai/screen-tools.js';
       body: `<span class="sqn-trustpilot-stars" aria-hidden="true">${'<i><span class="icon icon-star-fill"></span></i>'.repeat(5)}</span>
         <span class="sqn-review-where">${esc(t("reviewAskWhere"))}<span class="icon icon-arrow-up-right icon-12" aria-hidden="true"></span></span>`,
       actions: [{ id: "yes", label: t("reviewAskYes"), kind: "primary", focus: true }, { id: "later", label: t("reviewAskLater") }],
-      // "Later" says when it comes back, under the buttons.
-      wire: card => card.querySelector(".dlg-acts")?.insertAdjacentHTML("afterend", `<p class="sqn-review-again">${esc(t("reviewAskAgain"))}</p>`),
       onAction: (id, close) => {
         close();
         if (id === "later") { try { localStorage.setItem(_reviewLaterKey(uid), String(Date.now() + REVIEW_LATER_MS)); } catch (_) {} return; }
