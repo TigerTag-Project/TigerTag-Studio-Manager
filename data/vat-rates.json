@@ -33,6 +33,7 @@
     { "code": "GB", "label": "United Kingdom", "rate": 20,   "currency": "GBP", "symbol": "£" },
     { "code": "CH", "label": "Switzerland",    "rate": 8.1,  "currency": "CHF", "symbol": "CHF" },
     { "code": "US", "label": "United States",  "rate": 0,    "currency": "USD", "symbol": "$" },
+    { "code": "AU", "label": "Australia",      "rate": 10,   "currency": "AUD", "symbol": "A$" },
     { "code": "CA-AB", "label": "Canada (Alberta)",                 "rate": 5,       "currency": "CAD", "symbol": "CA$", "note": "GST 5%" },
     { "code": "CA-BC", "label": "Canada (British Columbia)",        "rate": 12,      "currency": "CAD", "symbol": "CA$", "note": "GST 5% + PST 7%" },
     { "code": "CA-MB", "label": "Canada (Manitoba)",                "rate": 12,      "currency": "CAD", "symbol": "CA$", "note": "GST 5% + RST 7%" },
