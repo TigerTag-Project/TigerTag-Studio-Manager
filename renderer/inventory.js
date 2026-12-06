@@ -46745,11 +46745,13 @@ import { initScreenTools } from './ai/screen-tools.js';
     asked.add(key);
     _tigerCoins(uid, "appTrophy", { id }).catch(() => {});
   }
-  // `qr_read`: a qr.tigertag.io link pasted or scanned into the search, every kind
-  // (spool, product, no_product, newer), once per link over 5 minutes. `Reader`
-  // paste | qr_scanner, `Format` the link's ending (page | json | ttag). The
-  // user's own spool carries its identity as chip events do (SpoolId, UidHex,
-  // Protocol); anyone else's only its product.
+  // `qr_read`: a qr.tigertag.io link pasted or scanned into the search, or read by
+  // the camera, every kind (spool, product, no_product, newer), once per link over
+  // 5 minutes. `Reader` paste | qr_scanner | camera, `Format` the link's ending
+  // (page | json | ttag), `Protocol` "QR" as TigerHub's scans (the main process adds
+  // `Device: desktop` and `Os`). The user's own spool carries its identity as chip
+  // events do (SpoolId, UidHex), its format in `SpoolProtocol`; anyone else's only
+  // its product.
   async function _sendQrRead(link, linkKind, ownSpoolId = null, idProduct = null) {
     // A TigerQR+ read by the computer's camera earns a trophy, whatever the
     // analytics switches say (backend docs/TROPHIES.md).
@@ -46759,12 +46761,13 @@ import { initScreenTools } from './ai/screen-tools.js';
     const now = Date.now();
     if (now - (_xanoLastSent.get(key) || 0) < 5 * 60_000) return;
     _xanoLastSent.set(key, now);
-    const f = { Reader: link.reader, LinkKind: linkKind, Format: link.format || "page" };
+    const f = { Reader: link.reader, LinkKind: linkKind, Format: link.format || "page", Protocol: "QR" };
     const doc = ownSpoolId ? state.inventory?.[ownSpoolId] : null;
     if (doc) {
       try {
         const s = await _xanoSpoolFields(ownSpoolId, doc);
-        for (const k of ["SpoolId", "Uid", "UidHex", "Protocol", "IdProduct"]) if (s[k] != null && s[k] !== "") f[k] = s[k];
+        for (const k of ["SpoolId", "Uid", "UidHex", "IdProduct"]) if (s[k] != null && s[k] !== "") f[k] = s[k];
+        if (s.Protocol && s.Protocol !== "unknown") f.SpoolProtocol = s.Protocol;
       } catch (e) { console.warn("[analytics] qr_read spool fields:", e?.message); }
     }
     if (f.IdProduct == null && _hasRealProductId(idProduct)) f.IdProduct = Number(idProduct);

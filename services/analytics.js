@@ -5,7 +5,8 @@
 //
 //  • stampEvent  — what every event carries from the moment it happens: `V: 2`, an
 //                  `EventId` (UUID v4) and the `Session`, kept as they are when the event
-//                  is sent again; `Reader` / `Device` on chip events.
+//                  is sent again; `Device: desktop` and `Os` on every event; `Reader` and
+//                  `DeviceModel` (the reader) on chip events.
 //  • AnalyticsSession — one random id per launch, renewed when the app comes back after
 //                  30 minutes in the background; each new session owes one `app_open`.
 //                  Never derived from the account.
@@ -24,8 +25,10 @@ const CONTRACT_VERSION = 2;
 const SESSION_IDLE_MS = 30 * 60 * 1000;
 const RESEND_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
 const RESEND_MAX = 5000;
+// `Os` values shared with TigerHub (lib/qr/scanEvent.ts); Studio only ever sends the desktop three.
+const OS_NAMES = new Set(['ios', 'android', 'windows', 'macos', 'linux', 'chromeos']);
 
-// Operations about a physical chip: they carry `Reader` (and `Device` when the reader is known).
+// Operations about a physical chip: they carry `Reader` (and `DeviceModel` when the reader is known).
 const CHIP_OPERATIONS = new Set(['read', 'online', 'write', 'init', 'reset', 'repair',
   'nfc_read', 'nfc_write', 'nfc_init', 'nfc_reset']);
 
@@ -51,14 +54,18 @@ function stampEvent(payload, { session, platform, appVersion, deviceName = '', n
     Platform: payload.Platform || platform,
     AppVersion: payload.AppVersion || appVersion,
     App: 'studio',                                    // tells Studio rows apart from mobile ones
+    // `Device` is the form factor in every app (contract: mobile | tablet | desktop), the
+    // model goes in `DeviceModel`; `Os` names the system as TigerHub's QR scans do.
+    Device: 'desktop',
+    Os: OS_NAMES.has(payload.Os || platform) ? (payload.Os || platform) : 'other',
   };
   const pid = Number(ev.IdProduct);
   if ('IdProduct' in ev && (!Number.isFinite(pid) || pid === 0 || pid === 0xFFFFFFFF)) delete ev.IdProduct;
   if ('SpoolId' in ev && (ev.SpoolId == null || ev.SpoolId === '')) delete ev.SpoolId;
   if (CHIP_OPERATIONS.has(ev.Operation)) {
     ev.Reader = payload.Reader || 'usb_reader';
-    const device = payload.Device || readerModel(deviceName);
-    if (device) ev.Device = device; else delete ev.Device;
+    const model = payload.DeviceModel || readerModel(deviceName);
+    if (model) ev.DeviceModel = model; else delete ev.DeviceModel;
   }
   return ev;
 }

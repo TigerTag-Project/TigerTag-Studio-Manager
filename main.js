@@ -1660,8 +1660,9 @@ const XANO_PLATFORM = { darwin: 'macos', win32: 'windows', linux: 'linux' };
 // Every event is stamped when it reaches the main process: `V: 2`, an `EventId`
 // (UUID v4), the `Session` (random per launch, renewed after 30 min in the
 // background — never derived from the account), the platform, app version and
-// `App`; a chip event also gets `Reader: usb_reader` and `Device`, the model of
-// the reader holding that chip (`readerModel`). A stamped event never changes:
+// `App`, `Device: desktop` (the form factor, as every app) and `Os`; a chip event
+// also gets `Reader: usb_reader` and `DeviceModel`, the model of the reader
+// holding that chip (`readerModel`). A stamped event never changes:
 // sent again later, it keeps its EventId and its Timestamp.
 //
 // FAILURES ARE COUNTED. A rejected event is logged at `warn` with Xano's

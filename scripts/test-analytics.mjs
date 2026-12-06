@@ -23,7 +23,20 @@ test('app_open carries V, EventId, Session and no reader', () => {
   assert.equal(ev.App, 'studio');
   assert.equal(ev.Timestamp, 1762770000);
   assert.equal('Reader' in ev, false);
-  assert.equal('Device' in ev, false);
+  assert.equal('DeviceModel' in ev, false);
+  assert.equal(ev.Device, 'desktop');
+  assert.equal(ev.Os, 'macos');
+});
+
+test('every event names the form factor and the system, as TigerHub does', () => {
+  const qr = onTheWire(stampEvent({ Operation: 'qr_read', Reader: 'camera', Protocol: 'QR', LinkKind: 'product' }, CTX));
+  assert.equal(qr.Protocol, 'QR');
+  assert.equal(qr.Reader, 'camera');
+  assert.equal(qr.Device, 'desktop');
+  assert.equal(qr.Os, 'macos');
+  assert.equal('DeviceModel' in qr, false);
+  assert.equal(stampEvent({ Operation: 'edit' }, { ...CTX, platform: 'windows' }).Os, 'windows');
+  assert.equal(stampEvent({ Operation: 'edit' }, { ...CTX, platform: 'freebsd' }).Os, 'other');
 });
 
 test('catalog_view carries its product and surface', () => {
@@ -34,13 +47,14 @@ test('catalog_view carries its product and surface', () => {
   assert.equal('Reader' in ev, false);
 });
 
-test('a chip event names the reader and its model', () => {
+test('a chip event names the reader, its model in DeviceModel', () => {
   const ev = stampEvent({ Operation: 'read', UidHex: '04D8593DD42A81' }, { ...CTX, deviceName: 'ACS ACR122U PICC Interface 0' });
   assert.equal(ev.Reader, 'usb_reader');
-  assert.equal(ev.Device, 'ACR122U');
+  assert.equal(ev.Device, 'desktop');
+  assert.equal(ev.DeviceModel, 'ACR122U');
   const none = stampEvent({ Operation: 'write', UidHex: '04D8593DD42A81' }, CTX);
   assert.equal(none.Reader, 'usb_reader');
-  assert.equal('Device' in none, false);
+  assert.equal('DeviceModel' in none, false);
   assert.equal(stampEvent({ Operation: 'read', Reader: 'printer' }, CTX).Reader, 'printer');
 });
 
