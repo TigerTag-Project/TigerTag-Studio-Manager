@@ -29,9 +29,11 @@ Stamped by the main process when the event reaches it (`stampEvent`), never chan
   after 30 minutes in the background (no window focused, the machine asleep or locked); never
   derived from the account.
 - Chip events (`read`, `online`, `write`, `reset`, `nfc_init`, `repair`): `Reader: usb_reader` and
-  `Device`, the model of the reader holding that UID (`ACR122U`, from the PC/SC name), else of the
-  only reader plugged in; left out when unknown.
+  `DeviceModel`, the model of the reader holding that UID (`ACR122U`, from the PC/SC name), else of the
+  only reader plugged in; left out when unknown. (Before 2.65.1 that model went in `Device`.)
 - `Platform`, `AppVersion`, `App: studio`.
+- `Device: desktop`, the form factor (the contract's `mobile` | `tablet` | `desktop`, as TigerHub's QR
+  scans), and `Os`: `windows`, `macos` or `linux` (`other` for any other system), on every event.
 - The shared rules, whatever the renderer sent: no `IdProduct` 0 / 4294967295, no `SpoolId: ""`.
 
 ## Operations
@@ -47,7 +49,7 @@ Stamped by the main process when the event reaches it (`stampEvent`), never chan
 | `repair` | a TigerTag+ rewritten from its `rfidList` backup and verified, `PagesWritten` > 0 (an intact chip or a failed repair sends nothing); `Protocol` "TigerTag+ Certified". Accepted by Xano since 2026-11-06; `ANALYTICS_REPAIR_EVENT` is its kill switch |
 | `app_open` | the app started, or came back after 30 minutes in the background (a new `Session`); once per session, a window reload counts none. Sent once signed in, or after 10 s without an account. Accepted by Xano since 2026-11-10; `ANALYTICS_V2_OPERATIONS` is its kill switch |
 | `catalog_view` | a catalogue product opened in Search (its product card): `IdProduct`, `Surface: studio`; the same product again within 5 minutes is not a new view. Same switch as `app_open` |
-| `qr_read` | a qr.tigertag.io link pasted or scanned into the search (other text sends nothing), every kind: `Reader` paste (pasted or typed by hand) \| qr_scanner (a handheld scanner typing it, told apart by its speed); `LinkKind` spool \| product \| no_product \| newer; `Format` page \| json \| ttag (the link's ending); `IdProduct` for a product link or the spool's product when known. The user's own spool adds `SpoolId`, `Uid` / `UidHex` (chips) and `Protocol`; anyone else's spool sends its product only. Once per link over 5 minutes. Accepted by Xano since 2026-11-11; `ANALYTICS_QR_READ` is its kill switch |
+| `qr_read` | a qr.tigertag.io link pasted or scanned into the search, or read by the computer's camera (the QR card: find, or "Add from QR code"); other text sends nothing. Every kind: `Reader` paste (pasted or typed by hand) \| qr_scanner (a handheld scanner typing it, told apart by its speed) \| camera; `Protocol` "QR", as TigerHub's scans; `LinkKind` spool \| product \| no_product \| newer; `Format` page \| json \| ttag (the link's ending); `IdProduct` for a product link or the spool's product when known. The user's own spool adds `SpoolId`, `Uid` / `UidHex` (chips) and its format in `SpoolProtocol`; anyone else's spool sends its product only. One event per scan, whatever the path, and once per link over 5 minutes. Accepted by Xano since 2026-11-11; `ANALYTICS_QR_READ` is its kill switch |
 | `print_label` | a label printed or saved (Print / PDF / PNG / SVG; a cancelled dialog sends nothing): `LabelKind` spool \| product, `Template` (classic, expanded, compact, slim, slicer, vertical, verticalBold, verticalCompact), `Output` print \| pdf \| png \| svg, `Dpi`, `Copies` 1, `IdProduct` when real (both kinds), `IdBrand` / `IdMaterial` / `IdType` / `IdDiameter` / `Color`; `SpoolId`, `Protocol` and, for chip formats, `Uid` / `UidHex` on a spool label. Deduped per (kind, spool or product, template, output) over 10 s. Xano stores the label fields in `label_kind` / `label_template` / `label_output` / `label_dpi` / `label_copies`. Accepted by Xano since 2026-11-08; `ANALYTICS_LABEL_EVENT` is its kill switch |
 
 `create` / `edit` / `delete` are live since 2026-11-06, when Xano production accepted them with
@@ -56,7 +58,8 @@ import costs one lookup; TigerTag-Project/TigerTag-Manager#112). `ANALYTICS_SPOO
 (renderer) stays as a kill switch: false sends only the chip events. The contract was checked
 against Xano's dry-run and then on production rows. Every event also carries:
 
-- `Protocol`: `TigerData`, `TigerData+`, `TigerTag`, `TigerTag+`, `TigerTag+ Certified` or `unknown`.
+- `Protocol`: `TigerData`, `TigerData+`, `TigerTag`, `TigerTag+`, `TigerTag+ Certified` or `unknown`
+  (`QR` on `qr_read`, the spool's format then in `SpoolProtocol`).
   Certified = the factory signature checks out: known from the scan, otherwise the
   `rfidList/{uid}.backup` is verified once per chip and session (the backend's own test).
 - `SpoolId`: the inventory doc id, left out (never `""`) when the chip's spool is not known. `Uid` (decimal) and `UidHex` only for chip formats. `UidHex` is
