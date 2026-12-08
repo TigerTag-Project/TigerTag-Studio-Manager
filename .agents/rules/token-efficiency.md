@@ -11,7 +11,7 @@
   - locating code → `codemap-explorer` (Haiku), returns `file:line`;
   - one self-contained edit → `simple-task` (Sonnet);
   - Dark / Light theme fixes → `theme-fixer` (Sonnet);
-  - strings in the 11 locales → `i18n-writer` (Sonnet);
+  - strings in the 12 locales → `i18n-writer` (Sonnet);
   - release copy (CHANGELOG, release note, What's New) → `release-notes` (Sonnet), the ONE agent `release.md` allows;
   - a GitHub issue → `issue-triage` (Haiku): reads it, downloads its screenshots, locates the code, reports.
   Refactors, debugging, architecture, git/gh and deploys stay on the main loop.

@@ -1,6 +1,6 @@
 # What's New entries
 
-**Rule.** One What's New item = one topic, benefit-first, in all 11 locales, with an icon name (not an emoji), and only for features a normal user can see.
+**Rule.** One What's New item = one topic, benefit-first, in all 12 locales, with an icon name (not an emoji), and only for features a normal user can see.
 
 **Why.** The founder found crammed two-subject items confusing; admin/debug features in the modal confuse users.
 

@@ -428,10 +428,10 @@ Live integrations across seven brands, each with real-time temperatures, per-slo
 
 ## Internationalization (i18n)
 
-- **11 locales** shipped and kept in lock-step: English, French, German, Spanish, Italian, Chinese, Portuguese (Brasil), Portuguese (Portugal), Polish, Russian and Dutch (both contributed, v2.28.0).
+- **12 locales** shipped and kept in lock-step: English, French, German, Spanish, Italian, Chinese, Portuguese (Brasil), Portuguese (Portugal), Polish, Russian and Dutch (both contributed, v2.28.0), Turkish (v2.65.1).
 - Plural inflection (`{one, other}`) applied consistently to every duration key (v1.4.9).
-- `npm run i18n:add` — single command that writes a new/updated key across all 11 locale files at once (v1.4.9).
-- `npm run i18n:check` + a pre-commit hook blocking any commit that lets the 11 locale files drift apart (v1.4.9).
+- `npm run i18n:add` — single command that writes a new/updated key across all 12 locale files at once (v1.4.9).
+- `npm run i18n:check` + a pre-commit hook blocking any commit that lets the 12 locale files drift apart (v1.4.9).
 
 ## AI assistants (MCP)
 

@@ -41,7 +41,7 @@ function esc(s) {
 // as the main window). The main window names the language when it opens the
 // wall (?lang= on the URL) and again whenever the user switches it (cam:lang).
 // The English written in cam.html stays until the files are read.
-const LANGS = ['en', 'fr', 'de', 'es', 'it', 'zh', 'pt', 'pt-pt', 'pl', 'ru', 'nl'];
+const LANGS = ['en', 'fr', 'de', 'es', 'it', 'zh', 'pt', 'pt-pt', 'pl', 'ru', 'nl', 'tr'];
 const _loc = {};          // lang → its strings
 let _lang = 'en';
 

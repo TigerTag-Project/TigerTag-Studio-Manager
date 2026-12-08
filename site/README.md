@@ -15,7 +15,7 @@ bumps it, so the page shows the new version).
 |---|---|
 | [`template.html`](template.html) | The page. Every `{{key}}` is replaced by the text of that key in the page's language; `{{@…}}` keys are filled by `build.py` (language menu, `hreflang` links, JSON-LD, FAQ, version, download URL). |
 | [`i18n/en.json`](i18n/en.json) | The English text, the reference: every other language has exactly its keys. |
-| `i18n/<lang>.json` | One file per app locale: `fr`, `de`, `es`, `it`, `zh` (Simplified Chinese), `pt` (Brazil), `pt-pt` (Portugal), `pl`, `ru`, `nl`. |
+| `i18n/<lang>.json` | One file per app locale: `fr`, `de`, `es`, `it`, `zh` (Simplified Chinese), `pt` (Brazil), `pt-pt` (Portugal), `pl`, `ru`, `nl`, `tr`. |
 | [`site.css`](site.css), [`site.js`](site.js) | The look of the TigerTag protocol site (dark by default, light on request) and the theme / language buttons. Loaded with `?v=` and a hash of the file, so a new version is never hidden by a browser cache. |
 | [`assets/`](assets/) | Web-sized copies of the README screenshots (WebP) and the sharing card `og.jpg` (1200 × 630). The other pictures are copied from `assets/` at build time (`ASSETS` in `build.py`). |
 

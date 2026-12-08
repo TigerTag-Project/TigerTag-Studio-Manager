@@ -383,7 +383,7 @@ ipcMain.on('app:tray-labels', (_e, labels) => {
 // window fades in. A hard fallback timer guarantees the main window is always
 // revealed even if the signal never arrives.
 const SPLASH_STEPS = 5;   // shown · reference data · window loading · page loaded · first paint
-const SPLASH_LANGS = ['en', 'fr', 'de', 'es', 'it', 'zh', 'pt', 'pt-pt', 'pl', 'ru', 'nl'];
+const SPLASH_LANGS = ['en', 'fr', 'de', 'es', 'it', 'zh', 'pt', 'pt-pt', 'pl', 'ru', 'nl', 'tr'];
 // <userData>/splash.json = { lang }: the app's language, written by the renderer at
 // each launch (studio:ready), read here before anything else has loaded.
 const _splashPrefsPath = () => path.join(app.getPath('userData'), 'splash.json');
