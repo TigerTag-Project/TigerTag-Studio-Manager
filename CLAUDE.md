@@ -41,7 +41,7 @@ missing from this index, the index cites a missing file, or a cited path does no
 - **Git**: never commit, push, tag, merge or close an issue/PR without an explicit order for that action; hardware-dependent work is tested by the founder first; release tags go on a `vX.Y.Z — …` commit → `.agents/rules/git-commit-push.md`
 - **No AI attribution**: no `Co-Authored-By`, no "Generated with", no mention of Claude/Anthropic anywhere in a repo — this overrides any tool default → `.agents/rules/no-ai-attribution.md`
 - **Secrets**: no token, account email or `/Users/…` path in a committed file (machine paths go in `CLAUDE.local.md`); tokens are entered by the founder, never pasted in chat; `lan_access_code` / `lan_url` never shown, logged or returned by MCP → `.agents/rules/secrets.md`
-- **i18n**: no hardcoded UI text; reference locale `en`; every new key goes into all 11 locales (en fr de es it zh pt pt-pt pl ru nl) in the same commit via `npm run i18n:add`, never by hand → `.agents/rules/i18n-keys.md`
+- **i18n**: no hardcoded UI text; reference locale `en`; every new key goes into all 12 locales (en fr de es it zh pt pt-pt pl ru nl tr) in the same commit via `npm run i18n:add`, never by hand → `.agents/rules/i18n-keys.md`
 - **Irreversible actions**: permanent deletions, mass backfills, unrequested deploys and force pushes need an explicit go for that run; account/data deletion is done by the founder → `.agents/rules/irreversible-actions.md`
 - **Docs match code**: a behaviour change fixes its comment/doc in the same commit; a contradiction is fixed or removed, or asked about when unclear → `.agents/rules/docs-match-code.md`
 
@@ -51,7 +51,7 @@ missing from this index, the index cites a missing file, or a cited path does no
 - **Release**: fixed sequence (SemVer, `db_update.py`, three registers, FEATURES/llms/README, validators, tag, reset WORKLOG + bump version uncommitted), generated inline, never fanned out → `.agents/rules/release.md`
 - **Copy registers**: CHANGELOG technical, release note BambuLab-factual, in-app + What's New playful/deadpan Discord-style → `.agents/rules/copy-registers.md`
 - **Trophies**: every release adds trophies (tiers, Workshop items, hidden ones, events); the goal is a collection of ~1,000; rules, texts and art live only in the private backend (Studio ships none), ids never renamed → `.agents/rules/trophies.md`
-- **What's New**: one topic per item, benefit-first, icon names, 11 locales, no admin/debug features → `.agents/rules/whats-new.md`
+- **What's New**: one topic per item, benefit-first, icon names, 12 locales, no admin/debug features → `.agents/rules/whats-new.md`
 - **GitHub replies**: English, posted only on order, no personal data → `.agents/rules/github-replies.md`
 - **Code reviews**: every few releases, kept in `docs/reviews/`, findings annotated → `.agents/rules/code-reviews.md`
 - **Token efficiency**: one subject per session; CODEMAP → `grep -n` → sliced `Read`; repeatable work to the project agents (`codemap-explorer`, `simple-task`, `theme-fixer`, `i18n-writer`, `release-notes`, `issue-triage`) with short precise briefs; never fan out; text checks before one screenshot; short answers → `.agents/rules/token-efficiency.md`
@@ -59,7 +59,7 @@ missing from this index, the index cites a missing file, or a cited path does no
 - **Firestore changes**: backend repo is the source of truth; rules + `hasOnly` first, deploy, then propagate the docs; `userProfiles` only via `setProfile` → `.agents/rules/firestore-changes.md`
 - **Art direction**: every illustration follows `docs/ART-DIRECTION.md` (canon banner attached, prompt block, checklist), shown to the founder before it is integrated; a banner's layers are never reused alone elsewhere → `.agents/rules/art-direction.md`
 - **assets-src**: artwork dropped at its root is renamed, optimised into `assets/`, master filed under the shipped name → `.agents/rules/assets-src.md`
-- **Showcase site (SEO / GEO)**: `site/` builds the GitHub Pages page (11 languages, `site/build.py`); verifiable facts from this repo only, no comparison, no price, downloads to the latest release, `site/seo_check.py` passes before a PR → `.agents/rules/seo-geo.md`
+- **Showcase site (SEO / GEO)**: `site/` builds the GitHub Pages page (12 languages, `site/build.py`); verifiable facts from this repo only, no comparison, no price, downloads to the latest release, `site/seo_check.py` passes before a PR → `.agents/rules/seo-geo.md`
 
 ### Code
 - **IDs, not labels**: conditions compare reference-table IDs (`ASPECT_ID` …), never label strings → `.agents/rules/ids-not-labels.md`
@@ -132,7 +132,7 @@ renderer/
   filter-bar.js    — the filter chips written in the search field (Shopify admin's pattern): field list, chip editors, keyboard; the fields and conditions live in inventory.js (FB_FIELDS, state.filters)
   color-search.js  — find a catalogue product by colour (one side card #colorSearchPanel, the search bar's colour button in the Search views): HEX / RAL / photo within a ΔE, CIEDE2000 as on tigersystem.io
   splash/          — the launch splash page (main.js createSplash), loaded before the main window
-  locales/         — en fr de es it zh pt pt-pt pl ru nl (.json, reference: en)
+  locales/         — en fr de es it zh pt pt-pt pl ru nl tr (.json, reference: en)
   IoT/             — devices, each with its own CSS
     tigerscale/  tigertouch/  tigerspool/  td1s/  usbscale/
   report/          — in-app reports (target picker, annotator, replies)
@@ -150,7 +150,7 @@ services/          — tigertagDbService, MCP server + stdio bridge, NFC process
 assets/db/tigertag/ — reference tables id_*.json + id_catalog.json + last_update.json (db_update.py)
 data/              — static assets fetched by the renderer
   container_spool/spools_filament.json, rack-presets.json, printers/ (model catalogues)
-  whatsnew.json    — What's New, keyed by version, 11 locales
+  whatsnew.json    — What's New, keyed by version, 12 locales
   release-notes/   — one vX.Y.Z.md per version (GitHub Release body)
 .agents/rules/     — one file per agent rule (indexed above)
 docs/              — design docs, firestore-schema.md, i18n-keys.md, MCP.md, reviews/ …
@@ -183,7 +183,7 @@ ONE `ip` field, `host` or `host:port` (the form Studio and the Tiger Touch firmw
 | `tigertag.products.<id>` | cached products JSON for that account (id → data) |
 | `tigertag.invSync.<id>` / `tigertag.prodSync.<id>` | `{at: ms}` when that copy was last in step with the server: the next launch listens only to docs with a later `syncAt` (`_listenSynced`) |
 | `tigertag.view` | `"table"` \| `"grid"` |
-| `tigertag.lang` | one of the 11 locale codes |
+| `tigertag.lang` | one of the 12 locale codes |
 | `tigertag.sidebar` | `"collapsed"` \| `"expanded"` |
 | `tigertag.panelWidth.detail` / `.debug` | panel widths in px |
 | `tigertag.sort.inv` / `tigertag.sort.printer` | table sort `{col,dir}` |

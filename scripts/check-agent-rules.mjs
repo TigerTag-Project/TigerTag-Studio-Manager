@@ -7,7 +7,7 @@
  *   2. the index cites a rule file that does not exist;
  *   3. a repo path cited in CLAUDE.md, AGENTS.md or a rule file does not exist;
  *   4. a printer-plugin string table (renderer/printers/<plugin>/plugin.js,
- *      `const i18n = {…}`) has a key missing one of the 11 locales or empty
+ *      `const i18n = {…}`) has a key missing one of the 12 locales or empty
  *      (the locale JSON files are checked by check-i18n-consistency.mjs).
  * Warns (exit 0) about:
  *   5. en.json keys referenced nowhere in the code (orphans; dynamic keys built
@@ -28,7 +28,7 @@ import { fileURLToPath } from "node:url";
 // (core.autocrlf=true) matches the "\n"-based patterns.
 const root = fileURLToPath(new URL("..", import.meta.url));
 const read = f => readFileSync(join(root, f), "utf8").replace(/\r\n/g, "\n");
-const LOCALES = ["en", "fr", "de", "es", "it", "zh", "pt", "pt-pt", "pl", "ru", "nl"];
+const LOCALES = ["en", "fr", "de", "es", "it", "zh", "pt", "pt-pt", "pl", "ru", "nl", "tr"];
 const errors = [], warnings = [];
 
 // ── 1-2. Rule files ↔ index ──────────────────────────────────────────────
@@ -80,9 +80,9 @@ for (const dir of readdirSync(join(root, PLUGINS))) {
   const block = src.slice(start, end + 3).replace(/^const i18n = /, "return ");
   let table;
   try {
-    // s11(...) is positional: a missing or extra value would silently shift every later locale.
-    table = new Function("s11", block)((...v) => {
-      if (v.length !== LOCALES.length) throw new Error(`s11() got ${v.length} values, expected ${LOCALES.length} (first: "${String(v[0]).slice(0, 40)}")`);
+    // s12(...) is positional: a missing or extra value would silently shift every later locale.
+    table = new Function("s12", block)((...v) => {
+      if (v.length !== LOCALES.length) throw new Error(`s12() got ${v.length} values, expected ${LOCALES.length} (first: "${String(v[0]).slice(0, 40)}")`);
       return Object.fromEntries(LOCALES.map((l, i) => [l, v[i]]));
     });
   } catch (e) { errors.push(`${f}: string table could not be read — ${e.message}`); continue; }

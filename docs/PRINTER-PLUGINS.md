@@ -83,7 +83,7 @@ registerPrinterPlugin({
 
 Strings: plugin keys are merged into the loaded locales (`mergePluginStrings`),
 never overriding an app key; English is the fallback. Prefix them with the
-plugin id. Same brand voice as the rest of the app (register 3), all 11 locales.
+plugin id. Same brand voice as the rest of the app (register 3), all 12 locales.
 
 ## Main-process side — `main.cjs`
 

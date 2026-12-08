@@ -6,4 +6,4 @@
 
 **How.**
 - Reports, questions and summaries for the founder: French.
-- In-app copy is not "English only": it is translated into the 11 locales (see `i18n-keys.md`).
+- In-app copy is not "English only": it is translated into the 12 locales (see `i18n-keys.md`).

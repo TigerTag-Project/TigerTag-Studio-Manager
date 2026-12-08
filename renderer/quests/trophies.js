@@ -147,7 +147,10 @@ function loadCatalog() {
   if (_catalog?.lang !== lang) { const kept = readJson(catalogKey(lang)); _catalog = kept ? { ...kept, lang } : null; }
   if (_catalogAsked === lang) return;
   _catalogAsked = lang;
-  fetch(`${CDN}catalog/${lang}.json`, { cache: "no-cache" }).then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP_${r.status}`)))).then(c => {
+  const get = l => fetch(`${CDN}catalog/${l}.json`, { cache: "no-cache" }).then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP_${r.status}`))));
+  // A language the cdn has no catalogue for yet (a new locale shipped before the backend
+  // publishes it) shows the English one; the next session asks for its own again.
+  get(lang).catch(e => (lang !== "en" && e.message === "HTTP_404" ? get("en") : Promise.reject(e))).then(c => {
     if (_ctx.lang() !== lang || !Array.isArray(c?.trophies)) return;
     writeJson(catalogKey(lang), c);
     if (_catalog?.v === c.v) return;

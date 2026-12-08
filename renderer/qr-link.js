@@ -40,7 +40,8 @@ export function productLink(idProduct) {
 }
 
 // A shared product link opens the page in the sharer's language: the UI language as
-// a path prefix. Printed labels keep the language-neutral productLink.
+// a path prefix. Printed labels keep the language-neutral productLink. Turkish is
+// read (LANG_PREFIX) but not written yet: tigersystem.io does not serve /tr/ pages.
 const LANGS = ["en", "fr", "de", "es", "it", "zh", "pt", "pt-pt", "pl", "ru", "nl"];
 const withLang = (link, lang) => {
   const l = String(lang || "").toLowerCase();
@@ -48,7 +49,7 @@ const withLang = (link, lang) => {
 };
 export const productShareLink = (idProduct, lang) => withLang(productLink(idProduct), lang);
 export const spoolShareLink = (spoolId, lang) => withLang(spoolLink(spoolId), lang);
-const LANG_PREFIX = /^(?:en|fr|de|es|it|zh|pt|pt-pt|pl|ru|nl)\//i;   // a shared link's /<lang>/
+const LANG_PREFIX = /^(?:en|fr|de|es|it|zh|pt|pt-pt|pl|ru|nl|tr)\//i;   // a shared link's /<lang>/
 
 // The short form (17 or 10 digits, 14 hex, a truncated 13-hex NTAG UID) and the
 // long form (`TigerData` in any case, `_` or `-`, the digits). The length always

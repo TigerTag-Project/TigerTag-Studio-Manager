@@ -12,7 +12,7 @@ prerequisite for doing so.
 
 Current version: **2.65.0** — macOS 13+ (Intel + Apple Silicon, signed & notarized), Windows, Linux.
 
-Showcase site (11 languages, built from `site/`, deployed by `.github/workflows/pages.yml`): https://tigertag-project.github.io/TigerTag-Studio-Manager/ — downloads: https://github.com/TigerTag-Project/TigerTag-Studio-Manager/releases/latest
+Showcase site (12 languages, built from `site/`, deployed by `.github/workflows/pages.yml`): https://tigertag-project.github.io/TigerTag-Studio-Manager/ — downloads: https://github.com/TigerTag-Project/TigerTag-Studio-Manager/releases/latest
 
 ## Architecture
 
@@ -26,7 +26,7 @@ Showcase site (11 languages, built from `site/`, deployed by `.github/workflows/
 - **IoT sensors**: `renderer/IoT/td1s/` (TD1S color sensor), `renderer/IoT/tigerscale/` (TigerScale ESP32), `renderer/IoT/tigerspool/` (TigerSpool printer reader)
 - **In-app requests**: `renderer/report/` — `index.js` (the *Improvements & suggestions* side card: topics, form, attachments, My requests with each request's conversation — read the replies, answer with text, pictures, PDFs and a printer's data — the "your request moved" alert window, and for TigerMasters (`roles: "tigermaster"`) and admins an "All requests" tab to answer as the team and close requests) + `annotator.js` (screenshot editor). Requests become public GitHub issues through the backend functions `reportIssue` / `myReports` (TigerTag_Firebase_Backend `functions/reportIssue.js`); the private trace lives in the server-only `bugReports/{id}` collection; status changes arrive as `users/{uid}/notifications` of type `request_status`.
 - **CSS**: `renderer/css/00-base.css` → `72-hero-scene.css` (11 files, loaded in numeric order via `<link>` tags)
-- **i18n**: `renderer/locales/` — 11 JSON files (en/fr/de/es/it/zh/pt/pt-pt/pl/ru/nl), managed via `npm run i18n:add`
+- **i18n**: `renderer/locales/` — 12 JSON files (en/fr/de/es/it/zh/pt/pt-pt/pl/ru/nl/tr), managed via `npm run i18n:add`
 - **TigerTag SDK**: `@tigertag/sdk` npm package — parse, verify, encode TigerTag NTAG chips (pages 4–39, 144 bytes, blockSize=4)
 
 ## Key source files
@@ -331,7 +331,7 @@ All brands: printer discovery (mDNS + port scan + manual IP), camera; filament e
 npm run i18n:add -- myKey --after existingKey en="..." fr="..." de="..." es="..." it="..." zh="..." pt="..." pt-pt="..." pl="..." ru="..." nl="..."
 npm run i18n:check   # validates consistency (also runs as pre-commit hook)
 ```
-3243 keys × 11 locales as of v2.62.1
+3309 keys × 12 locales as of v2.65.1
 
 ## CSS conventions
 
@@ -378,7 +378,7 @@ npm run i18n:check   # validates consistency (also runs as pre-commit hook)
 
 ```bash
 npm start                          # dev (no bundler)
-npm run i18n:check                 # validate all 11 locales
+npm run i18n:check                 # validate all 12 locales
 git tag v2.13.0 && git push --tags  # triggers CI: parallel build macOS/Windows/Linux → GitHub Release
 ```
 

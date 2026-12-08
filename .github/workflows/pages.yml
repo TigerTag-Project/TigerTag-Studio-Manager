@@ -70,7 +70,7 @@ jobs:
         run: |
           set -euo pipefail
           base="${{ steps.deploy.outputs.page_url }}"
-          for lang in "" fr/ de/ es/ it/ zh/ pt/ pt-pt/ pl/ ru/ nl/; do
+          for lang in "" fr/ de/ es/ it/ zh/ pt/ pt-pt/ pl/ ru/ nl/ tr/; do
             for i in 1 2 3 4 5 6; do
               code=$(curl -s -o /dev/null -w '%{http_code}' "${base}${lang}") && [ "$code" = 200 ] && break
               sleep 10

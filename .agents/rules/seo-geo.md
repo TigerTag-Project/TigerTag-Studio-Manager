@@ -19,7 +19,7 @@ manipulation. One unsupported superlative costs more trust than it buys rank.
    ask live in the visible FAQ, mirrored by the `FAQPage` JSON-LD (`build.py` generates both
    from the same `faqN_q` / `faqN_a` keys).
 3. **One complete page per language.** `site/build.py` writes a static page for each of the
-   eleven locales (`LANGS`): real text, no client-side translation, a self canonical,
+   twelve locales (`LANGS`): real text, no client-side translation, a self canonical,
    `hreflang` to every language plus `x-default`, `og:locale` with its alternates.
 4. **Titles and descriptions.** Title ≤ 60 characters, description 50–160, unique per
    language; `seo_check.py` warns past 60 / 160 and fails past 70 / 200 or on a duplicate.

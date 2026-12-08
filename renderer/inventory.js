@@ -1097,10 +1097,10 @@ import { initScreenTools } from './ai/screen-tools.js';
   const _favesSort   = _loadSort("tigertag.sort.faves", "brand", "asc");
 
   // First launch (no tigertag.lang yet): the system's language when it is one
-  // of the 11 we ship — first match in the OS preference order — else English.
+  // of the 12 we ship — first match in the OS preference order — else English.
   // pt-BR / bare pt → "pt" (Brazilian), any other pt-XX → "pt-pt", zh-* → "zh".
   function _systemLang() {
-    const SHIPPED = ["en", "fr", "de", "es", "it", "pt", "pt-pt", "pl", "nl", "ru", "zh"];
+    const SHIPPED = ["en", "fr", "de", "es", "it", "pt", "pt-pt", "pl", "nl", "ru", "zh", "tr"];
     for (const tag of (navigator.languages?.length ? navigator.languages : [navigator.language || ""])) {
       const [base, region] = tag.toLowerCase().split("-");
       const code = base === "pt" ? (region && region !== "br" ? "pt-pt" : "pt") : base;
@@ -2040,7 +2040,7 @@ import { initScreenTools } from './ai/screen-tools.js';
 
   /* ── lookups ── */
   async function loadLocales() {
-    await Promise.all(["en", "fr", "de", "es", "it", "zh", "pt", "pt-pt", "pl", "ru", "nl"].map(async lang => {
+    await Promise.all(["en", "fr", "de", "es", "it", "zh", "pt", "pt-pt", "pl", "ru", "nl", "tr"].map(async lang => {
       try {
         const r = await fetch(`locales/${lang}.json`);
         if (r.ok) state.i18n[lang] = await r.json();
@@ -44081,7 +44081,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     ["en", "English"], ["fr", "Français"], ["de", "Deutsch"],
     ["es", "Español"], ["it", "Italiano"], ["zh", "中文"],
     ["pt", "Português (Brasil)"], ["pt-pt", "Português (Portugal)"], ["pl", "Polski"],
-    ["ru", "Русский"], ["nl", "Nederlands"],
+    ["ru", "Русский"], ["nl", "Nederlands"], ["tr", "Türkçe"],
   ];
   // An imported photo ALWAYS wins as the avatar; the generated colour is only
   // the fallback shown when there is no photo. So shuffling a colour never hides
