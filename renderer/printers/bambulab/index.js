@@ -1412,6 +1412,52 @@ function _bblUpdateSummary() {
   if (matVal) matVal.textContent = label;
   const colorDot = $('bblColorTriggerVal');
   if (colorDot) colorDot.style.background = _bblSelColor || 'transparent';
+  _bblUpdateSpoolLine();
+}
+
+/* ── Which spool of the inventory is loaded here (#186) ────────────────────
+   The machine is told a colour and a material; WHICH physical spool that is is
+   the owner's own record, kept on the slot in the printer's document — the
+   spool itself never leaves its rack. The line is the same one every brand
+   draws, fed by the shared picker, so there is one way to name a spool. */
+function _bblSlotHw() {
+  return _bblFilEdit ? { amsId: _bblFilEdit.amsId, trayId: _bblFilEdit.trayId } : null;
+}
+function _bblUpdateSpoolLine() {
+  const val = $('bblSpoolTriggerVal');
+  if (!val) return;
+  const link = _bblFilEdit ? ctx.slotSpool?.(_bblFilEdit.printer, _bblSlotHw()) : null;
+  // Only a bay the record actually holds gets a line: a sheet opened on a slot
+  // the printer never reported would otherwise offer a control that cannot write.
+  if (!_bblFilEdit || !ctx.hasSlot?.(_bblFilEdit.printer, _bblSlotHw())) {
+    const btn0 = $('bblSpoolTrigger');
+    if (btn0) btn0.hidden = true;
+    return;
+  }
+  const btn0 = $('bblSpoolTrigger');
+  if (btn0) btn0.hidden = false;
+  const r = link?.row;
+  val.textContent = r
+    ? [r.material, r.colorName].filter(Boolean).join(' · ')
+    : (link?.loadedTagUid || ctx.t('slotSheetNone'));
+  val.classList.toggle('is-set', !!link);
+  const btn = $('bblSpoolTrigger');
+  if (btn) btn.setAttribute('aria-label', ctx.t('slotSheetTip'));
+}
+async function _bblPickSpool() {
+  if (!_bblFilEdit) return;
+  const hw = _bblSlotHw();
+  const res = await ctx.pickSpool?.({ title: ctx.t('slotSheetSpool'), noneLabel: ctx.t('slotSheetClear') });
+  if (!res || res.cancelled) return;
+  const out = res.none
+    ? await ctx.clearSlotSpool?.(_bblFilEdit.printer, hw)
+    : await ctx.linkSlotSpool?.(_bblFilEdit.printer, hw, res.row);
+  if (out && out.ok === false) {
+    console.warn('[BBL] slot link failed:', out.error);
+    return;
+  }
+  _bblUpdateSpoolLine();
+  ctx.onPrintersViewChange?.();
 }
 
 function _bblOpenColorSheet() {
@@ -1490,6 +1536,7 @@ $('bblFilEditClose')?.addEventListener('click', closeBambuFilamentEdit);
 
 $('bblColorTrigger')?.addEventListener('click', _bblOpenColorSheet);
 $('bblMaterialTrigger')?.addEventListener('click', _bblOpenFilamentSheet);
+$('bblSpoolTrigger')?.addEventListener('click', _bblPickSpool);
 
 $('bblColorBack')?.addEventListener('click', () => { _bblUpdateSummary(); _bblCloseColorSheet(); });
 $('bblColorClose')?.addEventListener('click', () => { _bblUpdateSummary(); _bblCloseColorSheet(); });

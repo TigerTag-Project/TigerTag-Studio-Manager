@@ -772,7 +772,10 @@ export function openSnapFilamentEdit(printer, extruderIndex) {
   // sheet, but in READ-ONLY mode: SAME layout / order / presentation
   // as the editable sheet, controls just disabled. The user reads
   // what the printer reported but can't mutate it.
-  sfeOpen(fil, { brand: printer.brand, deviceId: printer.id, demo: printer.demo === true, extruderIndex, key: snapKey(printer), readonly: !!fil.official });
+  sfeOpen(fil, { brand: printer.brand, deviceId: printer.id, demo: printer.demo === true, extruderIndex, key: snapKey(printer), readonly: !!fil.official,
+    // #186 — the bay this sheet is editing, named the way the printer record
+    // already names it (`snapGetUnits` writes `hw: { extruder: i }`).
+    printer, hw: { extruder: extruderIndex } });
 }
 
 /**
@@ -780,9 +783,12 @@ export function openSnapFilamentEdit(printer, extruderIndex) {
  * fil: { vendor, type, subType, color: "#RRGGBB" }. Apply calls
  * onSave({ vendor, material, subType, color }) → { ok } instead of sending
  * Snapmaker's G-code; the sheet closes on ok, else shows the error.
+ * opts { demo, printer, hw } — `printer` + `hw` are what the "spool loaded
+ * here" line (#186) needs to name the bay; without them the line is not drawn.
  */
 export function openFilamentEditSheet(fil, onSave, opts = {}) {
-  sfeOpen(fil || {}, { onSave, demo: opts.demo === true, readonly: false });
+  sfeOpen(fil || {}, { onSave, demo: opts.demo === true, readonly: false,
+    printer: opts.printer || null, hw: opts.hw || null });
 }
 
 function sfeOpen(fil, state) {
@@ -915,6 +921,44 @@ function sfeUpdateSummary() {
   if (valEl) valEl.textContent = summary;
   const dot = $("sfeColorSummaryDot");
   if (dot) dot.style.background = $("sfeColorInput")?.value || "#888";
+  sfeUpdateSpoolLine();
+}
+
+/* ── Which spool of the inventory is loaded here (#186) ────────────────────
+   The sheet above describes the FILAMENT (vendor, material, colour); this line
+   records the physical SPOOL, which the machine cannot know and which never
+   leaves its rack. Same line and same picker on every brand. Drawn only when
+   the caller named the bay: a sheet opened without coordinates (a plugin that
+   did not pass them) simply has nothing to write the link on. */
+function sfeUpdateSpoolLine() {
+  const line = $("sfeSpoolLine");
+  if (!line) return;
+  const printer = _snapFilEdit?.printer, hw = _snapFilEdit?.hw;
+  const usable = !!(printer && hw && ctx.hasSlot?.(printer, hw));
+  line.hidden = !usable;
+  if (!usable) return;
+  const link = ctx.slotSpool?.(printer, hw) || null;
+  const r = link?.row;
+  const val = $("sfeSpoolVal");
+  if (val) {
+    val.textContent = r
+      ? [r.material, r.colorName].filter(Boolean).join(" · ")
+      : (link?.loadedTagUid || ctx.t("slotSheetNone"));
+    val.classList.toggle("is-set", !!link);
+  }
+  $("sfeSpoolLine")?.setAttribute("aria-label", ctx.t("slotSheetTip"));
+}
+async function sfePickSpool() {
+  const printer = _snapFilEdit?.printer, hw = _snapFilEdit?.hw;
+  if (!printer || !hw) return;
+  const res = await ctx.pickSpool?.({ title: ctx.t("slotSheetSpool"), noneLabel: ctx.t("slotSheetClear") });
+  if (!res || res.cancelled) return;
+  const out = res.none
+    ? await ctx.clearSlotSpool?.(printer, hw)
+    : await ctx.linkSlotSpool?.(printer, hw, res.row);
+  if (out && out.ok === false) { console.warn("[SNAP] slot link failed:", out.error); return; }
+  sfeUpdateSpoolLine();
+  ctx.onPrintersViewChange?.();
 }
 
 // Render the colour grid: 24 presets + a 25th "custom" slot. The
@@ -988,6 +1032,9 @@ $("sfeOpenColor")?.addEventListener("click", () => {
   if (_snapFilEdit?.readonly) return; // read-only: no colour picker
   sfeOpenColorSheet();
 });
+// Which spool of the inventory is loaded here (#186) — independent of the
+// colour/material above, so it stays live in read-only mode too.
+$("sfeSpoolLine")?.addEventListener("click", sfePickSpool);
 
 // Back buttons on the stacked sub-sheets — close the sheet, leave
 // the summary visible behind, and refresh its preview values.

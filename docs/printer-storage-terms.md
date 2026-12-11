@@ -31,6 +31,7 @@ A machine has one or more units. A unit has one or more slots. Nothing else.
 | `unitIndex` | `0, 1, 2, …` | Which one, when a machine has several of the same kind. Displayed **one-based**: unit index 0 is "AMS 1". |
 | `unitLabel` | `AMS 1`, `ACE 2`, `CFS 1`, `Ext.`, `Left`, `Right` | What the user reads. Follows the brand's own wording, because that is what is printed on the box in front of them. |
 | `slotLabel` | `A1`, `1`, `Ext.` | The slot inside its unit, in the brand's own numbering. |
+| `loadedSpoolId` · `loadedTagUid` · `loadedAt` | doc id · chip UID · ms | **Which spool of the user's inventory is loaded in this slot** (issue #186). Written by the user, never by the machine — a machine knows a slot is *holding filament*, it cannot know *which* spool. They live on the slot and never on the spool, so the spool keeps its `rack` while it is loaded; nothing derivable is stored on it, and its card's badge is read back through the printers. |
 
 **A unit may have no name at all.** The Snapmaker U1's holders are not branded
 and are not called anything — its four positions are simply numbered `1`–`4`. An

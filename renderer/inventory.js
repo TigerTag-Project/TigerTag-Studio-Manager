@@ -3,7 +3,7 @@ import { decimalSpoolIdToHex, repairTruncatedNtagUid, isDecimalSpoolId, planTrun
 import { initRfidTester } from './rfid_protocol/tigertag/index.js';
 import { RAL_CLASSIC } from './ral-classic.js';
 import { openColorPop } from './color-pop.js';
-import { initLinkedChips, brandHasMakerChips, linkedChipsSignIn, linkedChipsSignOut, linkedChipsOf, onForeignChip, holdForeignChip, pendingMakerChips, presentMakerChips, makerLinkBannerHtml, linkMakerChipsTo, linkedChipsHtml, wireLinkedChips, linkPendingTo, clearPendingLink, openBlankChipWindow, closeChipChoice, closeChipLink, wireSearchBox, linkOfferHtml, wireLinkOffer, openAddChooser, refreshChipChoice, chooseChipView } from './rfid_protocol/linked/index.js';
+import { initLinkedChips, brandHasMakerChips, linkedChipsSignIn, linkedChipsSignOut, linkedChipsOf, onForeignChip, holdForeignChip, pendingMakerChips, presentMakerChips, makerLinkBannerHtml, linkMakerChipsTo, linkedChipsHtml, wireLinkedChips, linkPendingTo, clearPendingLink, openBlankChipWindow, closeChipChoice, closeChipLink, wireSearchBox, linkOfferHtml, wireLinkOffer, openAddChooser, refreshChipChoice, chooseChipView, openSpoolPick } from './rfid_protocol/linked/index.js';
 import { initChipEraser, openChipEraser, closeChipEraser, chipEraserOpen, eraserCardPresent, eraserForeignChip, eraserReadersChanged } from './rfid_protocol/eraser/index.js';
 import { initChipRestore, openChipRestore, closeChipRestore, chipRestoreOpen, restoreCardPresent, restoreReadersChanged } from './rfid_protocol/restore/index.js';
 import { initLabels, openLabelCard, openLabelBatch, closeLabelCard, labelCardOpen, mountLabel, refreshLabelCard, redrawLabelCard, labelFor, saveLabel, qrSvg, LABEL_TEMPLATES, LABEL_SLOTS } from './labels/index.js';
@@ -22866,6 +22866,8 @@ import { initScreenTools } from './ai/screen-tools.js';
 
   function _wireToolbox(r) {
     $("btnPrintLabel")?.addEventListener("click", () => _toggleLabelCard({ ...r, idProduct: r.raw?.id_product }));
+    // Send to a printer slot (#186) — which bay this spool is loaded in.
+    $("btnSendToSlot")?.addEventListener("click", () => openSlotPickerDialog(r));
     // Export this material as a .ttag (offline backup; + twin partner).
     $("btnExportTtag")?.addEventListener("click", () => {
       _exportMaterialTtag(r).catch(e => reportError("ttag.export", e));
@@ -23714,6 +23716,37 @@ import { initScreenTools } from './ai/screen-tools.js';
   // and disappear live, not only when the panel was first opened. Guarded by a
   // signature so unrelated card events (other spools) don't rebuild and cancel
   // an in-progress hold-to-confirm. Scroll position is preserved.
+  /* The "Loaded in" section of the open spool card (#186). It depends on the
+     PRINTERS, not on the spool: a spool loaded from another computer, or
+     unloaded by a machine reporting an empty bay, has to show up here without
+     the user touching anything. So it follows the printers' own snapshots — and
+     only the two parts that can change, never a full rebuild (which would reload
+     the image and restart the material video). */
+  let _loadedInSig = "";
+  function refreshPanelLoadedIn(force = false) {
+    if (!state.selected || !$("detailPanel")?.classList.contains("open")) return;
+    const body = $("panelBody");
+    if (!body || !body.querySelector(".panel-loaded-in, .panel-section--toolbox")) return;
+    const r = state.rows.find(x => x.spoolId === state.selected);
+    if (!r) return;
+    const loc = spoolLoadedIn(r);
+    const sig = loc ? `${_printerKey(loc.printer)}|${loc.unitId}|${loc.slotIndex}` : "";
+    if (!force && sig === _loadedInSig) return;
+    _loadedInSig = sig;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = buildPanelHTML(r);
+    const cur = body.querySelector(".panel-loaded-in");
+    const next = tmp.querySelector(".panel-loaded-in");
+    if (cur && next) cur.replaceWith(next);
+    else if (cur && !next) cur.remove();
+    else if (!cur && next) body.querySelector(".panel-storage-loc")?.after(next);
+    // The toolbox changes with it: "Send to a slot" is offered while the spool is
+    // not loaded anywhere, and gone once it is.
+    const curTb = body.querySelector(".panel-section--toolbox");
+    const nextTb = tmp.querySelector(".panel-section--toolbox");
+    if (curTb && nextTb) { curTb.replaceWith(nextTb); _hideToolInfoTip(); _wireToolbox(r); }
+  }
+
   function _maybeRefreshPanelForCard() {
     if (!state.selected || !$("detailPanel")?.classList.contains("open")) return;
     const r = state.rows.find(x => x.spoolId === state.selected);
@@ -26824,6 +26857,29 @@ import { initScreenTools } from './ai/screen-tools.js';
         </div>`;
     }
 
+    // Where the spool is LOADED — a different fact from where it is STORED, and
+    // the reason #186 exists: the rack above never moves when a spool goes into a
+    // machine, and someone who is not standing next to their storage needs to
+    // know both. Owner-only, and only while the machine still claims it.
+    const _loadedLoc = r.deleted ? null : spoolLoadedIn(r);
+    _loadedInSig = _loadedLoc ? `${_printerKey(_loadedLoc.printer)}|${_loadedLoc.unitId}|${_loadedLoc.slotIndex}` : "";
+    const loadedHtml = _loadedLoc ? (() => {
+      const p = _loadedLoc.printer;
+      const name = p.printerName || printerModelName(p.brand, p.printerModelId) || p.brand;
+      return `
+        <div class="panel-section panel-loaded-in">
+          <div class="panel-label">${t("sectionLoadedIn")}</div>
+          <button class="loaded-in-row" id="btnLoadedIn"
+                  data-printer-key="${esc(_printerKey(p))}" data-unit-id="${esc(_loadedLoc.unitId)}" data-slot-index="${_loadedLoc.slotIndex}"
+                  aria-label="${esc(t("loadedInOpenTip"))}">
+            <span class="icon icon-printer icon-14"></span>
+            <span class="loaded-in-printer">${esc(name)}</span>
+            <span class="loaded-in-slot">${esc(spoolLoadedLabel(_loadedLoc))}</span>
+            <span class="loaded-in-open icon icon-chevron-r icon-13" aria-hidden="true"></span>
+          </button>
+        </div>`;
+    })() : "";
+
     // Tags / Balises — free-form labels. Editable (chips + add input with
     // autocomplete) except in friend view / on tombstones, where it's read-only
     // and hidden entirely when empty.
@@ -27045,6 +27101,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       ${weightHtml}
       ${state.friendView ? "" : '<div id="usbScaleDock" class="usbscale-dock"></div>'}
       ${storageHtml}
+      ${loadedHtml}
       ${tagsHtml}
       ${tempHtml}
       ${videoHtml}
@@ -27299,6 +27356,15 @@ import { initScreenTools } from './ai/screen-tools.js';
           tools.push({ id: "btnExportTtag", icon: "icon-download", label: t("ttagExport"), variant: "default", info: t("ttagExportTip") });
           // Printed label: the spool's QR link (and its product's, when it has one).
           tools.push({ id: "btnPrintLabel", icon: "icon-qr", label: t("labelToolbox"), variant: "default", info: t("labelToolboxTip") });
+        }
+
+        // 5h. Send to a printer slot (#186) — write down WHICH spool is loaded in
+        //     a bay, without moving it out of its rack: the whole point is that
+        //     the spool stays where it is stored. Offered only while it is not
+        //     loaded anywhere, because one spool is in one machine at a time and
+        //     "move it" is this same action again.
+        if (!state.friendView && !_loadedLoc && (state.printers || []).some(p => !p._cached)) {
+          tools.push({ id: "btnSendToSlot", icon: "icon-printer", label: t("toolSendToSlot"), variant: "default", info: t("toolSendToSlotTip") });
         }
 
         // 6. Delete — moved out of its own section into the toolbox.
@@ -29909,6 +29975,9 @@ import { initScreenTools } from './ai/screen-tools.js';
           _backfillAnycubicCloudCerts().catch(e => console.warn("[anycubic] cloud cert backfill:", e?.message));
           // The machines have just arrived — their units can now be recorded.
           syncAllPrinterUnits();
+          // Which spool is loaded in a bay lives on the printer (#186), so a
+          // change made on another computer has to reach the open spool card.
+          refreshPanelLoadedIn();
           scheduleStudioStateRecord();  // re-arm deferred telemetry (printer count changed)
           // Snapmaker: resolve the latest paxx firmware release (throttled to
           // one API call per 24 h inside paxx.js — repeated snapshots are a
@@ -30376,7 +30445,11 @@ import { initScreenTools } from './ai/screen-tools.js';
   function _printerSlotsHtml(p) {
     return _slotStripHtml(_printerSlots(p));
   }
-  function _slotStripHtml(slots, forceCols) {
+  /* `ctx` = { printer, unitId } when the strip IS a machine's own bays: a bay
+     holding a spool the owner linked to it (#186) becomes clickable, so its card
+     can be opened and the link released. A strip drawn with no machine behind it
+     stays inert. */
+  function _slotStripHtml(slots, forceCols, ctx = null) {
     if (!slots || !slots.length) return "";
     /* Five across at most, and the rows are BALANCED. Eight squares on one row
        shrink until the material is an ellipsis — the one thing the square is
@@ -30385,10 +30458,20 @@ import { initScreenTools } from './ai/screen-tools.js';
        then divided evenly: 5 → 5, 8 → 4+4, 9 → 5+4. */
     const rows = Math.ceil(slots.length / 5);
     const cols = forceCols || Math.ceil(slots.length / rows);
-    return `<div class="printer-card-slots" style="--pcs-cols:${cols}">${slots.map(s => {
+    return `<div class="printer-card-slots" style="--pcs-cols:${cols}">${slots.map((s, si) => {
       const full  = [s.material, s.detail].filter(Boolean).join(" ");
       const name  = [s.vendor, full].filter(Boolean).join(" · ");
-      const tip   = `${s.label}${name ? " — " + name : ""}`;
+      /* A bay with a spool linked to it says so in the tip, next to what the
+         machine reads there: the machine's colour is not necessarily the loaded
+         spool's (a spool can be loaded without the chip ever being read), and
+         seeing both is how the user spots the disagreement. */
+      const link  = s.link || null;
+      const lrow  = link?.row || null;
+      const lname = lrow ? [lrow.brand, lrow.material, lrow.colorName].filter(Boolean).join(" ") : "";
+      const lweight = lrow && lrow.weightAvailable != null
+        ? t("slotLinkedWeight", { w: Math.round(Number(lrow.weightAvailable) || 0) }) : "";
+      const ltip  = link ? [t("slotLinkedTip", { spool: lname || link.loadedTagUid || "" }), lweight].filter(Boolean).join(" · ") : "";
+      const tip   = [`${s.label}${name ? " — " + name : ""}`, ltip].filter(Boolean).join(" · ");
       /* FOUR states, the same four the machine's own panel draws:
            — nothing known about the bay        → outline, no text
            — told what it holds, but NOT loaded → its colour as a ring, no text
@@ -30409,9 +30492,136 @@ import { initScreenTools } from './ai/screen-tools.js';
         ? `--pcs-color:${esc(s.color)};--pcs-ink:${isColorDark(s.color) ? "var(--on-dark)" : "#14161c"}`
         : unmounted ? `--pcs-color:${esc(s.color)}` : "";
       const cls = filled ? "" : unmounted ? " is-unmounted" : " is-empty";
-      return `<span class="pcs-slot${cls}" data-tip="${esc(tip)}" style="${style}"
-                 ><span class="pcs-slot-txt">${esc(filled ? (s.material || "—") : "")}</span></span>`;
+      /* A linked bay is a button: the click opens the spool's card on this bay,
+         where the "Unload" lives. The chip's own colour is drawn as a corner dot
+         rather than replacing the machine's, so the bay still says what the
+         MACHINE holds — the two facts are not the same one. */
+      const ldot = lrow?.colorHex
+        ? `<span class="pcs-slot-linkdot" style="--pcs-linkdot:${esc(lrow.colorHex)}"></span>` : "";
+      const attrs = link && ctx
+        ? ` data-slot-link="1" role="button" tabindex="0" data-printer-key="${esc(_printerKey(ctx.printer))}" data-unit-id="${esc(ctx.unitId)}" data-slot-index="${si}"`
+        : "";
+      return `<span class="pcs-slot${cls}${link ? " is-linked" : ""}" data-tip="${esc(tip)}" style="${style}"${attrs}
+                 >${ldot}<span class="pcs-slot-txt">${esc(filled ? (s.material || "—") : "")}</span></span>`;
     }).join("")}</div>`;
+  }
+
+  /* The card behind a linked bay (#186), opened by clicking the square. It says
+     what the owner loaded there, what the machine reads there — the two are not
+     the same fact and seeing both is how a mismatch is spotted — and offers the
+     one action that matters: forget the link.
+
+     It deliberately does NOT unload the machine. The filament is physically in
+     the bay; retracting it is a command to the printer, and that lives on the
+     machine's own panel. "Unload" here means "this spool is no longer in there",
+     which is a statement about the inventory, not about the hardware. */
+  function openSlotLinkDialog(printerKey, unitId, slotIndex) {
+    const p = (state.printers || []).find(v => _printerKey(v) === printerKey);
+    if (!p) return;
+    const u = _printerUnits(p).find(x => _unitKey(x) === unitId) || null;
+    const s = u?.slots?.[slotIndex] || null;
+    const link = s?.link || null;
+    if (!u || !s || !link) return;
+    const r = link.row || null;
+    const spoolName = r ? [r.brand, r.material, r.colorName].filter(Boolean).join(" ") : "";
+    const machineSays = [s.material, s.detail].filter(Boolean).join(" ");
+    const rows = [
+      [t("slotLinkSpool"),  spoolName || "—"],
+      [t("slotLinkTag"),    link.loadedTagUid || "—"],
+      r && r.weightAvailable != null
+        ? [t("slotLinkWeight"), `${Math.round(Number(r.weightAvailable) || 0)} g`] : null,
+      [t("slotLinkBay"),     [_unitLabel(u), s.label].filter(Boolean).join(" · ")],
+      [t("slotLinkPrinter"), p.printerName || printerModelName(p.brand, p.printerModelId) || p.brand],
+      [t("slotLinkMachine"), machineSays || t("slotLinkMachineEmpty")],
+      link.loadedAt ? [t("slotLinkSince"), new Date(link.loadedAt).toLocaleString()] : null,
+    ].filter(Boolean);
+    const swatch = r?.colorHex ? `<span class="slot-dlg-swatch" style="--slot-swatch:${esc(r.colorHex)}"></span>` : "";
+    openDialog({
+      icon: "printer",
+      kicker: t("slotLinkKicker"),
+      title: spoolName || t("slotLinkTitle"),
+      body: `<div class="slot-dlg">${swatch}<dl class="slot-dlg-rows">${rows.map(([k, v]) =>
+        `<div class="slot-dlg-row"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></div>`,
+      actions: [
+        { id: "unload", label: t("slotUnload"), kind: "danger" },
+        { id: "close",  label: t("ttagClose"),  kind: "secondary", focus: true },
+      ],
+      onAction: async (id, close) => {
+        if (id !== "unload") { close(); return; }
+        const res = await unlinkSlot(p, unitId, slotIndex);
+        close();
+        if (!res.ok) { reportError("slot.unlink", new Error(res.error || "failed")); return; }
+        _flashMessage(t("slotUnloaded", { slot: [p.printerName || p.brand, _unitLabel(u), s.label].filter(Boolean).join(" · ") }));
+        refreshPanelLoadedIn(true);
+        if (_isPrinterMode(state.viewMode)) renderPrintersView();
+      },
+    });
+  }
+
+  /* "Send to a slot" — the brand-agnostic way in (#186). The per-brand filament
+     sheets only exist where the machine lets its filament be described; every
+     machine that reports its storage can be told which spool sits in a bay, and
+     this is where that is done for all of them at once. */
+  function openSlotPickerDialog(r) {
+    const bays = [];
+    for (const p of state.printers || []) {
+      if (p._cached) continue;                 // drawn, never written for
+      for (const u of _printerUnits(p)) (u.slots || []).forEach((s, i) => bays.push({ p, u, s, i }));
+    }
+    if (!bays.length) {
+      openDialog({
+        icon: "printer", title: t("slotPickTitle", { spool: r.colorName || r.material }),
+        text: t("slotPickNoPrinter"),
+        actions: [{ id: "close", label: t("ttagClose"), kind: "secondary", focus: true }],
+      });
+      return;
+    }
+    const cur = spoolLoadedIn(r);
+    const here = b => cur && _printerKey(cur.printer) === _printerKey(b.p)
+      && cur.unitId === _unitKey(b.u) && cur.slotIndex === b.i;
+    const body = `
+      <div class="slot-pick">
+        <p class="slot-pick-hint">${esc(t("slotPickHint"))}</p>
+        <div class="slot-pick-list">
+          ${bays.map(b => {
+            const isHere = here(b);
+            const other = b.s.link && !isHere ? b.s.link : null;
+            const oname = other?.row
+              ? [other.row.brand, other.row.material, other.row.colorName].filter(Boolean).join(" ")
+              : (other?.loadedTagUid || "");
+            const machine = [b.s.material, b.s.detail].filter(Boolean).join(" ");
+            const state = isHere ? t("slotPickCurrent")
+              : other ? t("slotPickTaken", { spool: oname || "?" })
+              : (machine || t("slotPickFree"));
+            return `<button type="button" class="slot-pick-row${isHere ? " is-current" : ""}"
+                       data-pick-key="${esc(_printerKey(b.p))}" data-pick-unit="${esc(_unitKey(b.u))}" data-pick-slot="${b.i}">
+              <span class="slot-pick-bay">${esc([b.p.printerName || b.p.brand, _unitLabel(b.u), b.s.label].filter(Boolean).join(" · "))}</span>
+              <span class="slot-pick-state">${esc(state)}</span>
+            </button>`;
+          }).join("")}
+        </div>
+      </div>`;
+    openDialog({
+      icon: "printer",
+      kicker: t("slotPickKicker"),
+      title: t("slotPickTitle", { spool: r.colorName || r.material }),
+      body,
+      actions: [{ id: "cancel", label: t("slotPickCancel"), kind: "secondary", focus: true }],
+      wire: (card, close) => {
+        card.querySelectorAll(".slot-pick-row").forEach(btn => btn.addEventListener("click", async () => {
+          const p = (state.printers || []).find(v => _printerKey(v) === btn.dataset.pickKey);
+          if (!p) return;
+          const bay = btn.querySelector(".slot-pick-bay")?.textContent || "";
+          btn.disabled = true;
+          const res = await linkSpoolToSlot(p, btn.dataset.pickUnit, Number(btn.dataset.pickSlot), r);
+          if (!res.ok) { btn.disabled = false; reportError("slot.link", new Error(res.error || "failed")); return; }
+          close();
+          _flashMessage(t("slotAssigned", { spool: r.colorName || r.material, slot: bay }));
+          refreshPanelLoadedIn(true);
+          if (_isPrinterMode(state.viewMode)) renderPrintersView();
+        }));
+      },
+    });
   }
 
   /* The machine's bays, as a board object. Absent when the machine reports
@@ -30440,7 +30650,7 @@ import { initScreenTools } from './ai/screen-tools.js';
             </div>
           </div>
         </div>
-        ${_slotStripHtml(u.slots, u.cols)}
+        ${_slotStripHtml(u.slots, u.cols, { printer: p, unitId: _unitKey(u) })}
       </div>`;
   }
   /* Grouped: one widget holding every unit, named after the machine. Split: one
@@ -30866,7 +31076,7 @@ import { initScreenTools } from './ai/screen-tools.js';
         ${(empty ? [{ label: "—", slots: [{ label: "", empty: true }], cols: 1 }] : units).map(u => `
           <div class="slots-unit">
             <div class="slots-unit-name">${esc(empty ? "—" : _unitLabel(u))}</div>
-            ${_slotStripHtml(u.slots, u.cols)}
+            ${_slotStripHtml(u.slots, u.cols, empty ? null : { printer: p, unitId: _unitKey(u) })}
           </div>`).join("")}
       </div>`;
   }
@@ -30971,7 +31181,7 @@ import { initScreenTools } from './ai/screen-tools.js';
           // The link coming up changes the card's standing, not just its colours.
           el.classList.toggle("is-stale", !!u.stale);
           const strip = el.querySelector(".printer-card-slots");
-          const next = _slotStripHtml(u.slots, u.cols);
+          const next = _slotStripHtml(u.slots, u.cols, { printer: p, unitId: _unitKey(u) });
           if (strip && next && strip.outerHTML !== next) strip.outerHTML = next;
         });
         return;
@@ -34104,6 +34314,46 @@ import { initScreenTools } from './ai/screen-tools.js';
       if (btn.classList.contains("rp-menu-item--hold")) setupHoldToConfirm(btn, 1500, run, { hint: btn.classList.contains("rp-menu-item--danger") });
       else btn.addEventListener("click", e => { e.stopPropagation(); run(); });
     });
+    _wireSlotLinks();
+  }
+
+  /* A bay holding a spool the owner linked to it (#186) opens its card on a
+     click. Delegated on the document, ONCE: the strips are swapped in place on
+     every live tick (`_patchSlotsWidgets`), so a listener bound to the square
+     itself would be gone by the following second.
+     The press is swallowed, exactly as the job keys' is: without it the click
+     would reach the card underneath and open the machine's panel, or arm a drag
+     — and this square is not the card. */
+  let _slotLinksWired = false;
+  function _wireSlotLinks() {
+    if (_slotLinksWired) return;
+    _slotLinksWired = true;
+    const hit = e => e.target?.closest?.(".pcs-slot[data-slot-link]") || null;
+    const open = sq => openSlotLinkDialog(sq.dataset.printerKey, sq.dataset.unitId, Number(sq.dataset.slotIndex));
+    /* The "Loaded in" row of the spool card opens the same window as the bay
+       itself: one place to read the link, one place to release it. Delegated for
+       the same reason as the squares — `refreshPanelLoadedIn` swaps that section
+       in place. */
+    document.addEventListener("click", e => {
+      const row = e.target?.closest?.("#btnLoadedIn");
+      if (!row) return;
+      e.preventDefault(); e.stopPropagation();
+      openSlotLinkDialog(row.dataset.printerKey, row.dataset.unitId, Number(row.dataset.slotIndex));
+    }, true);
+    document.addEventListener("pointerdown", e => {
+      if (hit(e)) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    document.addEventListener("click", e => {
+      const sq = hit(e); if (!sq) return;
+      e.preventDefault(); e.stopPropagation();
+      open(sq);
+    }, true);
+    document.addEventListener("keydown", e => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const sq = hit(e); if (!sq) return;
+      e.preventDefault(); e.stopPropagation();
+      open(sq);
+    }, true);
   }
 
   /* ── The board's right-click menu ────────────────────────────────────────
@@ -35118,6 +35368,16 @@ import { initScreenTools } from './ai/screen-tools.js';
   // The full filament editor (vendor + material, colour, sub-type) for a plugin's slot:
   // a plugin may not import Snapmaker's file, so it reaches the sheet through here.
   _printerCtx.openFilamentEditSheet = (fil, onSave, opts) => openFilamentEditSheet(fil, onSave, opts);
+  /* #186 — the spool loaded in a bay, from the brand's own coordinates. A brand
+     module opens its filament sheet knowing which bay it is editing (its own
+     `amsId`/`trayId`, `boxId`/`slotId`…), so it hands that same object back here
+     and never has to learn how the printer record is keyed. */
+  _printerCtx.slotSpool      = (printer, hw) => slotSpoolOf(printer, hw);
+  _printerCtx.linkSlotSpool  = (printer, hw, row) => linkSlotSpool(printer, hw, row);
+  _printerCtx.clearSlotSpool = (printer, hw) => clearSlotSpool(printer, hw);
+  _printerCtx.hasSlot = (printer, hw) => !!_findSlotByHw(printer, hw);
+  // The inventory picker, as a Promise: one way to look for a spool in this app.
+  _printerCtx.pickSpool = opts => openSpoolPick(opts);
   /* Scan multi-select (printers/scan-pick.js). The required fields a scan result
      may lack — an access code, a check code — so the picker can ask for them on
      the card itself instead of routing every printer through the form. */
@@ -38326,8 +38586,41 @@ import { initScreenTools } from './ai/screen-tools.js';
      be the one unforgivable version of this. */
   function _printerUnits(p) {
     const live = _printerUnitsLive(p);
-    if (live.length) return live;
-    return _storedUnits(p);
+    const units = live.length ? live : _storedUnits(p);
+    return _unitsWithLinks(p, units);
+  }
+  /* Hangs, on every bay, the spool the owner linked to it (#186) — the link
+     itself plus the few facts worth reading on a hover, resolved from the
+     inventory rows. The machine's own reading of the bay is left exactly as it
+     is: the link says WHICH spool, never what the machine sees in it.
+     Also carries `storedKey` down, so a live unit and a stored one name the same
+     bay and a write can be addressed to it. */
+  function _unitsWithLinks(p, units) {
+    const rec = p?.units || {};
+    return (units || []).map(u => {
+      const unitId = u.storedKey || _unitKey(u);
+      const stored = rec[unitId]?.slots || [];
+      return {
+        ...u,
+        storedKey: unitId,
+        slots: (u.slots || []).map((s, i) => ({
+          ...s,
+          link: _slotLinkSpool(_slotLinkCarry(stored[i] || null, p, unitId, i)),
+        })),
+      };
+    });
+  }
+  /* A link, with the spool it points at when that spool is in hand. A row that
+     is gone (deleted, or another account's) leaves the link standing: the chip
+     UID still says which spool is in the bay, which is the whole point of having
+     written it down. */
+  function _slotLinkSpool(link) {
+    if (!link?.loadedSpoolId && !link?.loadedTagUid) return null;
+    const row = (state.rows || []).find(r => !r.deleted && (
+      (link.loadedSpoolId && r.spoolId === link.loadedSpoolId) ||
+      (link.loadedTagUid && String(r.uid || "").toUpperCase() === String(link.loadedTagUid).toUpperCase())
+    )) || null;
+    return { ...link, row };
   }
   function _storedUnits(p) {
     const stored = p?.units || {};
@@ -38372,6 +38665,9 @@ import { initScreenTools } from './ai/screen-tools.js';
       loaded: x.loaded !== false,
       bambuTrayInfoIdx: x.bambuTrayInfoIdx ?? null,
     })),
+    /* `uids`, `loadedSpoolId` / `loadedTagUid` / `loadedAt` are deliberately
+       ABSENT: they are the owner's, so a change to them must not look like a
+       change to the machine and re-trigger a write. */
   });
   /* `<uid>|<printer key>|<unit id>` → the _unitBare of the unit this session
      last wrote. The same reading is never written twice, whatever the stored
@@ -38383,6 +38679,216 @@ import { initScreenTools } from './ai/screen-tools.js';
   const _unitWriteAt = new Map();
   const _unitWriteTimer = new Map();
   const UNITS_WRITE_MIN_MS = 30_000;   // one units write per printer per 30 s, unless a unit appears or goes
+
+  /* ── Which physical spool is loaded in a bay (#186) ────────────────────────
+     A machine knows a bay is HOLDING filament. It cannot know which spool of
+     the owner's inventory that is — and the owner is usually nowhere near their
+     storage when they load one, which is the whole point of the issue.
+
+     So the link lives on the SLOT, in the printer's own document, and never on
+     the spool: the spool stays exactly where it is stored (`rack` untouched) and
+     "loaded in A1" is something said ABOUT it, not a second place it is kept.
+     Nothing derivable is stored on the spool either — the badge on its card is
+     read back through the index below.
+
+     Three fields, all of them the user's, so `syncPrinterUnits` carries them
+     over untouched exactly the way it carries `uids`:
+       loadedSpoolId  the inventory doc id, when the spool is a known one
+       loadedTagUid   the chip UID — survives a delete-and-rescan of the doc
+       loadedAt       ms; when it was loaded. Drives the grace period below. */
+  const SLOT_LINK_FIELDS = ["loadedSpoolId", "loadedTagUid", "loadedAt"];
+  /* A bay the machine reports empty only unlinks its spool once the link is
+     older than this. Telling the app "this spool is in A1" happens seconds
+     before the machine's own report catches up — and a machine that could not
+     read a chip reports the bay empty while the spool is sitting in it. Without
+     the grace period the app would undo the very thing the user just did. */
+  const SLOT_LINK_GRACE_MS = 60_000;
+  const _NO_LINK = { loadedSpoolId: null, loadedTagUid: null, loadedAt: null };
+  /* Links written this session, kept only until the printers subscription echoes
+     them back. Without it, a units sync landing inside that window would rebuild
+     the slots from a record that does not carry the link yet, and drop it. */
+  const _slotLinkMemo = new Map();
+
+  const _slotLinkMemoKey = (printer, unitId, slotIndex) =>
+    `${state.activeAccountId}|${_printerKey(printer)}|${unitId}|${slotIndex}`;
+  const _slotLinkIn = o => (o && SLOT_LINK_FIELDS.some(f => f in o))
+    ? { loadedSpoolId: o.loadedSpoolId ?? null, loadedTagUid: o.loadedTagUid ?? null, loadedAt: o.loadedAt ?? null }
+    : null;
+  /* The link to carry over for one bay: the record's, unless this session has
+     written a newer one that has not come back yet. The memo is dropped as soon
+     as the record is level with it, so it never shadows the server for long. */
+  function _slotLinkCarry(was, printer, unitId, slotIndex) {
+    const k = _slotLinkMemoKey(printer, unitId, slotIndex);
+    const memo = _slotLinkMemo.get(k) || null;
+    const stored = _slotLinkIn(was);
+    if (memo) {
+      if (stored && (stored.loadedAt || 0) >= (memo.loadedAt || 0)) { _slotLinkMemo.delete(k); return stored; }
+      return { ...memo };
+    }
+    return stored || { ..._NO_LINK };
+  }
+  /* What the machine says about the bay holding SOMETHING. `empty` is the one
+     every brand fills in; `loaded === false` is the explicit "told what it
+     holds, but it is not mounted" that a few of them report. */
+  const _bayReportedEmpty = s => s?.loaded === false || s?.empty === true;
+  const _linkPastGrace = l => !l?.loadedAt || (Date.now() - l.loadedAt) > SLOT_LINK_GRACE_MS;
+
+  function _applySlotLink(slots, slotIndex, link) {
+    const s = slots?.[slotIndex];
+    if (!s) return;
+    s.loadedSpoolId = link?.loadedSpoolId ?? null;
+    s.loadedTagUid  = link?.loadedTagUid  ?? null;
+    s.loadedAt      = link?.loadedAt      ?? null;
+  }
+  /* The slots of a unit as the RECORD has them, copied ready to be modified and
+     written back whole: Firestore cannot address one element of an array, so a
+     link is always the whole `slots` array rewritten. */
+  function _unitSlotsForWrite(printer, unitId) {
+    const key = _printerKey(printer);
+    const rec = state.printers?.find(v => _printerKey(v) === key);
+    const slots = rec?.units?.[unitId]?.slots;
+    return Array.isArray(slots) ? slots.map(s => ({ ...s })) : null;
+  }
+  const _writeUnitSlots = (uid, printer, unitId, slots) =>
+    _deviceDoc(uid, printer).update({ [`units.${unitId}.slots`]: slots });
+
+  /* Every bay currently pointing at this spool, anywhere on the account — by doc
+     id, by either chip of a twin pair, or by the UID a doc was deleted under. */
+  function _baysLinkedTo(row) {
+    const ids  = new Set([row?.spoolId, row ? twinSpoolIdOf(row) : null].filter(Boolean).map(String));
+    const tags = new Set([row?.uid, row?.twinUid].filter(Boolean).map(u => String(u).toUpperCase()));
+    const out = [];
+    for (const p of state.printers || []) {
+      for (const [unitId, u] of Object.entries(p.units || {})) {
+        if (!u || u.present === false) continue;
+        (u.slots || []).forEach((s, i) => {
+          if (!s?.loadedSpoolId && !s?.loadedTagUid) return;
+          const byId  = s.loadedSpoolId && ids.has(String(s.loadedSpoolId));
+          const byTag = s.loadedTagUid && tags.has(String(s.loadedTagUid).toUpperCase());
+          if (byId || byTag) out.push({ printer: p, unitId, slotIndex: i });
+        });
+      }
+    }
+    return out;
+  }
+
+  /* Records that `row` is the spool loaded in one bay. The machine is told
+     nothing — this is the owner's own bookkeeping, and pushing a colour it
+     already has would only be a way to be wrong. Returns the bays that were
+     released because one spool is in one machine at a time. */
+  async function linkSpoolToSlot(printer, unitId, slotIndex, row) {
+    const uid = state.activeAccountId;
+    if (!uid || state.friendView || !printer || !row) return { ok: false, error: "unavailable" };
+    const slots = _unitSlotsForWrite(printer, unitId);
+    if (!slots) return { ok: false, error: "no-record" };
+    const link = {
+      loadedSpoolId: row.spoolId || null,
+      loadedTagUid:  row.uid ? String(row.uid).toUpperCase() : null,
+      loadedAt:      Date.now(),
+    };
+    const released = [];
+    for (const o of _baysLinkedTo(row)) {
+      if (_printerKey(o.printer) === _printerKey(printer) && o.unitId === unitId && o.slotIndex === slotIndex) continue;
+      const oSlots = _unitSlotsForWrite(o.printer, o.unitId);
+      if (!oSlots) continue;
+      _applySlotLink(oSlots, o.slotIndex, null);
+      _slotLinkMemo.set(_slotLinkMemoKey(o.printer, o.unitId, o.slotIndex), { ..._NO_LINK });
+      try { await _writeUnitSlots(uid, o.printer, o.unitId, oSlots); released.push(o); }
+      catch (e) { console.warn("[slot-link] release failed:", e?.code, e?.message); }
+    }
+    _applySlotLink(slots, slotIndex, link);
+    _slotLinkMemo.set(_slotLinkMemoKey(printer, unitId, slotIndex), link);
+    try { await _writeUnitSlots(uid, printer, unitId, slots); }
+    catch (e) {
+      _slotLinkMemo.delete(_slotLinkMemoKey(printer, unitId, slotIndex));
+      return { ok: false, error: e?.code || "write-failed" };
+    }
+    return { ok: true, released };
+  }
+
+  /* Empties one bay. The machine is left alone: unloading a spool there is the
+     user's business on the machine's own panel, and this only forgets which
+     spool the app had written down. */
+  async function unlinkSlot(printer, unitId, slotIndex) {
+    const uid = state.activeAccountId;
+    if (!uid || state.friendView || !printer) return { ok: false, error: "unavailable" };
+    const slots = _unitSlotsForWrite(printer, unitId);
+    if (!slots) return { ok: false, error: "no-record" };
+    _applySlotLink(slots, slotIndex, null);
+    _slotLinkMemo.set(_slotLinkMemoKey(printer, unitId, slotIndex), { ..._NO_LINK });
+    try { await _writeUnitSlots(uid, printer, unitId, slots); }
+    catch (e) {
+      _slotLinkMemo.delete(_slotLinkMemoKey(printer, unitId, slotIndex));
+      return { ok: false, error: e?.code || "write-failed" };
+    }
+    return { ok: true };
+  }
+
+  /* Where a spool is loaded right now, or null. Read back from the printers
+     rather than stored on the spool: the link is the slot's, and a copy on the
+     spool would be a second truth to keep in step. */
+  function spoolLoadedIn(r) {
+    if (!r || state.friendView) return null;
+    const ids  = new Set([r.spoolId, twinSpoolIdOf(r)].filter(Boolean).map(String));
+    const tags = new Set([r.uid, r.twinUid].filter(Boolean).map(u => String(u).toUpperCase()));
+    for (const p of state.printers || []) {
+      for (const [unitId, u] of Object.entries(p.units || {})) {
+        if (!u || u.present === false) continue;
+        const slots = u.slots || [];
+        for (let i = 0; i < slots.length; i++) {
+          const s = slots[i];
+          if (!s?.loadedSpoolId && !s?.loadedTagUid) continue;
+          const byId  = s.loadedSpoolId && ids.has(String(s.loadedSpoolId));
+          const byTag = s.loadedTagUid && tags.has(String(s.loadedTagUid).toUpperCase());
+          if (byId || byTag) return { printer: p, unitId, unitIndex: u.index || 0, slotIndex: i, at: s.loadedAt || null };
+        }
+      }
+    }
+    return null;
+  }
+  /* The same answer, as the words the user reads: "AMS 1 · A2". */
+  function spoolLoadedLabel(loc) {
+    if (!loc) return "";
+    const u = (loc.printer?.units || {})[loc.unitId] || null;
+    const label = u ? _unitLabel({ ...u, storedKey: loc.unitId }) : "";
+    const slot = (u?.slots || [])[loc.slotIndex]?.label || "";
+    return [label, slot].filter(Boolean).join(" · ");
+  }
+
+  /* A brand names a bay its own way — Bambu's `{ amsId, trayId }`, Creality's
+     `{ boxId, slotId }`, Snapmaker's `{ extruder }` … — and every one of them
+     already records that name as the slot's `hw`. Matching on it means a brand
+     module never has to know how the stored record is keyed, and the mapping
+     cannot drift from the one `syncPrinterUnits` writes. */
+  function _findSlotByHw(printer, hw) {
+    const entries = Object.entries(hw || {});
+    if (!printer || !entries.length) return null;
+    for (const u of _printerUnits(printer)) {
+      const slots = u.slots || [];
+      for (let i = 0; i < slots.length; i++) {
+        const s = slots[i];
+        if (s.hw && entries.every(([k, v]) => String(s.hw[k]) === String(v))) {
+          return { unitId: _unitKey(u), slotIndex: i, unit: u, slot: s };
+        }
+      }
+    }
+    return null;
+  }
+  /* The three calls a brand's filament sheet needs (#186): what is linked here
+     already, link a picked spool, forget it. `hw` is the brand's own coordinate
+     for the bay it has open. */
+  const slotSpoolOf = (printer, hw) => _findSlotByHw(printer, hw)?.slot?.link || null;
+  async function linkSlotSpool(printer, hw, row) {
+    const at = _findSlotByHw(printer, hw);
+    if (!at) return { ok: false, error: "no-slot" };
+    return linkSpoolToSlot(printer, at.unitId, at.slotIndex, row);
+  }
+  async function clearSlotSpool(printer, hw) {
+    const at = _findSlotByHw(printer, hw);
+    if (!at) return { ok: false, error: "no-slot" };
+    return unlinkSlot(printer, at.unitId, at.slotIndex);
+  }
+
   /* Brings the stored units in line with what the machine reports.
 
      TWO THINGS ARE NEVER OVERWRITTEN: the fields the USER owns — `label`,
@@ -38417,6 +38923,11 @@ import { initScreenTools } from './ai/screen-tools.js';
         const id = _unitKey(u);
         seen.add(id);
         const cur = stored[id] || null;
+        /* A bay the machine has just contradicted is written once per session,
+           not once per tick: the record it is compared against excludes the link
+           (see `_unitBare`), so without this marker the clear would repeat until
+           the echo arrived. */
+        let linkCleared = false;
         const slots = u.slots.map((s, i) => {
           const was = cur?.slots?.[i] || null;
           const out = {
@@ -38433,6 +38944,18 @@ import { initScreenTools } from './ai/screen-tools.js';
             loaded: s.loaded !== false,
           };
           if (s.bambuTrayInfoIdx) out.bambuTrayInfoIdx = s.bambuTrayInfoIdx;
+          /* WHICH spool is in the bay is the owner's, never the machine's
+             (#186) — carried over exactly like `uids` … */
+          const link = _slotLinkCarry(was, printer, id, i);
+          /* … until the machine says the bay is holding nothing. Then the spool
+             left it, and the link goes with it. Only ever from a LIVE reading
+             (`_printerUnitsLive` answers nothing while a machine is quiet, and
+             `syncPrinterUnits` returns early on that), and only past the grace
+             period, so a spool loaded a moment ago is never unlinked by a report
+             that has not caught up yet. */
+          const empty = _bayReportedEmpty(s) && _linkPastGrace(link);
+          if (empty && (link.loadedSpoolId || link.loadedTagUid)) linkCleared = true;
+          Object.assign(out, empty ? _NO_LINK : link);
           return out;
         });
         const next = {
@@ -38450,13 +38973,16 @@ import { initScreenTools } from './ai/screen-tools.js';
         const isNew = !cur || cur.present === false;
         const nextBare = _unitBare(next);
         const unitMemo = `${memoKey}|${id}`;
-        if (isNew || (_unitBare(cur) !== nextBare && _unitLastWritten.get(unitMemo) !== nextBare)) {
+        const noLinkMemo = `${unitMemo}|nolink`;
+        const clearDue = linkCleared && !_unitLastWritten.has(noLinkMemo);
+        if (isNew || clearDue || (_unitBare(cur) !== nextBare && _unitLastWritten.get(unitMemo) !== nextBare)) {
           /* Written key by key, so a unit the user is moving right now cannot be
              flattened by a refresh of its neighbour. */
           Object.entries(next).forEach(([k, v]) => { patch[`units.${id}.${k}`] = v; });
           writes++;
           if (isNew) appeared = true;
           written.push([unitMemo, nextBare]);
+          if (linkCleared) written.push([noLinkMemo, "1"]);
         }
       }
       // Reported no more → absent, not gone.
@@ -48701,6 +49227,23 @@ import { initScreenTools } from './ai/screen-tools.js';
           loaded: (() => {
             const slots = _printerSlots(p);
             return slots.length ? slots.map(x => ({ slot: x.label, empty: !!x.empty, color_hex: x.color || null, material: x.material || null, brand: x.vendor || null, name: x.detail || null })) : null;
+          })(),
+          /* What the OWNER wrote down for a bay (#186) — which spool of the
+             inventory they loaded there. A different fact from `loaded` above:
+             the machine reads what it holds, never which spool it is. */
+          spools_loaded: (() => {
+            const out = [];
+            _printerUnits(p).forEach(u => (u.slots || []).forEach(s => {
+              if (!s.link) return;
+              const r = s.link.row;
+              out.push({
+                unit: _unitLabel(u), slot: s.label || null,
+                spool_id: s.link.loadedSpoolId || null, tag_uid: s.link.loadedTagUid || null,
+                loaded_at: s.link.loadedAt || null,
+                name: r ? [r.brand, r.material, r.colorName].filter(Boolean).join(" ") : null,
+              });
+            }));
+            return out.length ? out : null;
           })(),
         })),
       };

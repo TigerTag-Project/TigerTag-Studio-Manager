@@ -26,6 +26,10 @@ const buffer = new Map();    // readerName → { uid, chip }
 let bufferTimer = null;
 let pending = null;          // { until } — the spool being created links the maker chips on the TigerPOD
 let offer = null;            // {} — the link grid is up: spool cards offer to link the maker chips on the TigerPOD
+/* #186 — the same grid in PICK mode: the caller wants one spool row back rather
+   than the panel that links chips. Settled by the pick itself, or by the panel
+   closing (cross, tab, Escape, another side card) — never by both. */
+let _pickResolve = null;
 let choiceKind = null;       // kind of the open chooser ("foreign" | "blank" | "add")
 let chooseView = null;       // the open chooser's choose(to)
 
@@ -489,18 +493,29 @@ function unembedAll() { for (const c of [...homes.keys()]) unembed(c); }
 // A maker's chip: the materials with no linked chip yet (linked by UID, the
 // banner in their spool card). A blank NTAG: the chipless materials (TigerData /
 // TigerData+) — their spool card's own "burn" banner writes them onto it.
-function openChipLink(chips, kind = "foreign") {
+function openChipLink(chips, kind = "foreign", opts = {}) {
   const { t, esc } = ctx;
   const el = document.getElementById("chipLinkPanel");
   if (!el) return;
+  /* PICK mode (#186): the caller (a printer slot that wants to know WHICH spool
+     is loaded in it) asked for one row back. Same panel, same search, same
+     cards — only what a tap DOES and which spools are offered change. Two
+     spool-lookups in one app would be one too many. */
+  const pick = typeof opts.onPick === "function";
   ctx.clearCreate?.();
-  el.querySelector("#chipLinkTitle").textContent = t("linkedChipExisting");
+  el.querySelector("#chipLinkTitle").textContent = opts.title || t("linkedChipExisting");
   const body = el.querySelector("#chipLinkBody");
+  // A "none" row, first, when the caller can be told "there is no spool here" —
+  // a link has to be removable from the place it was made, not only from the
+  // printer board.
+  const noneRow = (pick && opts.noneLabel)
+    ? `<button type="button" class="lc-spool lc-spool-none" data-lc-none="1"><span class="lc-none-txt">${esc(opts.noneLabel)}</span></button>`
+    : "";
   body.innerHTML = `<div class="lc-filters">
       <span class="lc-qbox"><input type="text" data-lc-q placeholder="${esc(t("linkedChipSearch"))}"><button type="button" class="inv-search-clear" data-lc-qclear hidden aria-label="${esc(t("clearSearch"))}"><span class="icon icon-close icon-13" aria-hidden="true"></span></button><span class="icon icon-search icon-13" aria-hidden="true"></span></span>
       <select data-lc-brand data-csel-short="thBrand"></select>
     </div>
-    <div class="lc-grid" data-lc-list></div>`;
+    <div class="lc-grid" data-lc-list>${noneRow}</div>`;
   // Read from the live inventory on every search: a tag (or anything else)
   // edited while the grid is open is found at the next keystroke.
   const eligible = () => {
@@ -509,7 +524,11 @@ function openChipLink(chips, kind = "foreign") {
       const tw = twinOf(r);
       const key = tw ? [r.spoolId, tw.spoolId].sort().join("|") : r.spoolId;
       if (seen.has(key)) return false;
-      seen.add(key); return kind === "foreign" ? !linkedChipsOf(r).length && rowBrandOk(r) : !!r.isCloud;
+      seen.add(key);
+      // Picking a spool is about the SPOOL, not about chips: every material the
+      // owner has is a candidate, whether or not a chip is already linked to it.
+      if (pick) return true;
+      return kind === "foreign" ? !linkedChipsOf(r).length && rowBrandOk(r) : !!r.isCloud;
     });
   };
   const spools = eligible();
@@ -530,8 +549,10 @@ function openChipLink(chips, kind = "foreign") {
     const brand = brandSel.value;
     const rows = eligible().filter(r => (!brand || r.brand === brand) && words.every(w => text(r).includes(w))).slice(0, 200);
     // The inventory grid's own cards (ctx.gridCard / ctx.groupCard), grouped the
-    // same way: identical copies are ONE deck card, as in the inventory.
-    const items = ctx.groupItems ? ctx.groupItems(rows) : rows.map(row => ({ type: "single", row }));
+    // same way: identical copies are ONE deck card, as in the inventory. Picking
+    // is never grouped: a deck would make the caller choose a COPY to hand back,
+    // and the spool being loaded is a physical one.
+    const items = (!pick && ctx.groupItems) ? ctx.groupItems(rows) : rows.map(row => ({ type: "single", row }));
     // Surgical (.agents/rules/surgical-dom-updates.md): each card is keyed; a card
     // still found is KEPT as it is (no rebuild, its photo stays), the ones gone
     // are removed and the new ones inserted, in the result's order. A keystroke
@@ -541,7 +562,7 @@ function openChipLink(chips, kind = "foreign") {
     const cardHtml = it => it.type === "group"
       ? `<div class="spool-card group-card lc-spool" role="button" tabindex="0" data-lc-key="${esc(keyOf(it))}" data-lc-group="${esc(it.key)}">${ctx.groupCard(it)}</div>`
       : `<div class="spool-card lc-spool" role="button" tabindex="0" data-lc-key="${esc(keyOf(it))}" data-lc-spool="${esc(it.row.spoolId)}">${ctx.gridCard(it.row)}</div>`;
-    const have = new Map([...list.querySelectorAll(":scope > .lc-spool")].map(el => [el.dataset.lcKey, el]));
+    const have = new Map([...list.querySelectorAll(":scope > .lc-spool[data-lc-key]")].map(el => [el.dataset.lcKey, el]));
     list.querySelector(":scope > .lc-grid-empty")?.remove();
     const next = items.map(it => {
       const k = keyOf(it), kept = have.get(k);
@@ -551,7 +572,10 @@ function openChipLink(chips, kind = "foreign") {
       return tpl.content.firstElementChild;
     });
     have.forEach(el => el.remove());
-    next.forEach((el, i) => { if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null); });
+    // The "none" row, when there is one, keeps the first place: it is a choice
+    // about the SLOT, not a spool, so it never sorts with the materials.
+    const base = list.querySelector(":scope > .lc-spool-none") ? 1 : 0;
+    next.forEach((el, i) => { if (list.children[i + base] !== el) list.insertBefore(el, list.children[i + base] || null); });
     if (!rows.length) list.insertAdjacentHTML("beforeend", `<p class="lc-grid-empty">${esc(t("linkedChipNone"))}</p>`);
   };
   paint();
@@ -563,15 +587,31 @@ function openChipLink(chips, kind = "foreign") {
   // "Link the detected chips" banner (linkOfferHtml) — the link is made there,
   // on purpose, never by the tap itself.
   list.addEventListener("click", e => {
+    // "No spool here" — a choice about the slot, and it closes like a pick.
+    const none = e.target.closest("[data-lc-none]");
+    if (none && pick) {
+      const done = _pickResolve; _pickResolve = null;
+      closeChipLink();
+      (opts.onNone || done)?.({ none: true });
+      return;
+    }
     const b = e.target.closest("[data-lc-spool], [data-lc-group]");
     if (!b) return;
     list.querySelectorAll(".lc-spool.is-selected").forEach(x => x.classList.remove("is-selected"));
     b.classList.add("is-selected");
+    // PICK mode hands the row back and closes; nothing else is offered.
+    if (pick) {
+      const row = (ctx.state.rows || []).find(r => r.spoolId === b.dataset.lcSpool) || null;
+      const done = _pickResolve; _pickResolve = null;
+      closeChipLink();
+      (opts.onPick || done)?.(row);
+      return;
+    }
     // A deck opens its group card (pick the copy there), a single its spool card.
     if (b.dataset.lcGroup) ctx.openGroup?.(b.dataset.lcGroup);
     else ctx.openSpool?.(b.dataset.lcSpool);
   });
-  offer = kind === "foreign" ? {} : null;
+  offer = (!pick && kind === "foreign") ? {} : null;
   el.classList.add("open");
   ctx.syncPanels?.();
   setTimeout(() => body.querySelector("[data-lc-q]")?.focus(), 80);
@@ -638,11 +678,35 @@ export function wireLinkOffer(root) {
 
 export function closeChipLink() {
   offer = null;
+  // A pick in flight is a CANCELLED pick when the panel goes away by any route
+  // other than the tap itself (cross, tab, Escape, another side card).
+  const cancelled = _pickResolve; _pickResolve = null;
   const el = document.getElementById("chipLinkPanel");
-  if (!el?.classList.contains("open")) return;
+  if (!el?.classList.contains("open")) { cancelled?.({ cancelled: true }); return; }
   el.classList.remove("open");
   document.querySelectorAll("#chipChoiceBody .lc-choice.is-active").forEach(x => x.classList.remove("is-active"));
   ctx.syncPanels?.();
+  cancelled?.({ cancelled: true });
+}
+
+/* #186 — open the inventory grid to PICK one spool. Resolves to:
+     { row }            a spool was picked
+     { none: true }     the "none" row was picked (only when `noneLabel` is given)
+     { cancelled: true } the panel was closed without a pick
+   Used by the printer slots: the filament sheets and the "send to a slot" action
+   both need to name a spool — or to say there is none. */
+export function openSpoolPick(opts = {}) {
+  return new Promise(resolve => {
+    let settled = false;
+    const settle = value => { if (settled) return; settled = true; _pickResolve = null; resolve(value); };
+    _pickResolve = settle;
+    openChipLink([], "pick", {
+      title: opts.title,
+      noneLabel: opts.noneLabel,
+      onPick: row => settle({ row }),
+      onNone: () => settle({ none: true }),
+    });
+  });
 }
 
 // ── Detail panel section ────────────────────────────────────────────────────

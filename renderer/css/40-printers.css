@@ -361,6 +361,84 @@
   .pcs-slot:first-child:hover::after { transform: translateY(0); }
   .pcs-slot:last-child::after   { left: auto; right: 0; transform: translateY(3px); }
   .pcs-slot:last-child:hover::after  { transform: translateY(0); }
+  /* A bay the owner linked to a spool of their inventory (issue 186). It is a button
+     — the click opens the link's card — so it says so, and it keeps the
+     MACHINE's colour and material: the machine's reading of the bay and the
+     owner's record of which spool is in it are two different facts, and drawing
+     one over the other would hide the disagreement rather than show it. The
+     spool's own colour is the small dot in the corner. */
+  .pcs-slot.is-linked { cursor: pointer; }
+  .pcs-slot.is-linked:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
+  .pcs-slot-linkdot {
+    position: absolute; top: 2px; right: 2px;
+    width: 5px; height: 5px; border-radius: 50%;
+    /* Default declared here so the dot reads as a token rather than a var only
+       JS ever writes: the spool's own colour arrives as `--pcs-linkdot` inline. */
+    --pcs-linkdot: var(--primary);
+    background: var(--pcs-linkdot, var(--primary));
+    box-shadow: 0 0 0 1px rgba(0,0,0,.45);
+    pointer-events: none;
+  }
+  .printers-grid--plan .slots-card.is-stale .pcs-slot-linkdot { filter: saturate(.35); }
+
+  /* ── "Send to a slot" — the bay list (issue 186) ─────────────────────────────
+     One row per bay of every machine, in the dialog that openDialog() draws.
+     The state line is what keeps it honest: a bay already holding another
+     spool says which one, because picking it moves the record there. */
+  .slot-pick { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+  .slot-pick-hint { margin: 0; font-size: 12px; color: var(--muted); }
+  .slot-pick-list {
+    display: flex; flex-direction: column; gap: 4px;
+    max-height: 46vh; overflow-y: auto;
+  }
+  .slot-pick-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    width: 100%; margin: 0;
+    padding: 8px 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: inherit; font-size: 13px; text-align: left;
+    cursor: pointer;
+    -webkit-appearance: none;
+            appearance: none;
+    transition: border-color .15s, background .15s;
+  }
+  .slot-pick-row:hover { background: var(--surface); border-color: var(--primary); }
+  .slot-pick-row:disabled { opacity: .55; cursor: default; }
+  .slot-pick-row.is-current { border-color: var(--primary); background: var(--primary-soft); }
+  .slot-pick-bay {
+    flex: 1; min-width: 0; color: var(--text); font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .slot-pick-state {
+    flex-shrink: 0; max-width: 45%;
+    font-size: 12px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* ── The linked bay's card (issue 186) ───────────────────────────────────────── */
+  .slot-dlg { display: flex; align-items: flex-start; gap: 12px; text-align: left; }
+  .slot-dlg-swatch {
+    flex-shrink: 0;
+    width: 42px; height: 42px; border-radius: 9px;
+    /* Declared here for the same reason as the link dot's: the spool's colour
+       comes in inline, the token keeps the default out of the rule body. */
+    --slot-swatch: var(--surface-3);
+    background: var(--slot-swatch, var(--surface-3));
+    box-shadow: inset 0 0 0 1px rgba(128,132,148,.42);
+  }
+  .slot-dlg-rows { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+  .slot-dlg-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .slot-dlg-row dt { font-size: 12px; color: var(--muted); flex-shrink: 0; }
+  .slot-dlg-row dd {
+    margin: 0; min-width: 0;
+    font-size: 13px; font-weight: 600; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
   /* The ⋮ shows on hover only — the same rule the racks use, so a resting board
      shows machines rather than controls. */
   .printers-grid--plan .printer-card .rp-rack-btn { opacity: 0; transition: opacity .15s, background .15s; }
