@@ -1050,6 +1050,10 @@
     transition: background .1s;
   }
   .sfe-line:hover { background: var(--surface-2); }
+  /* The line the caller could not place (issue 186): `display: flex` above beats the
+     `hidden` attribute, so it is restated here — the global button rule does the
+     same for the Quêtes cards. */
+  .sfe-line[hidden] { display: none; }
   .sfe-line-lbl {
     font-weight: 600;
     flex-shrink: 0;
@@ -1060,6 +1064,12 @@
     color: var(--muted);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     min-width: 0;
+  }
+  /* A line that HAS a value says so in ink (issue 186): "no spool recorded" and
+     "Prusament PLA · Galaxy Black" must not both read as a muted dash. */
+  .sfe-line-val.is-set {
+    color: var(--text);
+    font-weight: 600;
   }
   .sfe-line-color-dot {
     width: 28px; height: 28px;

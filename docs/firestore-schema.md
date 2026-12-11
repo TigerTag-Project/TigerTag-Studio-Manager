@@ -330,7 +330,8 @@ users/
                 planPrintersCluster string? — the cluster this unit's widget belongs to
                                      on the Printers board (see `planCluster` below)
                 slots     array    — [{ index, label, hw, uids, seenAt, color, material,
-                                     subType, vendor, … }]. `hw` is strictly what
+                                     subType, vendor, loadedSpoolId, loadedTagUid,
+                                     loadedAt, … }]. `hw` is strictly what
                                      addresses the slot on the wire (Bambu amsId/trayId,
                                      Creality boxId/slotId…). `uids` is what the USER
                                      assigned — two entries for a twin spool, one
@@ -340,6 +341,18 @@ users/
                                      seconds or three weeks old. Brand specifics are
                                      named fields (`bambuTrayInfoIdx`, `crealityRfid`),
                                      never a blob.
+                                     `loadedSpoolId` / `loadedTagUid` / `loadedAt` are
+                                     the one exception: what the USER wrote down —
+                                     which spool of their inventory is loaded in the
+                                     bay (`loadedTagUid` keeps the link alive across a
+                                     delete-and-rescan of the doc, `loadedAt` is ms).
+                                     They live on the SLOT and never on the spool, so
+                                     the spool keeps its `rack` while it is loaded, and
+                                     nothing derivable is stored on it — the spool
+                                     card's badge is read back through the printers.
+                                     `syncPrinterUnits` carries them over untouched;
+                                     a LIVE reading of an empty bay clears them, but
+                                     only past a 60 s grace period (issue #186).
                                      Vocabulary + rationale: docs/printer-storage-terms.md
             plan             map?      — where the machine's CARD sits on the printer
                                           board: { x, y, z } in board pixels.

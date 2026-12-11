@@ -228,6 +228,57 @@
     background: var(--primary);
   }
 
+  /* Spool detail panel → "Loaded in" row (issue 186).
+     Where the spool is LOADED, which is not where it is STORED: the row above
+     never moves when a spool goes into a machine, so this is a second, separate
+     fact — same one-line shape, deliberately, so the two read as siblings
+     rather than one replacing the other. */
+  .panel-loaded-in .loaded-in-row {
+    display: flex; align-items: center; gap: 8px;
+    width: 100%; margin: 0;
+    padding: 8px 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: inherit; font-size: 13px; text-align: left;
+    cursor: pointer;
+    -webkit-appearance: none;
+            appearance: none;
+    transition: border-color .15s, background .15s;
+  }
+  .panel-loaded-in .loaded-in-row:hover {
+    background: var(--surface);
+    border-color: var(--primary);
+  }
+  .panel-loaded-in .loaded-in-row .icon-printer { background: var(--muted); flex-shrink: 0; }
+  .panel-loaded-in .loaded-in-row:hover .icon-printer { background: var(--primary); }
+  .panel-loaded-in .loaded-in-printer {
+    flex: 1; min-width: 0;
+    color: var(--text);
+    font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .panel-loaded-in .loaded-in-slot {
+    flex-shrink: 0;
+    font-family: var(--mono);
+    font-size: 12px; font-weight: 700;
+    color: var(--primary-text);
+    background: var(--primary-soft);
+    border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent);
+    padding: 2px 8px;
+    border-radius: 5px;
+    letter-spacing: .04em;
+  }
+  .panel-loaded-in .loaded-in-open {
+    background: var(--muted);
+    flex-shrink: 0;
+    transition: background .15s, transform .15s;
+  }
+  .panel-loaded-in .loaded-in-row:hover .loaded-in-open {
+    background: var(--primary);
+    transform: translateX(2px);
+  }
+
   /* ── Collapsible section (Data / Tools) ──────────────────────
      Header is a real <button> for accessibility, no chrome around it.
      Hover only changes the title + chevron color, no background fill. */
