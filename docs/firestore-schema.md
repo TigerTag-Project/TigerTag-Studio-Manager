@@ -430,6 +430,10 @@ users/
                                    a dash where they would run together: "B7-3")
         createdAt   timestamp
         lastUpdate  timestamp
+        plan        map?      — { x, y, z, view? }: where the rack stands on the storage
+                                plan (px), z = which rack is on top. `view` ("fill" |
+                                "photo") = the slot view it was placed in; the other
+                                view derives its positions from it, nothing more stored
         printer     map?      — set ONLY on a rack that IS a machine's feed bays
                                 (AMS / CFS / ACE / tool-changer): { brand, id, unit }.
                                 `id` is the printer device id; `unit` numbers the
