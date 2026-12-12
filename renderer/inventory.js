@@ -40344,7 +40344,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     return state.racks.reduce((m, r) => Math.max(m, rackPlanZ(r)), 0) + 1;
   }
 
-  function rackPlanPos(r) {
+  function storedPlanPos(r) {
     const p = r && r.plan;
     if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) {
       return { x: Math.max(0, Math.round(p.x)), y: Math.max(0, Math.round(p.y)) };
@@ -40354,6 +40354,83 @@ import { initScreenTools } from './ai/screen-tools.js';
       return { x: Math.max(0, Math.round(b.x)) * PLAN_CELL, y: Math.max(0, Math.round(b.y)) * PLAN_CELL };
     }
     return null;
+  }
+  /* One arrangement, two shapes. A picture tile is bigger than a colour one, so
+     the same coordinates overlap in one view or leave holes in the other. A
+     position therefore remembers the view it was made in (`plan.view`), and the
+     other view derives its own from it. Nothing derived is ever stored: switching
+     back shows exactly what was placed. */
+  let _planShown = new Map();   // rackId → where the board draws it, when not where it is stored
+  function rackPlanPos(r) {
+    return (r && _planShown.get(r.id)) || storedPlanPos(r);
+  }
+  // The view the arrangement was made in: the one of the rack placed last.
+  // null = made before this was recorded, so it is shown as stored.
+  function _planMadeIn() {
+    let top = null;
+    state.racks.forEach(r => { if (storedPlanPos(r) && (!top || rackPlanZ(r) > rackPlanZ(top))) top = r; });
+    return top?.plan?.view || null;
+  }
+  /* `boxes` are the racks as arranged: position, size there (w, h) and how much
+     they grow in the view on screen (dw, dh). Whatever stands after a rack moves
+     by what that rack grew or shrank, so the gaps stay what the user left. */
+  function _planAdapt(boxes) {
+    const EPS = 2;
+    const cross = (a, as, b, bs) => a < b + bs - EPS && b < a + as - EPS;
+    const hits = (a, b) => cross(a.x, a.w, b.x, b.w) && cross(a.y, a.h, b.y, b.h);
+    const shift = (pos, size, grow, across, acrossSize) => {
+      const out = new Map();
+      const before = (s, r) => s !== r && s[pos] + s[size] <= r[pos] + EPS
+        && cross(s[across], s[acrossSize], r[across], r[acrossSize]);
+      const sorted = [...boxes].sort((a, b) => a[pos] - b[pos]);
+      for (let i = 0, j = 0; i < sorted.length; i = j) {
+        // Racks lined up on this axis move together, so they stay lined up.
+        while (j < sorted.length && sorted[j][pos] - sorted[i][pos] <= EPS) j++;
+        const line = sorted.slice(i, j);
+        // The closest neighbour keeps its gap; the others only forbid crowding.
+        let keep = 0, keptGap = Infinity, floor = -Infinity;
+        line.forEach(r => boxes.forEach(s => {
+          if (!before(s, r)) return;
+          if (boxes.some(t => before(s, t) && before(t, r))) return;   // a rack in between decides
+          const gap = r[pos] - s[pos] - s[size];
+          const move = out.get(s.id) + s[grow];
+          floor = Math.max(floor, move - Math.max(0, gap - 14));
+          if (gap < keptGap - EPS) { keptGap = gap; keep = move; }
+          else if (gap <= keptGap + EPS) keep = Math.max(keep, move);
+        }));
+        line.forEach(r => out.set(r.id, Math.max(keep, floor)));
+      }
+      return out;
+    };
+    const dx = shift("x", "w", "dw", "y", "h");
+    const dy = shift("y", "h", "dh", "x", "w");
+    // Racks standing corner to corner face each other on neither axis: if one
+    // grew onto another, it steps down below it.
+    const placed = [];
+    [...boxes].sort((a, b) => a.y - b.y || a.x - b.x).forEach(r => {
+      const n = { r, x: Math.max(0, r.x + dx.get(r.id)), y: Math.max(0, r.y + dy.get(r.id)), w: r.w + r.dw, h: r.h + r.dh };
+      let under;
+      while ((under = placed.find(p => hits(n, p) && !hits(r, p.r)))) n.y = under.y + under.h + 14;
+      placed.push(n);
+    });
+    return new Map(placed.map(n => [n.r.id, { x: n.x, y: n.y }]));
+  }
+  // Where the cards go in the view on screen, when the plan was made in the other one.
+  function _planAdapted(container) {
+    const view = $("invRackView"), madeIn = _planMadeIn(), now = _rackSlotView();
+    if (!view || !madeIn || madeIn === now) return new Map();
+    const cards = Array.from(container.children)
+      .map(el => ({ el, r: state.racks.find(v => v.id === el.dataset.rackId) }))
+      .filter(c => c.r && storedPlanPos(c.r));
+    const here = cards.map(c => _planFoot(c.el));
+    view.classList.toggle("rp-slotview-photo", madeIn === "photo");   // sizes as arranged
+    const there = cards.map(c => _planFoot(c.el));
+    view.classList.toggle("rp-slotview-photo", now === "photo");
+    if (here.some(f => !f.w)) return new Map();                       // view not on screen
+    return _planAdapt(cards.map((c, i) => ({
+      id: c.r.id, ...storedPlanPos(c.r), w: there[i].w, h: there[i].h,
+      dw: here[i].w - there[i].w, dh: here[i].h - there[i].h,
+    })));
   }
   // The plan is opt-in: until the user has arranged something, the masonry runs
   // and nothing about the view changes.
@@ -40369,6 +40446,9 @@ import { initScreenTools } from './ai/screen-tools.js';
     container.style.position = "relative";
     let bottom = 0, placedRight = 0;
     const orphans = [];
+    // Absolute first: the sizes read below are the cards' own.
+    Array.from(container.children).forEach(el => { el.style.position = "absolute"; });
+    _planShown = _planAdapted(container);
     Array.from(container.children).forEach(el => {
       const id = el.dataset.rackId;
       const r = id ? state.racks.find(x => x.id === id) : null;
@@ -40379,7 +40459,6 @@ import { initScreenTools } from './ai/screen-tools.js';
          at once, x 0 / 14 / 28 / 42: zero-width cards of a view not on screen). */
       if (id && !r) { el.style.display = "none"; return; }
       const pos = r ? rackPlanPos(r) : null;
-      el.style.position = "absolute";
       if (!pos) { orphans.push(el); return; }
       el.style.left = pos.x + "px";
       el.style.top  = pos.y + "px";
@@ -40394,13 +40473,18 @@ import { initScreenTools } from './ai/screen-tools.js';
        computed, which is correct: it is furniture of the view, not of the plan. */
     let x = 0;
     const y = bottom + (bottom ? 14 : 0);
+    /* A place is kept in the coordinates of the view the plan was made in; seen
+       from the other view, a newcomer is only drawn there until then. */
+    const madeIn = _planMadeIn();
+    const canAdopt = !madeIn || madeIn === _rackSlotView();
     orphans.forEach(el => {
       el.style.left = x + "px";
       el.style.top  = y + "px";
       const id = el.dataset.rackId;
-      if (id && !_planAdopting.has(id)) {
+      if (id && !canAdopt) _planShown.set(id, { x, y });   // so a drag starts from where it is drawn
+      if (id && canAdopt && !_planAdopting.has(id)) {
         _planAdopting.add(id);
-        saveRackPlanPos(id, x, y).finally(() => _planAdopting.delete(id));
+        saveRackPlanPos(id, x, y, nextPlanZ(), madeIn).finally(() => _planAdopting.delete(id));
       }
       x += el.offsetWidth + 14;
       placedRight = Math.max(placedRight, x);
@@ -40457,14 +40541,25 @@ import { initScreenTools } from './ai/screen-tools.js';
     else layoutRacksMasonry();
   }
 
-  /* Persist a rack's place on the plan. Only `bento` is written, so
+  /* Persist a rack's place on the plan. Only `plan` is written, so
      `updateRack`'s shrink-orphaning pass — which keys off level/position/depth —
      stays out of the way. */
-  async function saveRackPlanPos(rackId, x, y, z = nextPlanZ()) {
+  async function saveRackPlanPos(rackId, x, y, z = nextPlanZ(), view = _rackSlotView()) {
+    const plan = view ? { x, y, z, view } : { x, y, z };
     const r = state.racks.find(v => v.id === rackId);
-    if (r) r.plan = { x, y, z };                      // optimistic: no render wait
-    try { await updateRack(rackId, { plan: { x, y, z } }); }
+    if (r) r.plan = plan;                             // optimistic: no render wait
+    _planShown.delete(rackId);
+    try { await updateRack(rackId, { plan }); }
     catch (e) { if (e?.code !== "not-found") reportError("rack.plan.move", e); }   // a rack deleted meanwhile: nothing to place (#302)
+  }
+
+  /* Before a move: if the board on screen is not the one the plan was made in,
+     what is drawn becomes the plan, so the other racks stay where they are seen.
+     `state` is updated before this returns. */
+  function keepShownPlan() {
+    if (_planMadeIn() === _rackSlotView()) return Promise.resolve();
+    const shown = state.racks.map(r => ({ id: r.id, pos: rackPlanPos(r), z: rackPlanZ(r) })).filter(c => c.pos);
+    return Promise.all(shown.map(c => saveRackPlanPos(c.id, c.pos.x, c.pos.y, c.z)));
   }
 
   /* Entering the plan for the first time freezes whatever the masonry had
@@ -40474,7 +40569,9 @@ import { initScreenTools } from './ai/screen-tools.js';
     const container = _planContainer();
     if (!container) return;
     const writes = [];
+    const view = _rackSlotView();
     let seedZ = 1;
+    _planShown = new Map();
     Array.from(container.children).forEach(el => {
       const id = el.dataset.rackId;
       if (!id) return;
@@ -40483,8 +40580,8 @@ import { initScreenTools } from './ai/screen-tools.js';
       const r = state.racks.find(v => v.id === id);
       if (!r) return;   // a card left over from a deleted rack: never written back (#302)
       const z = seedZ++;
-      r.plan = { x, y, z };
-      writes.push(updateRack(id, { plan: { x, y, z } }));
+      r.plan = { x, y, z, view };
+      writes.push(updateRack(id, { plan: r.plan }));
     });
     try { await Promise.all(writes); } catch (e) { reportError("rack.plan.seed", e); }
   }
@@ -41122,8 +41219,11 @@ import { initScreenTools } from './ai/screen-tools.js';
       state.lang, state.friendView ? 1 : 0, _autoManageOn() ? 1 : 0,
       state.invLoading ? 1 : 0, state.racks.length, _rackSlotView(), racks, spools,
       _planEdit ? 1 : 0,
-      state.racks.map(r => { const p = rackPlanPos(r); return p ? `${r.id}@${p.x},${p.y}z${rackPlanZ(r)}` : r.id; }).join(","),
+      _rackPlanSig(),
     ].join("§");
+  }
+  function _rackPlanSig() {
+    return state.racks.map(r => { const p = storedPlanPos(r); return p ? `${r.id}@${p.x},${p.y}z${rackPlanZ(r)}${r.plan?.view || ""}` : r.id; }).join(",");
   }
 
   // ── Surgical slot patching ──────────────────────────────────────────────
@@ -41181,7 +41281,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       unrankedFill.set(r.spoolId, _groupMemberCardInnerHTML(r, 72, { stackBackup: true })
         + (locked ? `<span class="icon icon-lock icon-12 rp-side-row-lock" aria-hidden="true"></span>` : ""));
     });
-    return { racksSig: _rackStructureSig(), slotByKey, storedSet, unrankedSet, unrankedFill };
+    return { racksSig: _rackStructureSig(), planSig: _rackPlanSig(), slotByKey, storedSet, unrankedSet, unrankedFill };
   }
   const _setsEqual = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
   // Returns true if it fully handled the change in place (caller then skips the
@@ -41329,7 +41429,9 @@ import { initScreenTools } from './ai/screen-tools.js';
     // image reload → zero flicker. Falls back to a full rebuild for anything else
     // (rack added/resized/locked, spool added/removed/deleted, unranked changes).
     const _snapshot = _computeRackSnapshot();
+    const _planMoved = _lastRackSnapshot?.planSig !== _snapshot.planSig;
     if (_built && _tryPatchRackSlots(list, readOnly, _snapshot)) {
+      if (_planMoved) layoutRacks();   // placed elsewhere (another device): the patch moves no card
       _lastRackViewSig = _sig;
       _lastRackSnapshot = _snapshot;
       return;
@@ -42259,10 +42361,12 @@ import { initScreenTools } from './ai/screen-tools.js';
         if (gg.mode === "move") {
           const nx = gg.nx ?? gg.ox, ny = gg.ny ?? gg.oy;
           if (nx === gg.ox && ny === gg.oy) { layoutRacks(); return; }   // hand the layer back
+          const kept = keepShownPlan();
           // One shared z for the whole group, so a move never reshuffles which
           // rack of it sits above which.
           const z = nextPlanZ();
           await Promise.all([
+            kept,
             saveRackPlanPos(gg.r.id, nx, ny, z),
             ...gg.followers.map(f => saveRackPlanPos(f.id, Math.max(0, nx + f.dx), Math.max(0, ny + f.dy), z)),
           ]);
