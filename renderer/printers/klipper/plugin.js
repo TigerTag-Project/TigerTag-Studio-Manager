@@ -508,6 +508,13 @@ registerPrinterPlugin({
   getTempHtml: p => renderKlipperTempCard(klipperGetConn(p)),
   getSlots, getUnits,
   writeSlot: klipperWriteSlot,
+  // #186 — the spool linked to a bay, written to it like the filament sheet does.
+  // The record keys a bay by its slot key, or as the lone external arm.
+  writeSlotFilament: (p, hw, fil) => {
+    const key = hw.external ? klipperGetConn(p)?.data?.filaments?.[0]?.key : hw.slot;
+    return key == null ? Promise.resolve({ ok: false, error: "no-slot" })
+      : klipperWriteSlot(p, key, { material: fil.type, vendor: fil.vendor, subType: fil.snapSubType || "", color: fil.color });
+  },
   renderJobCard: renderKlipperJobCard,
   renderTempCard: renderKlipperTempCard,
   renderFilamentCard: renderKlipperFilamentCard,

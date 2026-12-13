@@ -2419,6 +2419,37 @@ export function acuGetTempHtml(printer) {
   return (conn && conn.status === 'connected') ? renderAcuTempCard(conn) : "";
 }
 
+/* #186 — the spool the owner just linked to a bay, told to the machine the way
+   this brand's own filament sheet tells it: same command, same fields. `hw` is
+   the bay as the record keys it, `fil` the spool's material read from the
+   TigerTag tables ({ label, type, color "#RRGGBB", vendor, tempMin, tempMax,
+   bambuID, snapType, snapSubType }). Resolves to { ok, error }. */
+export async function acuWriteSlotFilament(printer, hw, fil) {
+  const conn = _acuConns.get(acuKey(printer));
+  if (!conn) return { ok: false, error: "offline" };
+  const boxId = Number(hw.boxId), slotId = Number(hw.slotIndex);
+  // The ACE shows pure black as transparent — nudged like the slicer does.
+  const hex6 = fil.color.replace("#", "").toUpperCase().slice(0, 6).padEnd(6, "0");
+  const safe = hex6 === "000000" ? "010101" : hex6;
+  const rgb  = [0, 1, 2].map(i => parseInt(safe.substr(i * 2, 2), 16) || 0);
+  const type = fil.type;
+  const isExtfilShelf = boxId === -1 && !(conn.data?.boxes || []).some(b => b.id === -1) && conn.data?.extShelf;
+  try {
+    if (isExtfilShelf) {
+      if (conn.mode === "cloud") _acuCloudSetExtfil(conn, type, rgb);
+      else                       _acuLanSetExtfil(conn, type, rgb);
+    } else if (conn.mode === "cloud") {
+      _acuCloudSetInfo(conn, boxId, slotId, type, rgb);
+    } else {
+      _publish(conn, _acuRequest("setInfo", {
+        multi_color_box: [{ id: boxId, slots: [{ index: slotId, type, color: rgb }] }],
+      }));
+    }
+  } catch (e) { return { ok: false, error: e?.message || "send-failed" }; }
+  questBump("slotAssign", 1, printer);
+  return { ok: true };
+}
+
 registerBrand("anycubic", {
   /* Pause / resume / stop THIS printer, named explicitly. The panel's own
      buttons reach the same code through `_activePrinter` — the machine whose
@@ -2427,6 +2458,7 @@ registerBrand("anycubic", {
   controlJob: (p, a) => { const c = acuGetConn(acuKey(p)); if (c) acuPrintControl(c, a); },
   getTempHtml:          acuGetTempHtml,
   getUnits:             acuGetUnits,
+  writeSlotFilament:    acuWriteSlotFilament,
   getSlots:             acuGetSlots,
   meta, schema, helper,
   renderFilamentCard:   renderAcuFilamentCard,

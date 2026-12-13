@@ -62,6 +62,10 @@ export const ctx = {
      `pickSpool` opens the inventory picker and resolves to a spool row or null.
      All four are bound in inventory.js. */
   slotSpool:      (_printer, _hw) => null,
+  // What a bay square of the side card carries for #186, dropped inside the
+  // square as is: the bay's address (so a spool dragged from the Storage view
+  // can be dropped on it) and the linked spool's picture, if any.
+  slotBay:        (_printer, _hw) => "",
   linkSlotSpool:  async (_printer, _hw, _row) => ({ ok: false, error: "not-wired" }),
   clearSlotSpool: async (_printer, _hw) => ({ ok: false, error: "not-wired" }),
   pickSpool:      async (_opts) => null,

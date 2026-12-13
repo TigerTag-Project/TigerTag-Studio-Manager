@@ -295,11 +295,12 @@ Manual spool creation: full chip-schema editor with bottom-sheets. All helpers p
 
 ---
 
-## Printers views (L28278-34500)
+## Printers views (L28278-35147)
 | L | What | Anchors |
 |---|---|---|
 | 9425-9597 | **Job status helpers** + surgical grid patches (job card, online badge, grid signature) | `_getPrinterJob`, `_patchGridJobs`, `_jobCardHtml`, `_isPrinterOnline`, `_patchGridStatus` |
 | 9598-9767 | **Grid view** — auto-connect all brands, online/offline partition, cards | `renderPrintersView` |
+| 30480-31000 | **Spool loaded in a slot (#186)** — a machine with its bays (`_slotMachineHtml`), the linked bay's card, the "Send to a printer slot" window, every machine as a card on the Storage plan, moved like a rack (`rackPlan`, `_planRack`; drop a spool on a bay), the right-click menu on a spool (machines → bays submenu) | `openSlotLinkDialog`, `openSlotPickerDialog`, `_slotMachineHtml`, `_rackMachinesHtml`, `refreshRackMachines`, `openSpoolSlotMenu`, `_wireSpoolMenu` |
 | 9768-9890 | **Table view** — sortable columns, row click → sidecard | `_renderPrinterTable` |
 | 9891-10153 | **Cam wall view** — patch mode, card sizes, detached cam window serializer | `_renderPrinterCam`, `_patchCamWall`, `_serializeCamerasForDetach` |
 | 10154-10351 | Printer plan drag guard (a dragged card's click does not open it) | `_printerJustDragged` |
@@ -311,7 +312,7 @@ Manual spool creation: full chip-schema editor with bottom-sheets. All helpers p
 
 ---
 
-## Printer detail side panel (L32497-37489)
+## Printer detail side panel (L32497-38245)
 | L | What | Anchors |
 |---|---|---|
 | 10352-10914 | Open/close lifecycle (connect/disconnect per brand), conn button, refresh | `openPrinterDetail`, `closePrinterDetail`, `refreshOpenPrinterDetail` |
@@ -321,7 +322,7 @@ Manual spool creation: full chip-schema editor with bottom-sheets. All helpers p
 
 ---
 
-## Add-printer flow (L35497-38239)
+## Add-printer flow (L35497-39062)
 Per-brand scan/manual flows live in `printers/<brand>/add-flow.js`; `inventory.js` owns the shell.
 
 | L | What | Anchors |
@@ -334,7 +335,7 @@ Per-brand scan/manual flows live in `printers/<brand>/add-flow.js`; `inventory.j
 
 ---
 
-## Racks CRUD + slots (L36588-41485)
+## Racks CRUD + slots (L36329-42479)
 | L | What | Anchors |
 |---|---|---|
 | 12692-12857 | Rack create / update / delete / empty + orphan ref cleanup | `createRack`, `updateRack`, `deleteRack`, `emptyRack` |
@@ -346,9 +347,10 @@ Per-brand scan/manual flows live in `printers/<brand>/add-flow.js`; `inventory.j
 
 ---
 
-## Storage view render + DnD (L39431-43275)
+## Storage view render + DnD (L38906-44675)
 | L | What | Anchors |
 |---|---|---|
+| 39050-39300 | **Slot links (#186)** — write / release which spool is in a bay (one write per unit), the session memo until the echo, the machine's release on a spool seen leaving | `linkSpoolToSlot`, `unlinkSlot`, `spoolLoadedIn`, `_slotLinkCarry` |
 | 13586-14233 | **`renderRackView()`** — biggest function in the file: stats bar + filter chips, two-column layout, masonry, kebab menus, live search, read-only friend mode, rack reorder DnD | `renderRackView` |
 | 14234-14451 | Drag sources (slot puck / unranked row) + drop targets + **drop-to-void unassign** | `wireDragSources`, `wireDropTargets`, `clearOtherDropHighlights` |
 | 14452-14475 | Unrank cascade animation | `playUnrankAnimation` |
@@ -356,7 +358,7 @@ Per-brand scan/manual flows live in `printers/<brand>/add-flow.js`; `inventory.j
 
 ---
 
-## Friend view (L41182-44325)
+## Friend view (L40754-45724)
 | L | What | Anchors |
 |---|---|---|
 | 14681-14762 | Friend inventory open/close (one-shot read, no live updates) | `openFriendInventory`, `closeFriendInventory` |
@@ -367,7 +369,7 @@ Per-brand scan/manual flows live in `printers/<brand>/add-flow.js`; `inventory.j
 
 ---
 
-## Display name + friend requests (L42309-46025)
+## Display name + friend requests (L41886-47392)
 | L | What | Anchors |
 |---|---|---|
 | 15150-15193 | **Display-name setup modal** (first-login pseudo picker) | `openDisplayNameSetup` |
@@ -376,7 +378,7 @@ Per-brand scan/manual flows live in `printers/<brand>/add-flow.js`; `inventory.j
 
 ---
 
-## Keys + profile sync (L43715-46105)
+## Keys + profile sync (L43294-47503)
 | L | What | Anchors |
 |---|---|---|
 | 15351-15400 | **`claimPublicKey(uid, oldKey)`** atomic transaction (10 retries) + regenerate + send friend request | `claimPublicKey`, `sendFriendRequest` |
@@ -384,7 +386,7 @@ Per-brand scan/manual flows live in `printers/<brand>/add-flow.js`; `inventory.j
 
 ---
 
-## Custom avatar (L43978-46525)
+## Custom avatar (L43557-47967)
 | L | What | Anchors |
 |---|---|---|
 | 16268-16442 | File pick, image decode (HEIC via the main process on macOS), alpha detection, error text, remove | `_readAvatarFile`, `removeCustomAvatar` |
@@ -392,7 +394,7 @@ Per-brand scan/manual flows live in `printers/<brand>/add-flow.js`; `inventory.j
 
 ---
 
-## User doc sync + telemetry + bootstrap (L44311-48105)
+## User doc sync + telemetry + bootstrap (L43890-49569)
 | L | What | Anchors |
 |---|---|---|
 | 16921-17336 | **`syncUserDoc(uid)`** — displayName/roles/Debug/keys/isPublic + **client telemetry** (studio* fields + `telemetry/studio` aggregates, fire-and-forget) | `syncUserDoc`, `hydrateUserDocCache` |
@@ -402,7 +404,7 @@ Per-brand scan/manual flows live in `printers/<brand>/add-flow.js`; `inventory.j
 
 ---
 
-## Electron RFID integration (L46232-48725)
+## Electron RFID integration (L45811-50091)
 | L | What | Anchors |
 |---|---|---|
 | 30994-31081 | Reader indicator (topbar), reader connect/disconnect, card present/removed badge | `renderRfidReaderBadges` |
@@ -414,7 +416,7 @@ Per-brand scan/manual flows live in `printers/<brand>/add-flow.js`; `inventory.j
 
 ---
 
-## Local MCP server — tools + Settings card (L46305-50442)
+## Local MCP server — tools + Settings card (L45884-51857)
 | L | What | Anchors |
 |---|---|---|
 | 38645-39106 | **Read-only MCP tools** + whole-account read (`data_guide` notice, decoder, `firestore_get` / `firestore_query`, friends, wishlists, history, devices; credential masking `MCP_SECRET_FIELD`, scope `_mcpCheckPath`) — definitions (`search_inventory`, `get_spool`, `inventory_summary`, `list_racks`, `list_printers`), row serialiser, handlers, `mcp:call` → `mcp:result` relay. Server itself: `services/mcpServer.js` | `MCP_TOOLS`, `MCP_HANDLERS`, `_mcpRows`, `_mcpSpool` |

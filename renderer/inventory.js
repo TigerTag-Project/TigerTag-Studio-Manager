@@ -23740,11 +23740,6 @@ import { initScreenTools } from './ai/screen-tools.js';
     if (cur && next) cur.replaceWith(next);
     else if (cur && !next) cur.remove();
     else if (!cur && next) body.querySelector(".panel-storage-loc")?.after(next);
-    // The toolbox changes with it: "Send to a slot" is offered while the spool is
-    // not loaded anywhere, and gone once it is.
-    const curTb = body.querySelector(".panel-section--toolbox");
-    const nextTb = tmp.querySelector(".panel-section--toolbox");
-    if (curTb && nextTb) { curTb.replaceWith(nextTb); _hideToolInfoTip(); _wireToolbox(r); }
   }
 
   function _maybeRefreshPanelForCard() {
@@ -27360,10 +27355,9 @@ import { initScreenTools } from './ai/screen-tools.js';
 
         // 5h. Send to a printer slot (#186) — write down WHICH spool is loaded in
         //     a bay, without moving it out of its rack: the whole point is that
-        //     the spool stays where it is stored. Offered only while it is not
-        //     loaded anywhere, because one spool is in one machine at a time and
-        //     "move it" is this same action again.
-        if (!state.friendView && !_loadedLoc && (state.printers || []).some(p => !p._cached)) {
+        //     the spool stays where it is stored. Offered while it is loaded too:
+        //     the window rings its bay, and moving it is a click on another one.
+        if (!state.friendView && (state.printers || []).some(p => !p._cached)) {
           tools.push({ id: "btnSendToSlot", icon: "icon-printer", label: t("toolSendToSlot"), variant: "default", info: t("toolSendToSlotTip") });
         }
 
@@ -29915,6 +29909,9 @@ import { initScreenTools } from './ai/screen-tools.js';
         ColdStart.mark("printers-cache-paint");
       }
     }
+    // The Storage view paints its machines from the same copy, like its racks:
+    // their cards are on the plan from the first frame, not when Firestore answers.
+    refreshRackMachines();
     // Mirror the inventory pattern: trigger an immediate re-render so the
     // spinner appears the moment the subscription is fired, without
     // waiting for the first Firestore snapshot to round-trip. Otherwise
@@ -29937,6 +29934,8 @@ import { initScreenTools } from './ai/screen-tools.js';
             if (Object.values(firstSnapSeen).every(Boolean)) {
               state.printersLoading = false;
               ColdStart.mark("printers-first-snapshot");
+              // The auto-store waited for them (#186: a loaded spool is not "to store").
+              setTimeout(() => { maybeAutoStoreUnrankedSpools().catch(() => {}); }, 0);
             }
           }
           cache[brand] = snap.docs.map(d => {
@@ -29976,8 +29975,10 @@ import { initScreenTools } from './ai/screen-tools.js';
           // The machines have just arrived — their units can now be recorded.
           syncAllPrinterUnits();
           // Which spool is loaded in a bay lives on the printer (#186), so a
-          // change made on another computer has to reach the open spool card.
+          // change made on another computer has to reach the open spool card
+          // and the Storage view.
           refreshPanelLoadedIn();
+          refreshRackMachines();
           scheduleStudioStateRecord();  // re-arm deferred telemetry (printer count changed)
           // Snapmaker: resolve the latest paxx firmware release (throttled to
           // one API call per 24 h inside paxx.js — repeated snapshots are a
@@ -30467,7 +30468,7 @@ import { initScreenTools } from './ai/screen-tools.js';
          seeing both is how the user spots the disagreement. */
       const link  = s.link || null;
       const lrow  = link?.row || null;
-      const lname = lrow ? [lrow.brand, lrow.material, lrow.colorName].filter(Boolean).join(" ") : "";
+      const lname = _spoolLinkName(lrow);
       const lweight = lrow && lrow.weightAvailable != null
         ? t("slotLinkedWeight", { w: Math.round(Number(lrow.weightAvailable) || 0) }) : "";
       const ltip  = link ? [t("slotLinkedTip", { spool: lname || link.loadedTagUid || "" }), lweight].filter(Boolean).join(" · ") : "";
@@ -30496,25 +30497,88 @@ import { initScreenTools } from './ai/screen-tools.js';
          where the "Unload" lives. The chip's own colour is drawn as a corner dot
          rather than replacing the machine's, so the bay still says what the
          MACHINE holds — the two facts are not the same one. */
-      const ldot = lrow?.colorHex
+      /* `ctx.photo` (the slot windows, and the storage plan in its picture
+         view): the linked spool's picture fills the bay, as in a rack slot. */
+      const photo = ctx?.photo && lrow?.imgUrl ? resolvedImg(cdnImg(lrow.imgUrl, 64)) : "";
+      const ldot = photo
+        ? `<img class="pcs-slot-photo" src="${esc(photo)}" loading="lazy" alt=""${ctx?.drag ? ` draggable="true" data-bay-drag="1"` : ` draggable="false"`}>`
+        : lrow?.colorHex
         ? `<span class="pcs-slot-linkdot" style="--pcs-linkdot:${esc(lrow.colorHex)}"></span>` : "";
-      const attrs = link && ctx
-        ? ` data-slot-link="1" role="button" tabindex="0" data-printer-key="${esc(_printerKey(ctx.printer))}" data-unit-id="${esc(ctx.unitId)}" data-slot-index="${si}"`
+      const retry = ctx?.drag && lrow && _bayOutOfStep(ctx.printer, ctx.unitId, si, s, lrow)
+        ? _bayRetryHtml(ctx.printer, ctx.unitId, si) : "";
+      /* Every bay of a machine's own strip carries its address, so the Storage
+         view can take a spool dropped on it and the picker a click. `ctx.pick`
+         (the "Send to a printer slot" window) makes every bay a button; on a
+         plain strip only a linked bay is one. */
+      const addr = ctx
+        ? ` data-printer-key="${esc(_printerKey(ctx.printer))}" data-unit-id="${esc(ctx.unitId)}" data-slot-index="${si}"`
         : "";
-      return `<span class="pcs-slot${cls}${link ? " is-linked" : ""}" data-tip="${esc(tip)}" style="${style}"${attrs}
-                 >${ldot}<span class="pcs-slot-txt">${esc(filled ? (s.material || "—") : "")}</span></span>`;
+      const role = ctx?.pick ? ` data-slot-pick="1" role="button" tabindex="0"`
+        : link && ctx ? ` data-slot-link="1" role="button" tabindex="0"` : "";
+      // On the storage plan a linked bay can be picked up and dropped elsewhere.
+      const drag = ctx?.drag && lrow ? ` draggable="true" data-spool-id="${esc(lrow.spoolId)}"` : "";
+      const current = ctx?.current === si ? " is-current" : "";
+      return `<span class="pcs-slot${cls}${link ? " is-linked" : ""}${photo ? " has-photo" : ""}${current}" data-tip="${esc(tip)}" style="${style}"${addr}${role}${drag}
+                 >${ldot}${retry}<span class="pcs-slot-txt">${esc(filled ? (s.material || "—") : "")}</span></span>`;
     }).join("")}</div>`;
   }
+  // A spool named the way a bay's card and tip say it: "Generic PLA+ Magenta".
+  function _spoolLinkName(r) {
+    if (!r) return "";
+    const color = v(r.colorName) !== "-" ? r.colorName : "";
+    return [v(r.brand) !== "-" ? r.brand : "", r.material, color].filter(Boolean).join(" ");
+  }
 
-  /* The card behind a linked bay (#186), opened by clicking the square. It says
-     what the owner loaded there, what the machine reads there — the two are not
-     the same fact and seeing both is how a mismatch is spotted — and offers the
-     one action that matters: forget the link.
+  /* One machine as the slot windows and the Storage view draw it (#186): its
+     picture, its name and whether it answers, then its units — the SAME squares
+     the printer board draws, so a bay looks like itself everywhere. `pick` makes
+     every bay a button; `current` rings the bay the spool is in. */
+  function _slotMachineHtml(p, { pick = false, current = null, cls = "" } = {}) {
+    const units = _printerUnits(p).filter(u => (u.slots || []).length);
+    if (!units.length) return "";
+    const key  = _printerKey(p);
+    const name = p.printerName || printerModelName(p.brand, p.printerModelId) || p.brand;
+    const img  = printerImageUrlFor(p.brand, p.printerModelId) || printerImageUrl(findPrinterModel(p.brand, "0")) || "";
+    const online = _isPrinterOnline(p);
+    return `<div class="slot-mach${online ? "" : " is-offline"}${cls ? " " + cls : ""}" data-printer-key="${esc(key)}">
+      <div class="slot-mach-head">
+        ${img ? `<img class="slot-mach-img" src="${esc(img)}" alt="" draggable="false">` : ""}
+        <div class="printer-card-name slot-mach-name">
+          <span class="printer-card-name-dot${online ? " is-online" : ""}" aria-hidden="true"></span>
+          <span class="printer-card-name-txt">${esc(name)}</span>
+        </div>
+      </div>
+      <div class="slot-mach-units">${units.map(u => {
+        const unitId = _unitKey(u);
+        const cur = current && current.printerKey === key && current.unitId === unitId ? current.slotIndex : null;
+        return `<div class="slots-unit"><div class="slots-unit-name">${esc(_unitLabel(u))}</div>${
+          _slotStripHtml(u.slots, u.cols, { printer: p, unitId, pick, current: cur, photo: true })}</div>`;
+      }).join("")}</div>
+    </div>`;
+  }
+  // The machines a link can be written for: recorded ones (not a copy drawn
+  // from the cache), those that answer first.
+  function _slotMachines() {
+    return (state.printers || []).filter(p => !p._cached && _printerUnits(p).some(u => (u.slots || []).length))
+      .sort((a, b) => (_isPrinterOnline(b) ? 1 : 0) - (_isPrinterOnline(a) ? 1 : 0));
+  }
+  const _bayName = (p, u, s) => [p.printerName || printerModelName(p.brand, p.printerModelId) || p.brand,
+    u ? _unitLabel(u) : "", s?.label || ""].filter(Boolean).join(" · ");
+  function _afterSlotLinkChange() {
+    refreshPanelLoadedIn(true);
+    if (_isPrinterMode(state.viewMode)) renderPrintersView();
+    refreshRackMachines();
+  }
 
-     It deliberately does NOT unload the machine. The filament is physically in
-     the bay; retracting it is a command to the printer, and that lives on the
-     machine's own panel. "Unload" here means "this spool is no longer in there",
-     which is a statement about the inventory, not about the hardware. */
+  /* The card behind a linked bay (#186), opened by clicking the square or the
+     "Loaded in" row of the spool card: the spool, the machine it went into and
+     the bay, what the machine reads there (not necessarily the same thing — that
+     is how a mismatch is spotted), and the two things to do next.
+
+     "Unload" does NOT unload the machine. Retracting filament is a command to
+     the printer and lives on the machine's own panel; this only says the spool
+     is no longer in there, which is a statement about the inventory. It is an
+     ordinary button: the link is rewritten in one click, nothing is lost. */
   function openSlotLinkDialog(printerKey, unitId, slotIndex) {
     const p = (state.printers || []).find(v => _printerKey(v) === printerKey);
     if (!p) return;
@@ -30523,106 +30587,558 @@ import { initScreenTools } from './ai/screen-tools.js';
     const link = s?.link || null;
     if (!u || !s || !link) return;
     const r = link.row || null;
-    const spoolName = r ? [r.brand, r.material, r.colorName].filter(Boolean).join(" ") : "";
-    const machineSays = [s.material, s.detail].filter(Boolean).join(" ");
+    const spoolName = _spoolLinkName(r);
+    const machineSays = [s.vendor, s.material, s.detail].filter(Boolean).join(" ");
+    const img = printerImageUrlFor(p.brand, p.printerModelId) || printerImageUrl(findPrinterModel(p.brand, "0")) || "";
     const rows = [
-      [t("slotLinkSpool"),  spoolName || "—"],
-      [t("slotLinkTag"),    link.loadedTagUid || "—"],
-      r && r.weightAvailable != null
-        ? [t("slotLinkWeight"), `${Math.round(Number(r.weightAvailable) || 0)} g`] : null,
-      [t("slotLinkBay"),     [_unitLabel(u), s.label].filter(Boolean).join(" · ")],
-      [t("slotLinkPrinter"), p.printerName || printerModelName(p.brand, p.printerModelId) || p.brand],
+      [t("slotLinkTag"), link.loadedTagUid || "—"],
+      r && r.weightAvailable != null ? [t("slotLinkWeight"), `${Math.round(Number(r.weightAvailable) || 0)} g`] : null,
       [t("slotLinkMachine"), machineSays || t("slotLinkMachineEmpty")],
       link.loadedAt ? [t("slotLinkSince"), new Date(link.loadedAt).toLocaleString()] : null,
     ].filter(Boolean);
-    const swatch = r?.colorHex ? `<span class="slot-dlg-swatch" style="--slot-swatch:${esc(r.colorHex)}"></span>` : "";
+    const body = `
+      <div class="slot-dlg">
+        <div class="slot-dlg-hero">
+          <div class="slot-dlg-spool">${r ? thumbHTML(r, 88, { badges: false }) : `<span class="slot-dlg-swatch"></span>`}</div>
+          <span class="slot-dlg-arrow icon icon-chevron-r icon-18" aria-hidden="true"></span>
+          <div class="slot-dlg-mach">
+            ${img ? `<img class="slot-dlg-mach-img" src="${esc(img)}" alt="" draggable="false">` : ""}
+            <span class="slot-dlg-bay">${esc([_unitLabel(u), s.label].filter(Boolean).join(" · "))}</span>
+          </div>
+        </div>
+        <div class="slot-dlg-printer">${esc(p.printerName || printerModelName(p.brand, p.printerModelId) || p.brand)}</div>
+        <dl class="slot-dlg-rows">${rows.map(([k, val]) =>
+          `<div class="slot-dlg-row"><dt>${esc(k)}</dt><dd>${esc(val)}</dd></div>`).join("")}</dl>
+      </div>`;
     openDialog({
-      icon: "printer",
-      kicker: t("slotLinkKicker"),
-      title: spoolName || t("slotLinkTitle"),
-      body: `<div class="slot-dlg">${swatch}<dl class="slot-dlg-rows">${rows.map(([k, v]) =>
-        `<div class="slot-dlg-row"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></div>`,
+      title: spoolName || link.loadedTagUid || t("slotLinkTitle"),
+      body,
       actions: [
-        { id: "unload", label: t("slotUnload"), kind: "danger" },
-        { id: "close",  label: t("ttagClose"),  kind: "secondary", focus: true },
-      ],
+        r ? { id: "move", label: t("slotMove"), kind: "primary", focus: true } : null,
+        { id: "unload", label: t("slotUnload"), kind: "secondary", focus: !r },
+      ].filter(Boolean),
       onAction: async (id, close) => {
+        if (id === "move") { close(); openSlotPickerDialog(r); return; }
         if (id !== "unload") { close(); return; }
         const res = await unlinkSlot(p, unitId, slotIndex);
         close();
         if (!res.ok) { reportError("slot.unlink", new Error(res.error || "failed")); return; }
-        _flashMessage(t("slotUnloaded", { slot: [p.printerName || p.brand, _unitLabel(u), s.label].filter(Boolean).join(" · ") }));
-        refreshPanelLoadedIn(true);
-        if (_isPrinterMode(state.viewMode)) renderPrintersView();
+        _flashMessage(t(res.wentHome ? "slotUnloadedHome" : "slotUnloaded", { slot: _bayName(p, u, s) }));
+        _afterSlotLinkChange();
       },
     });
   }
 
-  /* "Send to a slot" — the brand-agnostic way in (#186). The per-brand filament
-     sheets only exist where the machine lets its filament be described; every
-     machine that reports its storage can be told which spool sits in a bay, and
-     this is where that is done for all of them at once. */
+  /* "Send to a printer slot" (#186): every machine with its picture and its
+     bays, the same squares as on the printer board — the user recognises the
+     AMS in front of them instead of reading a list of names. A click on a bay
+     records the spool there; a bay already holding another spool is taken
+     over (that spool is simply no longer recorded anywhere). */
   function openSlotPickerDialog(r) {
-    const bays = [];
-    for (const p of state.printers || []) {
-      if (p._cached) continue;                 // drawn, never written for
-      for (const u of _printerUnits(p)) (u.slots || []).forEach((s, i) => bays.push({ p, u, s, i }));
-    }
-    if (!bays.length) {
+    if (!r) return;
+    const spool = _spoolLinkName(r) || r.material || "";
+    const machines = _slotMachines();
+    if (!machines.length) {
       openDialog({
-        icon: "printer", title: t("slotPickTitle", { spool: r.colorName || r.material }),
+        title: t("slotPickTitle", { spool }),
         text: t("slotPickNoPrinter"),
-        actions: [{ id: "close", label: t("ttagClose"), kind: "secondary", focus: true }],
+        actions: [{ id: "close", label: t("slotPickCancel"), kind: "secondary", focus: true }],
       });
       return;
     }
     const cur = spoolLoadedIn(r);
-    const here = b => cur && _printerKey(cur.printer) === _printerKey(b.p)
-      && cur.unitId === _unitKey(b.u) && cur.slotIndex === b.i;
+    const current = cur ? { printerKey: _printerKey(cur.printer), unitId: cur.unitId, slotIndex: cur.slotIndex } : null;
     const body = `
       <div class="slot-pick">
         <p class="slot-pick-hint">${esc(t("slotPickHint"))}</p>
-        <div class="slot-pick-list">
-          ${bays.map(b => {
-            const isHere = here(b);
-            const other = b.s.link && !isHere ? b.s.link : null;
-            const oname = other?.row
-              ? [other.row.brand, other.row.material, other.row.colorName].filter(Boolean).join(" ")
-              : (other?.loadedTagUid || "");
-            const machine = [b.s.material, b.s.detail].filter(Boolean).join(" ");
-            const state = isHere ? t("slotPickCurrent")
-              : other ? t("slotPickTaken", { spool: oname || "?" })
-              : (machine || t("slotPickFree"));
-            return `<button type="button" class="slot-pick-row${isHere ? " is-current" : ""}"
-                       data-pick-key="${esc(_printerKey(b.p))}" data-pick-unit="${esc(_unitKey(b.u))}" data-pick-slot="${b.i}">
-              <span class="slot-pick-bay">${esc([b.p.printerName || b.p.brand, _unitLabel(b.u), b.s.label].filter(Boolean).join(" · "))}</span>
-              <span class="slot-pick-state">${esc(state)}</span>
-            </button>`;
-          }).join("")}
-        </div>
+        <div class="slot-pick-machines">${machines.map(p => _slotMachineHtml(p, { pick: true, current })).join("")}</div>
       </div>`;
     openDialog({
-      icon: "printer",
-      kicker: t("slotPickKicker"),
-      title: t("slotPickTitle", { spool: r.colorName || r.material }),
+      title: t("slotPickTitle", { spool }),
+      cls: "slot-pick-dlg",
       body,
-      actions: [{ id: "cancel", label: t("slotPickCancel"), kind: "secondary", focus: true }],
-      wire: (card, close) => {
-        card.querySelectorAll(".slot-pick-row").forEach(btn => btn.addEventListener("click", async () => {
-          const p = (state.printers || []).find(v => _printerKey(v) === btn.dataset.pickKey);
-          if (!p) return;
-          const bay = btn.querySelector(".slot-pick-bay")?.textContent || "";
-          btn.disabled = true;
-          const res = await linkSpoolToSlot(p, btn.dataset.pickUnit, Number(btn.dataset.pickSlot), r);
-          if (!res.ok) { btn.disabled = false; reportError("slot.link", new Error(res.error || "failed")); return; }
+      actions: [
+        cur ? { id: "unload", label: t("slotUnload"), kind: "secondary" } : null,
+        { id: "cancel", label: t("slotPickCancel"), kind: "secondary", focus: true },
+      ].filter(Boolean),
+      onAction: async (id, close) => {
+        if (id === "unload" && cur) {
+          const res = await unlinkSlot(cur.printer, cur.unitId, cur.slotIndex);
           close();
-          _flashMessage(t("slotAssigned", { spool: r.colorName || r.material, slot: bay }));
-          refreshPanelLoadedIn(true);
-          if (_isPrinterMode(state.viewMode)) renderPrintersView();
-        }));
+          if (!res.ok) { reportError("slot.unlink", new Error(res.error || "failed")); return; }
+          _flashMessage(t(res.wentHome ? "slotUnloadedHome" : "slotUnloaded", { slot: _loadedPlace(cur) }));
+          _afterSlotLinkChange();
+          return;
+        }
+        close();
+      },
+      wire: (card, close) => {
+        let busy = false;
+        const choose = async sq => {
+          if (busy) return;
+          const p = (state.printers || []).find(v => _printerKey(v) === sq.dataset.printerKey);
+          if (!p) return;
+          const unitId = sq.dataset.unitId, slotIndex = Number(sq.dataset.slotIndex);
+          if (current && current.printerKey === sq.dataset.printerKey && current.unitId === unitId && current.slotIndex === slotIndex) { close(); return; }
+          busy = true; sq.classList.add("is-busy");
+          _ledForLink(p, r, unitId, slotIndex);
+          const res = await linkSpoolToSlot(p, unitId, slotIndex, r);
+          busy = false; sq.classList.remove("is-busy");
+          if (!res.ok) { reportError("slot.link", new Error(res.error || "failed")); return; }
+          close();
+          _flashMessage(_slotAssignedMessage(r, p, unitId, slotIndex, res));
+          _afterSlotLinkChange();
+        };
+        card.addEventListener("click", e => {
+          const sq = e.target.closest(".pcs-slot[data-slot-pick]");
+          if (sq) { e.preventDefault(); e.stopPropagation(); choose(sq); }
+        });
+        card.addEventListener("keydown", e => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          const sq = e.target.closest(".pcs-slot[data-slot-pick]");
+          if (sq) { e.preventDefault(); e.stopPropagation(); choose(sq); }
+        });
       },
     });
   }
+
+  /* ── The machines, in the Storage view (#186) ──────────────────────────────
+     Every machine is a card on the storage plan, next to the racks and moved
+     the same way (its handle, or anywhere on it while arranging), so the AMS
+     can sit on the plan where it sits in the workshop. A spool dragged off a
+     shelf onto one of its bays is recorded there; it keeps its place on the
+     shelf. A machine that is off is still drawn, greyed, with the bays it last
+     reported. Its place is `rackPlan` on the machine's own document — `plan` is
+     already its place on the printer board, and the two boards are arranged
+     independently. Live: the bays are patched in place behind a signature,
+     never rebuilt with the racks around them. */
+  const PRN_PLAN = "prn:";
+  // Own account only: a friend's storage is shown with none of your machines.
+  function _rackBoardMachines() {
+    if (state.friendView) return [];
+    return (state.printers || []).filter(p => p && p.brand && p.id && !brands.get(p.brand)?.noFilament);
+  }
+  function _rackMachineBody(p) {
+    const units = _printerUnits(p).filter(u => (u.slots || []).length);
+    const img = printerImageUrlFor(p.brand, p.printerModelId) || printerImageUrl(findPrinterModel(p.brand, "0")) || "";
+    return `<div class="rp-mach-body">
+      ${img ? `<img class="rp-mach-img" src="${esc(img)}" alt="" draggable="false">` : ""}
+      <div class="rp-mach-units">${units.length ? units.map(u =>
+        `<div class="slots-unit"><div class="slots-unit-name">${esc(_unitLabel(u))}</div>${
+          _slotStripHtml(u.slots, u.cols, { printer: p, unitId: _unitKey(u), photo: _rackSlotView() === "photo", drag: true })}</div>`).join("")
+        : `<div class="rp-mach-none">${esc(t("rackMachineNoSlots"))}</div>`}</div>
+    </div>`;
+  }
+  function _rackMachineCardHtml(p) {
+    const key = _printerKey(p), id = PRN_PLAN + key;
+    const online = _isPrinterOnline(p);
+    const name = p.printerName || printerModelName(p.brand, p.printerModelId) || p.brand;
+    return `<div class="rp-rack rp-rack--machine${online ? "" : " is-offline"}${_rackSel.has(id) ? " is-plan-selected" : ""}" data-rack-id="${esc(id)}" data-printer-key="${esc(key)}">
+      <div class="rp-rack-head printer-card-head">
+        <div class="rp-rack-info">
+          <div class="printer-card-name">
+            <span class="printer-card-name-dot${online ? " is-online" : ""}" aria-hidden="true"></span>
+            <span class="printer-card-name-txt">${esc(name)}</span>
+          </div>
+        </div>
+        <div class="rp-rack-actions">
+          <button class="rp-rack-btn rp-rack-move" data-action="move" aria-label="${esc(t("actionMove"))}"><span class="icon icon-move icon-18"></span></button>
+        </div>
+      </div>
+      ${_rackMachineBody(p)}
+    </div>`;
+  }
+  function _rackMachinesHtml() {
+    return _rackBoardMachines().map(_rackMachineCardHtml).join("");
+  }
+  // The plan's entries for the machines: same shape as a rack as far as the plan
+  // cares (an id and a `plan`), built fresh from the printers on every read.
+  function _planPrinterEntries() {
+    return _rackBoardMachines().map(p => ({ id: PRN_PLAN + _printerKey(p), plan: p.rackPlan || null, _printer: p }));
+  }
+  function _planRacks() { return state.racks.concat(_planPrinterEntries()); }
+  function _planRack(id) {
+    if (!id) return null;
+    if (id.startsWith(PRN_PLAN)) return _planPrinterEntries().find(e => e.id === id) || null;
+    return state.racks.find(v => v.id === id) || null;
+  }
+  async function _savePrinterRackPlan(id, plan) {
+    const key = id.slice(PRN_PLAN.length);
+    const p = (state.printers || []).find(v => _printerKey(v) === key);
+    if (!p || p._cached) return;            // a copy from the cache is drawn, never written for
+    p.rackPlan = plan;                       // optimistic: no render wait
+    const uid = state.activeAccountId;
+    if (!uid) return;
+    try { await _deviceDoc(uid, p).set({ rackPlan: plan }, { merge: true }); }
+    catch (e) { reportError("printer.rackPlan", e); }
+  }
+  // Marks the spools that are in a machine right now, wherever the Storage view
+  // draws them: their shelf keeps them, a small badge says they are out.
+  function _markLoadedSpools() {
+    const view = $("invRackView");
+    if (!view) return;
+    view.querySelectorAll(".rp-slot--filled[data-spool-id], .rp-side-row[data-spool-id]").forEach(el => {
+      const row = state.rows.find(r => r.spoolId === el.dataset.spoolId);
+      const loc = row ? spoolLoadedIn(row) : null;
+      el.classList.toggle("is-in-machine", !!loc);
+    });
+    _markGhostSlots(view);
+  }
+  /* The ghost of a loaded spool in the rack place it left (`_rackGhosts`): its
+     picture or colour, faded, in a slot that is still free — anything dropped
+     there takes the place and the ghost is gone. */
+  function _markGhostSlots(view) {
+    const ghosts = _rackGhosts();
+    view.querySelectorAll(".rp-slot--ghost").forEach(el => {
+      const key = `${el.dataset.rack}|${el.dataset.level}|${el.dataset.pos}|${el.dataset.depth || 0}`;
+      if (el.classList.contains("rp-slot--filled") || !ghosts.has(key)) {
+        el.classList.remove("rp-slot--ghost");
+        if (!el.classList.contains("rp-slot--filled")) el.innerHTML = "";
+        delete el.dataset.ghostSpool;
+      }
+    });
+    ghosts.forEach((row, key) => {
+      const [rid, lv, pos, d] = key.split("|");
+      const el = view.querySelector(`.rp-slot[data-rack="${CSS.escape(rid)}"][data-level="${lv}"][data-pos="${pos}"][data-depth="${d}"]`);
+      if (!el || el.classList.contains("rp-slot--filled")) return;
+      if (el.dataset.ghostSpool === row.spoolId) return;
+      el.classList.add("rp-slot--ghost");
+      el.dataset.ghostSpool = row.spoolId;
+      el.innerHTML = _slotInnerHTML(row, Number(d) > 0);
+    });
+  }
+  /* Follows the machines without rebuilding the board: each card's bays and
+     its online state are patched in place; a machine added or removed, or
+     placed elsewhere from another device, goes through the view's own render,
+     whose signatures see it. */
+  function refreshRackMachines({ live = false } = {}) {
+    if (state.viewMode !== "rack" || state.friendView) return;
+    const col = _planContainer();
+    if (!col) return;
+    _rackBoardMachines().forEach(p => {
+      const card = col.querySelector(`.rp-rack--machine[data-printer-key="${CSS.escape(_printerKey(p))}"]`);
+      if (!card) return;
+      const online = _isPrinterOnline(p);
+      card.classList.toggle("is-offline", !online);
+      card.querySelector(".printer-card-name-dot")?.classList.toggle("is-online", online);
+      const body = card.querySelector(".rp-mach-body");
+      const html = _rackMachineBody(p);
+      if (body && body._sig !== html) {
+        const tmp = document.createElement("div");
+        tmp.innerHTML = html;
+        const fresh = tmp.firstElementChild;
+        /* Bay by bay when the machine kept its shape: only the square that
+           changed is swapped, so the picture and the other bays never blink. */
+        const was = body.querySelectorAll(".pcs-slot"), now = fresh.querySelectorAll(".pcs-slot");
+        if (was.length && was.length === now.length
+            && body.querySelectorAll(".slots-unit").length === fresh.querySelectorAll(".slots-unit").length) {
+          now.forEach((n, i) => _syncBay(was[i], n));
+          body._sig = html;
+        } else {
+          body.replaceWith(fresh);
+          fresh._sig = html;
+        }
+      }
+    });
+    // A machine's live report (`live`) changes its bays and nothing else on the
+    // board: the whole view's signature is not worth recomputing on every tick.
+    if (live) {
+      if (_rackBoardMachines().map(_printerKey).join(",") !== (_lastRackSnapshot?.machSig ?? "")) renderRackView();
+      return;
+    }
+    if (_rackViewSig() !== _lastRackViewSig) renderRackView();
+    else _markLoadedSpools();
+  }
+  /* Brings a drawn bay up to date with a freshly built one IN PLACE: its
+     attributes (colour, state, tip) are copied over, and its content is touched
+     only when it changed — a machine re-reporting a colour right after a send
+     must not recreate the spool's picture, which blinked at every report. */
+  function _syncBay(old, fresh) {
+    if (!old || !fresh || old.outerHTML === fresh.outerHTML) return;
+    for (const a of [...old.attributes]) if (!fresh.hasAttribute(a.name)) old.removeAttribute(a.name);
+    for (const a of [...fresh.attributes]) if (old.getAttribute(a.name) !== a.value) old.setAttribute(a.name, a.value);
+    if (old.innerHTML === fresh.innerHTML) return;
+    // Keep the picture element when it is the same spool's: only the rest moves.
+    const op = old.querySelector(".pcs-slot-photo"), np = fresh.querySelector(".pcs-slot-photo");
+    if (op && np && op.getAttribute("src") === np.getAttribute("src")) np.replaceWith(op);
+    old.replaceChildren(...fresh.childNodes);
+  }
+  /* A spool dropped on a bay is recorded there; its rack does not change.
+     Delegated on the board, which survives the in-place patches of the cards. */
+  function _wireRackMachines() {
+    const col = _planContainer();
+    if (!col || col._machWired) return;
+    col._machWired = true;
+    const bay = e => e.target.closest?.(".rp-rack--machine .pcs-slot[data-slot-index]") || null;
+    /* A click on a machine's card opens its side card, as on the printer board.
+       Not the press that ended a move (the card travelled under the pointer),
+       not its move handle, and not a linked bay, which opens its own window
+       (caught earlier, on the document). */
+    let down = null;
+    col.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY }; }, true);
+    col.addEventListener("click", e => {
+      const card = e.target.closest?.(".rp-rack--machine");
+      if (!card || e.target.closest('[data-action="move"]')) return;
+      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return;
+      const p = (state.printers || []).find(v => _printerKey(v) === card.dataset.printerKey);
+      if (p && !p._cached) openPrinterDetail(p.brand, p.id);
+    });
+    const clear = keep => col.querySelectorAll(".pcs-slot.is-drop").forEach(x => { if (x !== keep) x.classList.remove("is-drop"); });
+    col.addEventListener("dragover", e => {
+      const sq = bay(e);
+      if (!sq || !document.body.classList.contains("is-dragging-spool")) { clear(null); return; }
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      clear(sq);
+      sq.classList.add("is-drop");
+    });
+    col.addEventListener("dragleave", e => {
+      if (e.relatedTarget && col.contains(e.relatedTarget)) return;
+      clear(null);
+    });
+    col.addEventListener("drop", async e => {
+      const sq = bay(e);
+      clear(null);
+      if (!sq) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const sid = e.dataTransfer.getData("text/plain");
+      const row = sid ? state.rows.find(r => r.spoolId === sid) : null;
+      const p = (state.printers || []).find(v => _printerKey(v) === sq.dataset.printerKey);
+      if (!row || !p || p._cached) return;
+      const unitId = sq.dataset.unitId, slotIndex = Number(sq.dataset.slotIndex);
+      const cur = spoolLoadedIn(row);
+      if (cur && _printerKey(cur.printer) === _printerKey(p) && cur.unitId === unitId && cur.slotIndex === slotIndex) return;
+      _ledForLink(p, row, unitId, slotIndex);
+      const res = await linkSpoolToSlot(p, unitId, slotIndex, row);
+      if (!res.ok) { reportError("slot.link", new Error(res.error || "failed")); return; }
+      _soundRackMove();
+      _flashMessage(_slotAssignedMessage(row, p, unitId, slotIndex, res));
+      _afterSlotLinkChange();
+    });
+  }
+
+  /* The bay a spool is being dragged out of, from dragstart to dragend. The
+     Storage view's drop targets read it: the same drop that stores or un-racks
+     a spool from a shelf also takes it out of the machine when it came from one. */
+  let _bayDrag = null;
+  function _bayDragFor(sid) { return _bayDrag && _bayDrag.spoolId === sid ? _bayDrag : null; }
+  async function _unloadDraggedBay(bd) {
+    const p = (state.printers || []).find(v => _printerKey(v) === bd.printerKey);
+    if (!p || p._cached) return;
+    // The drop already said where the spool goes: no trip back to its home.
+    const res = await unlinkSlot(p, bd.unitId, bd.slotIndex, { home: false });
+    if (!res.ok) { reportError("slot.unlink", new Error(res.error || "failed")); return; }
+    const u = _printerUnits(p).find(x => _unitKey(x) === bd.unitId);
+    _flashMessage(t("slotUnloaded", { slot: _bayName(p, u, u?.slots?.[bd.slotIndex]) }));
+    _afterSlotLinkChange();
+  }
+
+  /* ── Right-click a spool → load it into a printer bay (#186) ───────────────
+     The gesture every desktop app has taught: a menu at the cursor listing the
+     machines, and each machine's bays in a submenu that opens to its right on
+     hover (or → / Enter). Delegated on the document, once, for every place a
+     spool is drawn — table row, grid card, rack slot, "not stored" row, deck. */
+  let _spoolMenuClose = null;
+  function closeSpoolMenu() { _spoolMenuClose?.(); }
+  function _spoolMenuPlace(menu, x, y, { flipFrom = null } = {}) {
+    const w = menu.offsetWidth, h = menu.offsetHeight;
+    let left = x;
+    if (left + w > window.innerWidth - 8) left = flipFrom != null ? flipFrom - w : window.innerWidth - w - 8;
+    menu.style.left = Math.max(8, left) + "px";
+    menu.style.top  = Math.max(8, Math.min(y, window.innerHeight - h - 8)) + "px";
+  }
+  function _bayStateText(s, isHere) {
+    if (isHere) return t("slotPickCurrent");
+    if (s.link) return _spoolLinkName(s.link.row) || s.link.loadedTagUid || "";
+    return [s.material, s.detail].filter(Boolean).join(" ") || t("slotPickFree");
+  }
+  function openSpoolSlotMenu(x, y, row, { extra = [] } = {}) {
+    closeSpoolMenu();
+    closePlanContextMenu();
+    const machines = _slotMachines();
+    const cur = spoolLoadedIn(row);
+    const curKey = cur ? _printerKey(cur.printer) : null;
+    const menu = document.createElement("div");
+    menu.className = "rp-menu rp-menu--ctx spool-menu";
+    menu.setAttribute("role", "menu");
+    const head = `<div class="spool-menu-head">${esc(t("slotMenuTitle"))}</div>`;
+    const unload = cur ? `
+      <button type="button" class="rp-menu-item" role="menuitem" data-smenu="unload">
+        <span class="icon icon-unlink icon-14"></span>
+        <span class="rp-menu-label">${esc(t("slotMenuUnload", { slot: _loadedPlace(cur) }))}</span>
+      </button><div class="rp-menu-sep"></div>` : "";
+    const machs = machines.length ? machines.map(p => {
+      const img = printerImageUrlFor(p.brand, p.printerModelId) || printerImageUrl(findPrinterModel(p.brand, "0")) || "";
+      const name = p.printerName || printerModelName(p.brand, p.printerModelId) || p.brand;
+      return `<button type="button" class="rp-menu-item spool-menu-mach${_isPrinterOnline(p) ? "" : " is-offline"}" role="menuitem"
+                      aria-haspopup="menu" aria-expanded="false" data-smach="${esc(_printerKey(p))}">
+        ${img ? `<img class="spool-menu-img" src="${esc(img)}" alt="" draggable="false">` : `<span class="icon icon-printer icon-14"></span>`}
+        <span class="rp-menu-label">${esc(name)}</span>
+        ${curKey === _printerKey(p) ? `<span class="spool-menu-here" aria-hidden="true"></span>` : ""}
+        <span class="icon icon-chevron-r icon-12 spool-menu-chev" aria-hidden="true"></span>
+      </button>`;
+    }).join("") : `<div class="rp-menu-hint">${esc(t("slotPickNoPrinter"))}</div>`;
+    const extraHtml = extra.length ? `<div class="rp-menu-sep"></div>` + extra.map((it, i) => `
+      <button type="button" class="rp-menu-item" role="menuitem" data-sextra="${i}">
+        <span class="icon icon-${esc(it.icon)} icon-14"></span>
+        <span class="rp-menu-label">${esc(it.label)}</span>
+      </button>`).join("") : "";
+    menu.innerHTML = head + unload + machs + extraHtml;
+    document.body.appendChild(menu);
+    _spoolMenuPlace(menu, x, y);
+
+    let sub = null, subFor = null, openTimer = 0;
+    const closeSub = () => {
+      clearTimeout(openTimer);
+      sub?.remove(); sub = null;
+      menu.querySelectorAll(".spool-menu-mach.is-open").forEach(b => { b.classList.remove("is-open"); b.setAttribute("aria-expanded", "false"); });
+      subFor = null;
+    };
+    const openSub = (btn, { focus = false } = {}) => {
+      const key = btn.dataset.smach;
+      if (subFor === key && sub) { if (focus) sub.querySelector(".rp-menu-item:not([disabled])")?.focus(); return; }
+      closeSub();
+      const p = (state.printers || []).find(v => _printerKey(v) === key);
+      if (!p) return;
+      subFor = key;
+      btn.classList.add("is-open"); btn.setAttribute("aria-expanded", "true");
+      sub = document.createElement("div");
+      sub.className = "rp-menu rp-menu--ctx spool-menu spool-menu--sub";
+      sub.setAttribute("role", "menu");
+      sub.innerHTML = _printerUnits(p).filter(u => (u.slots || []).length).map(u => {
+        const unitId = _unitKey(u);
+        return `<div class="spool-menu-unit">${esc(_unitLabel(u))}</div>` + u.slots.map((s, i) => {
+          const isHere = cur && curKey === key && cur.unitId === unitId && cur.slotIndex === i;
+          const configured = !s.empty && !!s.color;
+          const sq = configured ? ` style="--pcs-color:${esc(s.color)}"` : "";
+          // The spool linked here, as its picture (its colour dot when it has none).
+          const lrow = s.link?.row;
+          const dot = lrow?.imgUrl
+            ? `<img class="pcs-slot-photo" src="${esc(resolvedImg(cdnImg(lrow.imgUrl, 64)))}" loading="lazy" alt="" draggable="false">`
+            : lrow?.colorHex ? `<span class="pcs-slot-linkdot" style="--pcs-linkdot:${esc(lrow.colorHex)}"></span>` : "";
+          return `<button type="button" class="rp-menu-item spool-menu-bay${isHere ? " is-current" : ""}${s.link && !isHere ? " is-taken" : ""}" role="menuitem"
+                          data-unit="${esc(unitId)}" data-slot="${i}">
+            <span class="spool-menu-sq${configured ? "" : " is-empty"}${configured && s.loaded === false ? " is-unmounted" : ""}"${sq}>${dot}</span>
+            <span class="spool-menu-bay-lbl">${esc(s.label || String(i + 1))}</span>
+            <span class="rp-menu-label spool-menu-state">${esc(_bayStateText(s, isHere))}</span>
+            ${isHere ? `<span class="icon icon-check icon-12" aria-hidden="true"></span>` : ""}
+          </button>`;
+        }).join("");
+      }).join("");
+      document.body.appendChild(sub);
+      const r = btn.getBoundingClientRect();
+      _spoolMenuPlace(sub, r.right + 2, r.top - 5, { flipFrom: r.left - 2 });
+      sub.addEventListener("click", async e => {
+        const b = e.target.closest(".spool-menu-bay");
+        if (!b) return;
+        e.stopPropagation();
+        const unitId = b.dataset.unit, slotIndex = Number(b.dataset.slot);
+        closeAll();
+        if (cur && curKey === key && cur.unitId === unitId && cur.slotIndex === slotIndex) return;
+        _ledForLink(p, row, unitId, slotIndex);
+        const res = await linkSpoolToSlot(p, unitId, slotIndex, row);
+        if (!res.ok) { reportError("slot.link", new Error(res.error || "failed")); return; }
+        _flashMessage(_slotAssignedMessage(row, p, unitId, slotIndex, res));
+        _afterSlotLinkChange();
+      });
+      sub.addEventListener("keydown", e => {
+        const items = [...sub.querySelectorAll(".rp-menu-item")];
+        const i = items.indexOf(document.activeElement);
+        if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
+        else if (e.key === "ArrowLeft") { e.preventDefault(); const owner = btn; closeSub(); owner.focus(); }
+      });
+      if (focus) sub.querySelector(".rp-menu-item")?.focus();
+    };
+    menu.querySelectorAll(".spool-menu-mach").forEach(btn => {
+      // A short intent delay, so sliding the pointer diagonally into an open
+      // submenu does not flip it to the machine it crosses on the way.
+      btn.addEventListener("mouseenter", () => { clearTimeout(openTimer); openTimer = setTimeout(() => openSub(btn), sub ? 140 : 40); });
+      btn.addEventListener("click", e => { e.stopPropagation(); clearTimeout(openTimer); openSub(btn, { focus: true }); });
+    });
+    menu.querySelectorAll(".rp-menu-item:not(.spool-menu-mach)").forEach(b =>
+      b.addEventListener("mouseenter", () => { clearTimeout(openTimer); closeSub(); }));
+    menu.addEventListener("keydown", e => {
+      const items = [...menu.querySelectorAll(".rp-menu-item")];
+      const i = items.indexOf(document.activeElement);
+      if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
+      else if ((e.key === "ArrowRight" || e.key === "Enter") && document.activeElement?.classList.contains("spool-menu-mach")) {
+        e.preventDefault(); openSub(document.activeElement, { focus: true });
+      }
+    });
+    menu.querySelector('[data-smenu="unload"]')?.addEventListener("click", async e => {
+      e.stopPropagation();
+      closeAll();
+      const res = await unlinkSlot(cur.printer, cur.unitId, cur.slotIndex);
+      if (!res.ok) { reportError("slot.unlink", new Error(res.error || "failed")); return; }
+      _flashMessage(t(res.wentHome ? "slotUnloadedHome" : "slotUnloaded", { slot: _loadedPlace(cur) }));
+      _afterSlotLinkChange();
+    });
+    menu.querySelectorAll("[data-sextra]").forEach(b => b.addEventListener("click", e => {
+      e.stopPropagation();
+      const it = extra[Number(b.dataset.sextra)];
+      closeAll();
+      it?.run?.();
+    }));
+
+    const bye = e => {
+      if (e?.type === "pointerdown" && e.target.closest?.(".spool-menu")) return;
+      closeAll();
+    };
+    const esckey = e => { if (e.key === "Escape") { e.preventDefault(); closeAll(); } };
+    document.addEventListener("pointerdown", bye, true);
+    document.addEventListener("scroll", bye, true);
+    window.addEventListener("wheel", bye, { capture: true, passive: true });
+    window.addEventListener("resize", bye);
+    document.addEventListener("keydown", esckey, true);
+    function closeAll() {
+      closeSub();
+      document.removeEventListener("pointerdown", bye, true);
+      document.removeEventListener("scroll", bye, true);
+      window.removeEventListener("wheel", bye, { capture: true });
+      window.removeEventListener("resize", bye);
+      document.removeEventListener("keydown", esckey, true);
+      menu.remove();
+      _spoolMenuClose = null;
+    }
+    _spoolMenuClose = closeAll;
+  }
+  /* Which spool a right-click landed on, wherever it is drawn. Catalogue cards
+     carry product ids, not spools — the lookup in `state.rows` keeps them out. */
+  function _spoolUnderPointer(target) {
+    const el = target?.closest?.("#invBody tr[data-id], .spool-card[data-id]:not(.cv-card):not(.group-card), .gp-member[data-id], .rp-side-row[data-spool-id], .rp-slot--filled[data-spool-id]");
+    if (!el) return null;
+    const id = el.dataset.spoolId || el.dataset.id;
+    const row = state.rows.find(r => r.spoolId === id && !r.deleted);
+    return row ? { el, row } : null;
+  }
+  let _spoolMenuWired = false;
+  function _wireSpoolMenu() {
+    if (_spoolMenuWired) return;
+    _spoolMenuWired = true;
+    document.addEventListener("contextmenu", e => {
+      if (state.friendView) return;
+      const hit = _spoolUnderPointer(e.target);
+      if (!hit) return;
+      e.preventDefault();
+      e.stopPropagation();
+      /* A filled rack slot answered a right-click by locking itself; that stays
+         one item away instead of being lost. An empty slot still toggles its
+         lock on the spot, as before. */
+      const extra = [];
+      const sl = hit.el.classList.contains("rp-slot--filled") ? hit.el : null;
+      if (sl) {
+        const rackId = sl.dataset.rack, lv = parseInt(sl.dataset.level, 10), pos = parseInt(sl.dataset.pos, 10), dep = parseInt(sl.dataset.depth, 10) || 0;
+        const locked = isSlotLocked(rackId, lv, pos, dep);
+        extra.push({ icon: "lock", label: t(locked ? "slotMenuUnlock" : "slotMenuLock"),
+          run: () => toggleSlotLock(rackId, lv, pos, dep).catch(err => reportError("rack.toggleLock", err)) });
+      }
+      openSpoolSlotMenu(e.clientX, e.clientY, hit.row, { extra });
+    }, true);
+  }
+  _wireSpoolMenu();
 
   /* The machine's bays, as a board object. Absent when the machine reports
      nothing — a widget for a link that is down would be a frame around a guess. */
@@ -34328,6 +34844,155 @@ import { initScreenTools } from './ai/screen-tools.js';
   function _wireSlotLinks() {
     if (_slotLinksWired) return;
     _slotLinksWired = true;
+    /* In a side card the whole square of a loaded bay is the handle — its
+       picture, the retry centred on it, or the bare colour when the spool has no
+       picture. Brands draw these squares themselves, so the square is made
+       draggable on the press rather than in each brand's markup. Registered
+       first: the retry's own press handler stops the others. */
+    document.addEventListener("pointerdown", e => {
+      const sq = e.target?.closest?.("#printerPanel .snap-fil-square");
+      if (sq && !sq.draggable && sq.querySelector(".slot-bay[data-spool-id]")) sq.setAttribute("draggable", "true");
+    }, true);
+
+    /* The retry on a bay out of step: send the linked spool to it again. Captured
+       first, so neither the bay's own window nor the brand's sheet opens. */
+    document.addEventListener("click", async e => {
+      const btn = e.target?.closest?.("[data-bay-retry]");
+      if (!btn) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      _bayRetryAt = Date.now();
+      if (btn.classList.contains("is-busy")) return;
+      const p = (state.printers || []).find(v => _printerKey(v) === btn.dataset.printerKey);
+      const unitId = btn.dataset.unitId, slotIndex = Number(btn.dataset.slotIndex);
+      const u = p && _printerUnits(p).find(x => _unitKey(x) === unitId);
+      const row = u?.slots?.[slotIndex]?.link?.row;
+      if (!p || !row) return;
+      btn.classList.add("is-busy");
+      const sent = await _sendSpoolToBay(p, unitId, slotIndex, row);
+      btn.classList.remove("is-busy");
+      const vars = { spool: _spoolLinkName(row) || row.material, slot: _bayName(p, u, u.slots[slotIndex]) };
+      _flashMessage(sent?.ok ? t("slotResent", vars) : t(sent?.error === "offline" ? "slotSendOffline" : "slotSendFailed", vars));
+      if (sent?.ok) { btn.remove(); refreshRackMachines({ live: true }); }
+    }, true);
+    document.addEventListener("pointerdown", e => {
+      if (e.target?.closest?.("[data-bay-retry]")) e.stopImmediatePropagation();   // not a drag, not a bay press
+    }, true);
+
+    /* A loaded spool is picked up out of its bay — on a machine's card of the
+       storage plan, or by its picture in the machine's side card — and dropped:
+       on another bay it moves there, on a rack slot it is put away there, in
+       empty space or on "Not stored" it leaves the machine and is "to store"
+       (`_bayDrag`, read by the Storage view's drop targets). */
+    const endBayDrag = () => {
+      if (!_bayDrag) return;
+      document.querySelectorAll(".rp-dragging.pcs-slot, .pcs-slot-photo.rp-dragging").forEach(x => x.classList.remove("rp-dragging"));
+      document.body.classList.remove("is-dragging-spool", "is-swap-hover");
+      setTimeout(() => { _bayDrag = null; }, 0);   // the drop ran first
+    };
+    document.addEventListener("dragstart", e => {
+      const el = e.target?.closest?.(".rp-rack--machine .pcs-slot[draggable='true'][data-spool-id], img.pcs-slot-photo[data-bay-drag], #printerPanel .snap-fil-square[draggable='true']");
+      if (!el) return;
+      const bay = el.dataset.spoolId ? el
+        : el.querySelector(".slot-bay[data-spool-id]") || el.closest(".pcs-slot[data-spool-id]");
+      if (!bay?.dataset.spoolId) { e.preventDefault(); return; }
+      e.dataTransfer.setData("text/plain", bay.dataset.spoolId);
+      e.dataTransfer.effectAllowed = "move";
+      _bayDrag = { spoolId: bay.dataset.spoolId, printerKey: bay.dataset.printerKey,
+                   unitId: bay.dataset.unitId, slotIndex: Number(bay.dataset.slotIndex), seen: Date.now() };
+      el.classList.add("rp-dragging");
+      document.body.classList.add("is-dragging-spool");
+      hideRackTooltip();
+    });
+    document.addEventListener("dragend", endBayDrag);
+    document.addEventListener("dragover", () => { if (_bayDrag) _bayDrag.seen = Date.now(); }, true);
+    /* The side card is redrawn while the machine talks: a picture replaced in the
+       middle of a drag never reports its dragend. The first move after the drop
+       tidies up instead. */
+    window.addEventListener("mousemove", () => {
+      if (_bayDrag && Date.now() - _bayDrag.seen > 400) endBayDrag();   // no drag going on any more
+    }, { passive: true });
+
+    /* From the inventory's grid and list too, onto a bay of the machine's side
+       card: while a side card is open, a spool card or row is picked up like a
+       shelf spool (made draggable on the press, so nothing changes for those
+       views when no machine is open). */
+    const invSpool = e => e.target?.closest?.("#invBody tr[data-id], .spool-card[data-id]:not(.cv-card):not(.group-card)");
+    let lastOver = 0, invDragging = false;
+    document.addEventListener("pointerdown", e => {
+      if (!$("printerPanel")?.classList.contains("open")) return;
+      const el = invSpool(e);
+      if (!el || el.draggable || !state.rows.some(r => r.spoolId === el.dataset.id && !r.deleted)) return;
+      el.setAttribute("draggable", "true");
+      el.dataset.slotDrag = "1";
+    }, true);
+    document.addEventListener("dragstart", e => {
+      const el = e.target?.closest?.("[data-slot-drag]");
+      if (!el) return;
+      e.dataTransfer.setData("text/plain", el.dataset.id);
+      e.dataTransfer.effectAllowed = "move";
+      const thumb = el.querySelector(".thumb-wrap, img");
+      if (thumb && e.dataTransfer.setDragImage) {
+        const r = thumb.getBoundingClientRect();
+        e.dataTransfer.setDragImage(thumb, r.width / 2, r.height / 2);
+      }
+      lastOver = Date.now();
+      invDragging = true;
+      document.body.classList.add("is-dragging-spool");
+    });
+    const endInvDrag = () => {
+      invDragging = false;
+      document.querySelectorAll("[data-slot-drag]").forEach(el => { el.removeAttribute("draggable"); delete el.dataset.slotDrag; });
+      if (!_bayDrag) document.body.classList.remove("is-dragging-spool");
+    };
+    document.addEventListener("dragend", e => { if (e.target?.closest?.("[data-slot-drag]")) endInvDrag(); });
+    document.addEventListener("dragover", () => { lastOver = Date.now(); }, true);
+    // A press that never became a drag leaves the card as it was.
+    document.addEventListener("pointerup", () => { if (!invDragging && document.querySelector("[data-slot-drag]")) endInvDrag(); }, true);
+    // A card redrawn mid-drag never reports its dragend: the next move tidies up.
+    window.addEventListener("mousemove", () => {
+      if (invDragging && Date.now() - lastOver > 400) endInvDrag();
+    }, { passive: true });
+
+    /* A spool dragged from the Storage view onto a bay of a machine's side card
+       is loaded there, as on the plan's cards: the square carries its bay's
+       address (`ctx.slotBay`, every brand's filament card). */
+    const sideBay = e => {
+      const fil = e.target?.closest?.("#printerPanel .snap-fil");
+      const mark = fil?.querySelector(".slot-bay");
+      return mark ? { fil, mark, square: fil.querySelector(".snap-fil-square") } : null;
+    };
+    const clearSide = keep => document.querySelectorAll("#printerPanel .snap-fil-square.is-drop")
+      .forEach(x => { if (x !== keep) x.classList.remove("is-drop"); });
+    document.addEventListener("dragover", e => {
+      if (!document.body.classList.contains("is-dragging-spool")) return;
+      const b = sideBay(e);
+      clearSide(b?.square || null);
+      if (!b) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      b.square?.classList.add("is-drop");
+    });
+    document.addEventListener("drop", async e => {
+      const b = sideBay(e);
+      clearSide(null);
+      if (!b) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const sid = e.dataTransfer.getData("text/plain");
+      const row = sid ? state.rows.find(r => r.spoolId === sid) : null;
+      const { printerKey, unitId } = b.mark.dataset;
+      const slotIndex = Number(b.mark.dataset.slotIndex);
+      const p = (state.printers || []).find(v => _printerKey(v) === printerKey);
+      if (!row || !p || p._cached) return;
+      const cur = spoolLoadedIn(row);
+      if (cur && _printerKey(cur.printer) === printerKey && cur.unitId === unitId && cur.slotIndex === slotIndex) return;
+      _ledForLink(p, row, unitId, slotIndex, b.square);
+      const res = await linkSpoolToSlot(p, unitId, slotIndex, row);
+      if (!res.ok) { reportError("slot.link", new Error(res.error || "failed")); return; }
+      _soundRackMove();
+      _flashMessage(_slotAssignedMessage(row, p, unitId, slotIndex, res));
+      _afterSlotLinkChange();
+    });
     const hit = e => e.target?.closest?.(".pcs-slot[data-slot-link]") || null;
     const open = sq => openSlotLinkDialog(sq.dataset.printerKey, sq.dataset.unitId, Number(sq.dataset.slotIndex));
     /* The "Loaded in" row of the spool card opens the same window as the bay
@@ -34341,11 +35006,16 @@ import { initScreenTools } from './ai/screen-tools.js';
       openSlotLinkDialog(row.dataset.printerKey, row.dataset.unitId, Number(row.dataset.slotIndex));
     }, true);
     document.addEventListener("pointerdown", e => {
-      if (hit(e)) { e.preventDefault(); e.stopPropagation(); }
+      const sq = hit(e); if (!sq) return;
+      e.stopPropagation();
+      if (!sq.draggable) e.preventDefault();   // a draggable bay keeps its native drag
     }, true);
     document.addEventListener("click", e => {
       const sq = hit(e); if (!sq) return;
       e.preventDefault(); e.stopPropagation();
+      // The retry vanishes once it has sent: the second click of a double-click
+      // then lands on the bay itself, and must not open its window.
+      if (Date.now() - _bayRetryAt < 700) return;
       open(sq);
     }, true);
     document.addEventListener("keydown", e => {
@@ -35340,7 +36010,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     },
     /* Every brand calls this when a machine's live state moves — the moment its
        units may have changed. */
-    onPrintersViewChange:  () => { syncAllPrinterUnits();
+    onPrintersViewChange:  () => { syncAllPrinterUnits(); refreshRackMachines();
                                    if (state.viewMode === "printer-cam") _patchCamWall(); else renderPrintersView(); },
     // Status-only refresh: in grid/table view we just patch the per-card
     // online badges (cheap, preserves `<img>` decoding state). Falls back to
@@ -35350,11 +36020,13 @@ import { initScreenTools } from './ai/screen-tools.js';
     // printers offline → bursts every few seconds) rebuilt the whole grid
     // and visibly flashed every card.
     onPrinterGridChange:   () => {
+      refreshRackMachines({ live: true });   // the Storage plan's machine cards (#186)
       if (state.viewMode === "printer-cam")   return;
       if (state.viewMode === "printer-table") _patchTableStatus(); // surgical, no rebuild
       else                                    _patchGridStatus();
     },
     onGridJobsChange:      () => {
+      refreshRackMachines({ live: true });   // the Storage plan's bays follow the machines' reports (#186)
       if (state.viewMode === "printer-table") _patchTableJobs();
       else                                    _patchGridJobs();
       _questPrintEdges();
@@ -35373,6 +36045,17 @@ import { initScreenTools } from './ai/screen-tools.js';
      `amsId`/`trayId`, `boxId`/`slotId`…), so it hands that same object back here
      and never has to learn how the printer record is keyed. */
   _printerCtx.slotSpool      = (printer, hw) => slotSpoolOf(printer, hw);
+  _printerCtx.slotBay        = (printer, hw) => {
+    const at = _findSlotByHw(printer, hw);
+    if (!at) return "";
+    const row = at.slot?.link?.row;
+    const mark = `<i class="slot-bay" hidden data-printer-key="${esc(_printerKey(printer))}" data-unit-id="${esc(at.unitId)}" data-slot-index="${at.slotIndex}"${row?.spoolId ? ` data-spool-id="${esc(row.spoolId)}"` : ""}></i>`;
+    // The picture is the spool itself: grab it to take the spool out of the bay.
+    return mark + (row?.imgUrl
+      ? `<img class="pcs-slot-photo" src="${esc(resolvedImg(cdnImg(row.imgUrl, 128)))}" loading="lazy" alt="" draggable="true" data-bay-drag="1"
+             data-spool-id="${esc(row.spoolId)}" data-printer-key="${esc(_printerKey(printer))}" data-unit-id="${esc(at.unitId)}" data-slot-index="${at.slotIndex}">` : "")
+      + (_bayOutOfStep(printer, at.unitId, at.slotIndex, at.slot, row) ? _bayRetryHtml(printer, at.unitId, at.slotIndex) : "");
+  };
   _printerCtx.linkSlotSpool  = (printer, hw, row) => linkSlotSpool(printer, hw, row);
   _printerCtx.clearSlotSpool = (printer, hw) => clearSlotSpool(printer, hw);
   _printerCtx.hasSlot = (printer, hw) => !!_findSlotByHw(printer, hw);
@@ -38695,43 +39378,61 @@ import { initScreenTools } from './ai/screen-tools.js';
      over untouched exactly the way it carries `uids`:
        loadedSpoolId  the inventory doc id, when the spool is a known one
        loadedTagUid   the chip UID — survives a delete-and-rescan of the doc
-       loadedAt       ms; when it was loaded. Drives the grace period below. */
-  const SLOT_LINK_FIELDS = ["loadedSpoolId", "loadedTagUid", "loadedAt"];
+       loadedAt       ms; when it was loaded. Drives the grace period below.
+       loadedFromRack the rack place the spool left to go in: { rackId, level,
+                      position, depth }, or null. Its ghost stays drawn there
+                      while the place is free, and the spool goes back to it
+                      when it comes out of the machine (unloaded, or replaced). */
+  const SLOT_LINK_FIELDS = ["loadedSpoolId", "loadedTagUid", "loadedAt", "loadedFromRack"];
   /* A bay the machine reports empty only unlinks its spool once the link is
-     older than this. Telling the app "this spool is in A1" happens seconds
-     before the machine's own report catches up — and a machine that could not
-     read a chip reports the bay empty while the spool is sitting in it. Without
-     the grace period the app would undo the very thing the user just did. */
+     older than this: telling the app "this spool is in A1" happens seconds
+     before the machine's own report catches up. */
   const SLOT_LINK_GRACE_MS = 60_000;
-  const _NO_LINK = { loadedSpoolId: null, loadedTagUid: null, loadedAt: null };
+  const _NO_LINK = { loadedSpoolId: null, loadedTagUid: null, loadedAt: null, loadedFromRack: null };
   /* Links written this session, kept only until the printers subscription echoes
      them back. Without it, a units sync landing inside that window would rebuild
      the slots from a record that does not carry the link yet, and drop it. */
   const _slotLinkMemo = new Map();
+  const SLOT_LINK_MEMO_MS = 30_000;   // never shadow the server longer than this
 
   const _slotLinkMemoKey = (printer, unitId, slotIndex) =>
     `${state.activeAccountId}|${_printerKey(printer)}|${unitId}|${slotIndex}`;
   const _slotLinkIn = o => (o && SLOT_LINK_FIELDS.some(f => f in o))
-    ? { loadedSpoolId: o.loadedSpoolId ?? null, loadedTagUid: o.loadedTagUid ?? null, loadedAt: o.loadedAt ?? null }
+    ? { loadedSpoolId: o.loadedSpoolId ?? null, loadedTagUid: o.loadedTagUid ?? null, loadedAt: o.loadedAt ?? null,
+        loadedFromRack: o.loadedFromRack ?? null }
     : null;
+  const _sameSlotLink = (a, b) => (a?.loadedSpoolId || null) === (b?.loadedSpoolId || null)
+    && (a?.loadedTagUid || null) === (b?.loadedTagUid || null);
+  function _rememberSlotLink(printer, unitId, slotIndex, link) {
+    _slotLinkMemo.set(_slotLinkMemoKey(printer, unitId, slotIndex), { ...(link || _NO_LINK), _at: Date.now() });
+  }
   /* The link to carry over for one bay: the record's, unless this session has
-     written a newer one that has not come back yet. The memo is dropped as soon
-     as the record is level with it, so it never shadows the server for long. */
+     written a different one that has not come back yet. Compared on WHICH spool,
+     not on the time: a cleared link has no time, and comparing times made a
+     release lose to the very record it was clearing. */
   function _slotLinkCarry(was, printer, unitId, slotIndex) {
     const k = _slotLinkMemoKey(printer, unitId, slotIndex);
     const memo = _slotLinkMemo.get(k) || null;
-    const stored = _slotLinkIn(was);
+    const stored = _slotLinkIn(was) || { ..._NO_LINK };
     if (memo) {
-      if (stored && (stored.loadedAt || 0) >= (memo.loadedAt || 0)) { _slotLinkMemo.delete(k); return stored; }
-      return { ...memo };
+      if (_sameSlotLink(stored, memo) || Date.now() - memo._at > SLOT_LINK_MEMO_MS) _slotLinkMemo.delete(k);
+      else return { loadedSpoolId: memo.loadedSpoolId, loadedTagUid: memo.loadedTagUid, loadedAt: memo.loadedAt,
+                    loadedFromRack: memo.loadedFromRack ?? null };
     }
-    return stored || { ..._NO_LINK };
+    return stored;
   }
-  /* What the machine says about the bay holding SOMETHING. `empty` is the one
-     every brand fills in; `loaded === false` is the explicit "told what it
-     holds, but it is not mounted" that a few of them report. */
-  const _bayReportedEmpty = s => s?.loaded === false || s?.empty === true;
+  /* Whether the machine says the bay is holding filament: it knows a colour or
+     a material for it, and its sensor (where it has one) does not say it is out. */
+  const _bayHolds = s => !!s && s.empty !== true && s.loaded !== false;
   const _linkPastGrace = l => !l?.loadedAt || (Date.now() - l.loadedAt) > SLOT_LINK_GRACE_MS;
+  /* A link is released by the machine only on a CHANGE: the bay was seen holding
+     filament since the link was made, and now it is not. "Empty" alone proves
+     nothing — most machines (Bambu Lab, Elegoo, Snapmaker, Prusa) call a bay
+     empty when they do not know what is in it, which is exactly the case of a
+     spool whose chip they cannot read: the link would go a minute after it was
+     made. Remembered for this session only; a bay never seen full keeps its link
+     until the user unloads it. */
+  const _slotSeenFull = new Set();
 
   function _applySlotLink(slots, slotIndex, link) {
     const s = slots?.[slotIndex];
@@ -38739,6 +39440,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     s.loadedSpoolId = link?.loadedSpoolId ?? null;
     s.loadedTagUid  = link?.loadedTagUid  ?? null;
     s.loadedAt      = link?.loadedAt      ?? null;
+    s.loadedFromRack = link?.loadedFromRack ?? null;
   }
   /* The slots of a unit as the RECORD has them, copied ready to be modified and
      written back whole: Firestore cannot address one element of an array, so a
@@ -38779,49 +39481,262 @@ import { initScreenTools } from './ai/screen-tools.js';
   async function linkSpoolToSlot(printer, unitId, slotIndex, row) {
     const uid = state.activeAccountId;
     if (!uid || state.friendView || !printer || !row) return { ok: false, error: "unavailable" };
-    const slots = _unitSlotsForWrite(printer, unitId);
-    if (!slots) return { ok: false, error: "no-record" };
+    const target = _unitSlotsForWrite(printer, unitId);
+    if (!target) return { ok: false, error: "no-record" };
+    // The spool this bay held until now, if another: it goes back to its home.
+    const displaced = _linkOfBay(printer, unitId, slotIndex);
+    if (displaced?.loadedSpoolId && displaced.loadedSpoolId !== row.spoolId) _holdHome(displaced.loadedSpoolId, displaced.loadedFromRack);
     const link = {
       loadedSpoolId: row.spoolId || null,
       loadedTagUid:  row.uid ? String(row.uid).toUpperCase() : null,
       loadedAt:      Date.now(),
+      loadedFromRack: row.rackId
+        ? { rackId: row.rackId, level: row.rackLevel, position: row.rackPos, depth: row.rackDepth || 0 }
+        : _homeOfLoaded(row),
     };
-    const released = [];
+    /* One array per unit, every change applied to it, ONE write per unit: a
+       spool moved from A1 to A2 of the same AMS is a single write. Two writes
+       built from the same record put the old link back with the new one. */
+    const units = new Map([[`${_printerKey(printer)}|${unitId}`, { printer, unitId, slots: target, released: [] }]]);
     for (const o of _baysLinkedTo(row)) {
       if (_printerKey(o.printer) === _printerKey(printer) && o.unitId === unitId && o.slotIndex === slotIndex) continue;
-      const oSlots = _unitSlotsForWrite(o.printer, o.unitId);
-      if (!oSlots) continue;
-      _applySlotLink(oSlots, o.slotIndex, null);
-      _slotLinkMemo.set(_slotLinkMemoKey(o.printer, o.unitId, o.slotIndex), { ..._NO_LINK });
-      try { await _writeUnitSlots(uid, o.printer, o.unitId, oSlots); released.push(o); }
-      catch (e) { console.warn("[slot-link] release failed:", e?.code, e?.message); }
+      const k = `${_printerKey(o.printer)}|${o.unitId}`;
+      if (!units.has(k)) {
+        const s = _unitSlotsForWrite(o.printer, o.unitId);
+        if (!s) continue;
+        units.set(k, { printer: o.printer, unitId: o.unitId, slots: s, released: [] });
+      }
+      const u = units.get(k);
+      _applySlotLink(u.slots, o.slotIndex, null);
+      _rememberSlotLink(o.printer, o.unitId, o.slotIndex, null);
+      u.released.push(o);
     }
-    _applySlotLink(slots, slotIndex, link);
-    _slotLinkMemo.set(_slotLinkMemoKey(printer, unitId, slotIndex), link);
-    try { await _writeUnitSlots(uid, printer, unitId, slots); }
-    catch (e) {
-      _slotLinkMemo.delete(_slotLinkMemoKey(printer, unitId, slotIndex));
-      return { ok: false, error: e?.code || "write-failed" };
+    _applySlotLink(target, slotIndex, link);
+    _rememberSlotLink(printer, unitId, slotIndex, link);
+    _slotSeenFull.delete(_slotLinkMemoKey(printer, unitId, slotIndex));
+    /* A spool in a machine is not on a shelf: its rack place is freed for the
+       next one, at once and alongside the bay's write (each waits for the
+       server; one after the other the shelf emptied seconds late). It is back
+       in "Not stored" only once it leaves the machine (an unload, or the
+       machine deleted — the link goes with its document). */
+    const unrack = row.rackId
+      ? unassignSpool(row.spoolId).catch(e => console.warn("[slot-link] unrack failed:", e?.message))
+      : null;
+    const released = [];
+    for (const u of units.values()) {
+      const own = _printerKey(u.printer) === _printerKey(printer) && u.unitId === unitId;
+      try { await _writeUnitSlots(uid, u.printer, u.unitId, u.slots); released.push(...u.released); }
+      catch (e) {
+        if (own) {
+          _slotLinkMemo.delete(_slotLinkMemoKey(printer, unitId, slotIndex));
+          return { ok: false, error: e?.code || "write-failed" };
+        }
+        console.warn("[slot-link] release failed:", e?.code, e?.message);
+      }
     }
-    return { ok: true, released };
+    await unrack;
+    if (displaced?.loadedSpoolId && displaced.loadedSpoolId !== row.spoolId && !_sameSlotLink(displaced, link)) {
+      await _sendHome(displaced.loadedSpoolId, displaced.loadedFromRack);
+    }
+    // And the machine is told what it now holds, the way its own sheet would.
+    const sent = await _sendSpoolToBay(printer, unitId, slotIndex, row);
+    return { ok: true, released, sent: sent ? sent.ok : null, sendError: sent?.ok ? null : sent?.error || null };
+  }
+  /* The spool's material as the brands' sheets speak it, read from the TigerTag
+     tables (the label, its family, the profile ids each brand keys on). */
+  function _spoolFilament(row) {
+    const mats = state.db.material || [];
+    const mat = mats.find(m => m.id === row.materialId) || mats.find(m => m.label === row.material) || null;
+    const md = mat?.metadata || {}, rec = mat?.recommended || {};
+    const hex = String(row.colorHex || "").replace("#", "");
+    return {
+      label:   mat?.label || row.material || "PLA",
+      type:    mat?.material_type || mat?.label || row.material || "PLA",
+      color:   /^[0-9a-f]{6}/i.test(hex) ? "#" + hex.slice(0, 6).toUpperCase() : "#FFFFFF",
+      vendor:  v(row.brand) !== "-" ? row.brand : "Generic",
+      tempMin: rec.nozzleTempMin ?? 190,
+      tempMax: rec.nozzleTempMax ?? 240,
+      bambuID: md.bambuID || null, snapType: md.snapType || null, snapSubType: md.snapSubType || null,
+    };
+  }
+  /* A bay out of step with the spool linked to it: the machine, online and able
+     to take the command, reports another colour (past a rounding — each brand
+     stores colours its own way) or none. Not in the seconds after a send, while
+     the machine commits it. Its picture then offers to send the spool again. */
+  const _baySentAt = new Map();   // bay memo key → ms of the last send
+  let _bayRetryAt = 0;            // ms of the last click on a retry
+  const _hexRgb = h => { const x = String(h || "").replace("#", ""); return /^[0-9a-f]{6}/i.test(x) ? [0, 2, 4].map(i => parseInt(x.substr(i, 2), 16)) : null; };
+  function _bayOutOfStep(printer, unitId, slotIndex, slot, row) {
+    if (!row || printer._cached || !_isPrinterOnline(printer)) return false;
+    const brand = brands.get(printer.brand);
+    if (typeof brand?.writeSlotFilament !== "function" || brand.isReadOnly?.(printer) === true) return false;
+    if (Date.now() - (_baySentAt.get(_slotLinkMemoKey(printer, unitId, slotIndex)) || 0) < 15000) return false;
+    const want = _hexRgb(row.colorHex), got = _hexRgb(slot?.color);
+    if (!want) return false;
+    if (!got) return true;
+    return Math.hypot(want[0] - got[0], want[1] - got[1], want[2] - got[2]) > 40;
+  }
+  function _bayRetryHtml(printer, unitId, slotIndex) {
+    return `<button type="button" class="bay-retry" data-bay-retry data-printer-key="${esc(_printerKey(printer))}" data-unit-id="${esc(unitId)}" data-slot-index="${slotIndex}" aria-label="${esc(t("slotResend"))}"><span class="icon icon-refresh icon-12" aria-hidden="true"></span></button>`;
+  }
+  /* null = this machine takes no such command (Prusa, the Elegoo CC1, a Bambu Lab
+     on its cloud link); otherwise the brand's { ok, error }. */
+  async function _sendSpoolToBay(printer, unitId, slotIndex, row) {
+    const write = brands.get(printer.brand)?.writeSlotFilament;
+    if (typeof write !== "function" || printer._cached) return null;
+    const u = _printerUnits(printer).find(x => _unitKey(x) === unitId);
+    const hw = u?.slots?.[slotIndex]?.hw;
+    if (!hw) return { ok: false, error: "no-slot" };
+    let res;
+    try { res = await write(printer, hw, _spoolFilament(row)); }
+    catch (e) { res = { ok: false, error: e?.message || "send-failed" }; }
+    if (res?.ok) _baySentAt.set(_slotLinkMemoKey(printer, unitId, slotIndex), Date.now());
+    return res?.error === "unsupported" || res?.error === "read-only" ? null : res;
+  }
+  /* The light that runs once round a machine's card when a spool is dropped on
+     one of its bays (and round the bay itself in a side card): the filament's
+     colour, two seconds — the time the machine takes to answer. `fixed` lays it
+     over an element that gets redrawn underneath (a brand's side card). */
+  function _ledLap(el, color, { fixed = false, box = null } = {}) {
+    if (!el || !color) return;
+    const led = document.createElement("span");
+    led.className = "led-lap" + (fixed ? " led-lap--fixed" : "");
+    led.style.setProperty("--led", color);
+    if (box) {          // a part of `el` (a bay of a machine's card), in el's own units
+      Object.assign(led.style, {
+        inset: "auto", left: (box.left - 3) + "px", top: (box.top - 3) + "px",
+        width: (box.width + 6) + "px", height: (box.height + 6) + "px", borderRadius: (box.radius + 3) + "px",
+      });
+      el.appendChild(led);
+    } else if (fixed) {
+      const r = el.getBoundingClientRect();
+      Object.assign(led.style, {
+        left: (r.left - 3) + "px", top: (r.top - 3) + "px", width: (r.width + 6) + "px", height: (r.height + 6) + "px",
+        borderRadius: ((parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) + 3) + "px",
+      });
+      document.body.appendChild(led);
+    } else el.appendChild(led);
+    led.addEventListener("animationend", () => led.remove(), { once: true });
+    setTimeout(() => led.remove(), 3000);
+  }
+  function _ledForLink(printer, row, unitId, slotIndex, sideSquare = null) {
+    const color = _spoolFilament(row).color;
+    const card = document.querySelector(`#invRackView .rp-rack--machine[data-printer-key="${CSS.escape(_printerKey(printer))}"]`);
+    if (card) {
+      _ledLap(card, color);
+      /* And round the bay the spool went into. Laid on the CARD at the bay's
+         place, not inside the bay: the bay is swapped as the machine answers,
+         which would cut the light short. Card units, so the plan's zoom holds. */
+      const bay = card.querySelector(`.pcs-slot[data-unit-id="${CSS.escape(String(unitId))}"][data-slot-index="${slotIndex}"]`);
+      if (bay) {
+        const z = _planZoom || 1, c = card.getBoundingClientRect(), b = bay.getBoundingClientRect();
+        _ledLap(card, color, { box: {
+          left: (b.left - c.left) / z - card.clientLeft, top: (b.top - c.top) / z - card.clientTop,
+          width: b.width / z, height: b.height / z, radius: parseFloat(getComputedStyle(bay).borderTopLeftRadius) || 0,
+        } });
+      }
+    }
+    if (sideSquare) _ledLap(sideSquare, color, { fixed: true });
+  }
+  // What the toast says after a link: recorded, and whether the machine got it.
+  function _slotAssignedMessage(row, printer, unitId, slotIndex, res) {
+    const u = _printerUnits(printer).find(x => _unitKey(x) === unitId);
+    const vars = { spool: _spoolLinkName(row) || row.material, slot: _bayName(printer, u, u?.slots?.[slotIndex]) };
+    if (res.sent === true) return t("slotAssignedSent", vars);
+    if (res.sent === false) return t(res.sendError === "offline" ? "slotSendOffline" : "slotSendFailed", vars);
+    return t("slotAssigned", vars);
   }
 
   /* Empties one bay. The machine is left alone: unloading a spool there is the
      user's business on the machine's own panel, and this only forgets which
      spool the app had written down. */
-  async function unlinkSlot(printer, unitId, slotIndex) {
+  /* ── A loaded spool's home on the shelf ────────────────────────────────────
+     The rack place a spool left to go into a machine is kept on its link
+     (`loadedFromRack`). While nothing else has taken that place the Storage view
+     draws the spool's ghost in it, and the spool goes back there when it comes
+     out of the machine — unloaded, released by the machine, or replaced by
+     another spool in the same bay. Taken in the meantime, the spool lands in
+     "Not stored" instead. */
+  function _linkOfBay(printer, unitId, slotIndex) {
+    const rec = (state.printers || []).find(v => _printerKey(v) === _printerKey(printer)) || printer;
+    return _slotLinkCarry(rec?.units?.[unitId]?.slots?.[slotIndex] || null, rec, unitId, slotIndex);
+  }
+  // The home recorded on the link of a spool already in a machine (moved bay to bay).
+  function _homeOfLoaded(row) {
+    for (const o of _baysLinkedTo(row)) {
+      const h = _linkOfBay(o.printer, o.unitId, o.slotIndex)?.loadedFromRack;
+      if (h?.rackId) return h;
+    }
+    return null;
+  }
+  /* Spools on their way back home: their link is already gone (another spool
+     took the bay, or it was unloaded) but their shelf write has not come back
+     yet. Their ghost is kept through that gap, so it never vanishes between
+     grey and its colours. */
+  const _goingHome = new Map();   // rackId|level|position|depth → { spoolId, at }
+  const _homeKey = h => `${h.rackId}|${h.level}|${h.position}|${h.depth || 0}`;
+  function _holdHome(spoolId, home) {
+    if (spoolId && home?.rackId) _goingHome.set(_homeKey(home), { spoolId, at: Date.now() });
+  }
+  const _isGoingHome = spoolId => [..._goingHome.values()].some(g => g.spoolId === spoolId && Date.now() - g.at < 15_000);
+  // rackId|level|position|depth → the loaded spool whose home that free place is.
+  function _rackGhosts() {
+    const out = new Map();
+    if (state.friendView) return out;
+    _goingHome.forEach((g, key) => {
+      const row = state.rows.find(r => r.spoolId === g.spoolId && !r.deleted);
+      if (!row || row.rackId || Date.now() - g.at > 15_000) { _goingHome.delete(key); return; }
+      const [rid, lv, pos, d] = key.split("|");
+      if (!findSpoolInSlot(rid, Number(lv), Number(pos), Number(d))) out.set(key, row);
+    });
+    for (const p of state.printers || []) {
+      for (const [unitId, u] of Object.entries(p.units || {})) {
+        if (!u || u.present === false) continue;
+        (u.slots || []).forEach((s0, i) => {
+          const l = _slotLinkCarry(s0, p, unitId, i);
+          const h = l?.loadedFromRack;
+          if (!h?.rackId || !(l.loadedSpoolId || l.loadedTagUid)) return;
+          const row = _slotLinkSpool(l)?.row;
+          if (!row || row.rackId) return;
+          const key = `${h.rackId}|${h.level}|${h.position}|${h.depth || 0}`;
+          if (!findSpoolInSlot(h.rackId, h.level, h.position, h.depth || 0)) out.set(key, row);
+        });
+      }
+    }
+    return out;
+  }
+  // Puts a spool that left a machine back in its home, when that place is still free.
+  async function _sendHome(spoolId, home) {
+    if (!home?.rackId) return false;
+    const row = state.rows.find(r => r.spoolId === spoolId && !r.deleted);
+    const rack = state.racks.find(r => r.id === home.rackId);
+    const d = home.depth || 0;
+    if (!row || row.rackId || !rack) return false;
+    if (!(home.level < rack.level && home.position < rack.position && d < rackDepthOf(rack))) return false;
+    if (isSlotLocked(rack.id, home.level, home.position, d) || findSpoolInSlot(rack.id, home.level, home.position, d)) {
+      _goingHome.delete(_homeKey(home));
+      return false;
+    }
+    try { await assignSpoolToSlot(spoolId, rack.id, home.level, home.position, d); return true; }
+    catch (e) { _goingHome.delete(_homeKey(home)); console.warn("[slot-link] home failed:", e?.message); return false; }
+  }
+
+  async function unlinkSlot(printer, unitId, slotIndex, { home = true } = {}) {
     const uid = state.activeAccountId;
     if (!uid || state.friendView || !printer) return { ok: false, error: "unavailable" };
     const slots = _unitSlotsForWrite(printer, unitId);
     if (!slots) return { ok: false, error: "no-record" };
+    const was = _linkOfBay(printer, unitId, slotIndex);
+    if (home) _holdHome(was?.loadedSpoolId, was?.loadedFromRack);
     _applySlotLink(slots, slotIndex, null);
-    _slotLinkMemo.set(_slotLinkMemoKey(printer, unitId, slotIndex), { ..._NO_LINK });
+    _rememberSlotLink(printer, unitId, slotIndex, null);
     try { await _writeUnitSlots(uid, printer, unitId, slots); }
     catch (e) {
       _slotLinkMemo.delete(_slotLinkMemoKey(printer, unitId, slotIndex));
       return { ok: false, error: e?.code || "write-failed" };
     }
-    return { ok: true };
+    const wentHome = home && was?.loadedSpoolId ? await _sendHome(was.loadedSpoolId, was.loadedFromRack) : false;
+    return { ok: true, wentHome };
   }
 
   /* Where a spool is loaded right now, or null. Read back from the printers
@@ -38836,7 +39751,11 @@ import { initScreenTools } from './ai/screen-tools.js';
         if (!u || u.present === false) continue;
         const slots = u.slots || [];
         for (let i = 0; i < slots.length; i++) {
-          const s = slots[i];
+          /* What this session just wrote counts before its echo: a spool dropped
+             on a bay is "in the machine" at once, or for the second between its
+             shelf emptying and the printer's echo it would sit in "Not stored"
+             and rebuild the whole Storage view twice. */
+          const s = _slotLinkCarry(slots[i], p, unitId, i);
           if (!s?.loadedSpoolId && !s?.loadedTagUid) continue;
           const byId  = s.loadedSpoolId && ids.has(String(s.loadedSpoolId));
           const byTag = s.loadedTagUid && tags.has(String(s.loadedTagUid).toUpperCase());
@@ -38846,6 +39765,8 @@ import { initScreenTools } from './ai/screen-tools.js';
     }
     return null;
   }
+  // "P1S · AMS 1 · A2": the machine, then the bay.
+  const _loadedPlace = loc => loc ? [loc.printer?.printerName || printerModelName(loc.printer?.brand, loc.printer?.printerModelId) || loc.printer?.brand, spoolLoadedLabel(loc)].filter(Boolean).join(" · ") : "";
   /* The same answer, as the words the user reads: "AMS 1 · A2". */
   function spoolLoadedLabel(loc) {
     if (!loc) return "";
@@ -38863,6 +39784,10 @@ import { initScreenTools } from './ai/screen-tools.js';
   function _findSlotByHw(printer, hw) {
     const entries = Object.entries(hw || {});
     if (!printer || !entries.length) return null;
+    // A brand sheet keeps the printer object it was opened with; the links live
+    // on the record, so the CURRENT one is read — the copy would still show a
+    // spool forgotten a second ago.
+    printer = (state.printers || []).find(v => _printerKey(v) === _printerKey(printer)) || printer;
     for (const u of _printerUnits(printer)) {
       const slots = u.slots || [];
       for (let i = 0; i < slots.length; i++) {
@@ -38923,11 +39848,6 @@ import { initScreenTools } from './ai/screen-tools.js';
         const id = _unitKey(u);
         seen.add(id);
         const cur = stored[id] || null;
-        /* A bay the machine has just contradicted is written once per session,
-           not once per tick: the record it is compared against excludes the link
-           (see `_unitBare`), so without this marker the clear would repeat until
-           the echo arrived. */
-        let linkCleared = false;
         const slots = u.slots.map((s, i) => {
           const was = cur?.slots?.[i] || null;
           const out = {
@@ -38947,15 +39867,26 @@ import { initScreenTools } from './ai/screen-tools.js';
           /* WHICH spool is in the bay is the owner's, never the machine's
              (#186) — carried over exactly like `uids` … */
           const link = _slotLinkCarry(was, printer, id, i);
-          /* … until the machine says the bay is holding nothing. Then the spool
-             left it, and the link goes with it. Only ever from a LIVE reading
-             (`_printerUnitsLive` answers nothing while a machine is quiet, and
-             `syncPrinterUnits` returns early on that), and only past the grace
-             period, so a spool loaded a moment ago is never unlinked by a report
-             that has not caught up yet. */
-          const empty = _bayReportedEmpty(s) && _linkPastGrace(link);
-          if (empty && (link.loadedSpoolId || link.loadedTagUid)) linkCleared = true;
-          Object.assign(out, empty ? _NO_LINK : link);
+          /* … until the machine sees the spool LEAVE: the bay was holding
+             filament since the link was made and now it is not (`_slotSeenFull`).
+             Only ever from a LIVE reading (`_printerUnitsLive` answers nothing
+             while a machine is quiet, and `syncPrinterUnits` returns early on
+             that), and only past the grace period. */
+          const linked = !!(link.loadedSpoolId || link.loadedTagUid);
+          const seenKey = _slotLinkMemoKey(printer, id, i);
+          if (linked && _bayHolds(s)) _slotSeenFull.add(seenKey);
+          const left = linked && !_bayHolds(s) && _slotSeenFull.has(seenKey) && _linkPastGrace(link);
+          if (left) {
+            _slotSeenFull.delete(seenKey);
+            const gone = { ...link };
+            _holdHome(gone.loadedSpoolId, gone.loadedFromRack);
+            setTimeout(() => { if (gone.loadedSpoolId) _sendHome(gone.loadedSpoolId, gone.loadedFromRack); }, 0);
+            // Held until the record echoes it, so a throttled trailing write
+            // carries the release instead of the link it read before.
+            _rememberSlotLink(printer, id, i, null);
+          }
+          if (!linked) _slotSeenFull.delete(seenKey);
+          Object.assign(out, left ? _NO_LINK : link);
           return out;
         });
         const next = {
@@ -38973,16 +39904,17 @@ import { initScreenTools } from './ai/screen-tools.js';
         const isNew = !cur || cur.present === false;
         const nextBare = _unitBare(next);
         const unitMemo = `${memoKey}|${id}`;
-        const noLinkMemo = `${unitMemo}|nolink`;
-        const clearDue = linkCleared && !_unitLastWritten.has(noLinkMemo);
-        if (isNew || clearDue || (_unitBare(cur) !== nextBare && _unitLastWritten.get(unitMemo) !== nextBare)) {
+        /* `_unitBare` leaves the links out on purpose (a link is the user's, not
+           the machine's), so a link the record does not have yet — a release the
+           machine just caused — is checked on its own. */
+        const linkDue = slots.some((o, i) => !_sameSlotLink(_slotLinkIn(cur?.slots?.[i]), o));
+        if (isNew || linkDue || (_unitBare(cur) !== nextBare && _unitLastWritten.get(unitMemo) !== nextBare)) {
           /* Written key by key, so a unit the user is moving right now cannot be
              flattened by a refresh of its neighbour. */
           Object.entries(next).forEach(([k, v]) => { patch[`units.${id}.${k}`] = v; });
           writes++;
           if (isNew) appeared = true;
           written.push([unitMemo, nextBare]);
-          if (linkCleared) written.push([noLinkMemo, "1"]);
         }
       }
       // Reported no more → absent, not gone.
@@ -39733,6 +40665,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     if (!targets.length) return 0;
     const batch = rackId ? fbDb().batch() : _xanoQuietBatch(fbDb().batch());   // no rack = the automatic store-away
     let placed = 0;
+    const ghosts = _rackGhosts();
     outer:
     for (const r of targets) {
       // Same order the grid renders in: top shelf (level 0 / "A") first, then
@@ -39746,6 +40679,8 @@ import { initScreenTools } from './ai/screen-tools.js';
           if (!pool.length) break outer;
           if (isSlotLocked(r.id, lv, pos, d)) continue;
           if (findSpoolInSlot(r.id, lv, pos, d)) continue;
+          // Kept for the spool that is in a machine and comes back to it (#186).
+          if (ghosts.has(`${r.id}|${lv}|${pos}|${d}`)) continue;
           const spool = pool.shift();
           const invCol = fbDb().collection("users").doc(user.uid).collection("inventory");
           const fields = { rack: _rackCoord(r.id, lv, pos, d) };
@@ -39870,6 +40805,9 @@ import { initScreenTools } from './ai/screen-tools.js';
     // actually been delivered (avoids acting on a stale/empty rack set during
     // an account switch). subscribeRacks re-runs this pass once they land.
     if (_racksLoadedFor !== state.activeAccountId) return;
+    // Nor before the printers: a spool loaded in one (#186) is not "to store",
+    // and that is only known once their documents (which hold the link) are in.
+    if (state.printersLoading) return;
     if (!_autoManageOn()) return;
     if (!state.racks.length) return;              // nothing to fill into
     _autoStoreInFlight = true;
@@ -40607,6 +41545,9 @@ import { initScreenTools } from './ai/screen-tools.js';
       if (r.deleted) return false;
       // Already placed in a rack that still exists → not unranked.
       if (r.rackId && liveRackIds.has(r.rackId)) return false;
+      // In a machine (#186): its place is the machine's bay, not "to store" —
+      // nor while it is on its way back to its rack place.
+      if (spoolLoadedIn(r) || _isGoingHome(r.spoolId)) return false;
       if (!search) return true;
       return _rowMatchesSearch(r, search);
     });
@@ -40867,10 +41808,10 @@ import { initScreenTools } from './ai/screen-tools.js';
     return Number.isFinite(z) ? z : 0;
   }
   function nextPlanZ() {
-    return state.racks.reduce((m, r) => Math.max(m, rackPlanZ(r)), 0) + 1;
+    return _planRacks().reduce((m, r) => Math.max(m, rackPlanZ(r)), 0) + 1;
   }
 
-  function rackPlanPos(r) {
+  function storedPlanPos(r) {
     const p = r && r.plan;
     if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) {
       return { x: Math.max(0, Math.round(p.x)), y: Math.max(0, Math.round(p.y)) };
@@ -40881,9 +41822,86 @@ import { initScreenTools } from './ai/screen-tools.js';
     }
     return null;
   }
+  /* One arrangement, two shapes. A picture tile is bigger than a colour one, so
+     the same coordinates overlap in one view or leave holes in the other. A
+     position therefore remembers the view it was made in (`plan.view`), and the
+     other view derives its own from it. Nothing derived is ever stored: switching
+     back shows exactly what was placed. */
+  let _planShown = new Map();   // rackId → where the board draws it, when not where it is stored
+  function rackPlanPos(r) {
+    return (r && _planShown.get(r.id)) || storedPlanPos(r);
+  }
+  // The view the arrangement was made in: the one of the rack placed last.
+  // null = made before this was recorded, so it is shown as stored.
+  function _planMadeIn() {
+    let top = null;
+    _planRacks().forEach(r => { if (storedPlanPos(r) && (!top || rackPlanZ(r) > rackPlanZ(top))) top = r; });
+    return top?.plan?.view || null;
+  }
+  /* `boxes` are the racks as arranged: position, size there (w, h) and how much
+     they grow in the view on screen (dw, dh). Whatever stands after a rack moves
+     by what that rack grew or shrank, so the gaps stay what the user left. */
+  function _planAdapt(boxes) {
+    const EPS = 2;
+    const cross = (a, as, b, bs) => a < b + bs - EPS && b < a + as - EPS;
+    const hits = (a, b) => cross(a.x, a.w, b.x, b.w) && cross(a.y, a.h, b.y, b.h);
+    const shift = (pos, size, grow, across, acrossSize) => {
+      const out = new Map();
+      const before = (s, r) => s !== r && s[pos] + s[size] <= r[pos] + EPS
+        && cross(s[across], s[acrossSize], r[across], r[acrossSize]);
+      const sorted = [...boxes].sort((a, b) => a[pos] - b[pos]);
+      for (let i = 0, j = 0; i < sorted.length; i = j) {
+        // Racks lined up on this axis move together, so they stay lined up.
+        while (j < sorted.length && sorted[j][pos] - sorted[i][pos] <= EPS) j++;
+        const line = sorted.slice(i, j);
+        // The closest neighbour keeps its gap; the others only forbid crowding.
+        let keep = 0, keptGap = Infinity, floor = -Infinity;
+        line.forEach(r => boxes.forEach(s => {
+          if (!before(s, r)) return;
+          if (boxes.some(t => before(s, t) && before(t, r))) return;   // a rack in between decides
+          const gap = r[pos] - s[pos] - s[size];
+          const move = out.get(s.id) + s[grow];
+          floor = Math.max(floor, move - Math.max(0, gap - 14));
+          if (gap < keptGap - EPS) { keptGap = gap; keep = move; }
+          else if (gap <= keptGap + EPS) keep = Math.max(keep, move);
+        }));
+        line.forEach(r => out.set(r.id, Math.max(keep, floor)));
+      }
+      return out;
+    };
+    const dx = shift("x", "w", "dw", "y", "h");
+    const dy = shift("y", "h", "dh", "x", "w");
+    // Racks standing corner to corner face each other on neither axis: if one
+    // grew onto another, it steps down below it.
+    const placed = [];
+    [...boxes].sort((a, b) => a.y - b.y || a.x - b.x).forEach(r => {
+      const n = { r, x: Math.max(0, r.x + dx.get(r.id)), y: Math.max(0, r.y + dy.get(r.id)), w: r.w + r.dw, h: r.h + r.dh };
+      let under;
+      while ((under = placed.find(p => hits(n, p) && !hits(r, p.r)))) n.y = under.y + under.h + 14;
+      placed.push(n);
+    });
+    return new Map(placed.map(n => [n.r.id, { x: n.x, y: n.y }]));
+  }
+  // Where the cards go in the view on screen, when the plan was made in the other one.
+  function _planAdapted(container) {
+    const view = $("invRackView"), madeIn = _planMadeIn(), now = _rackSlotView();
+    if (!view || !madeIn || madeIn === now) return new Map();
+    const cards = Array.from(container.children)
+      .map(el => ({ el, r: _planRack(el.dataset.rackId) }))
+      .filter(c => c.r && storedPlanPos(c.r));
+    const here = cards.map(c => _planFoot(c.el));
+    view.classList.toggle("rp-slotview-photo", madeIn === "photo");   // sizes as arranged
+    const there = cards.map(c => _planFoot(c.el));
+    view.classList.toggle("rp-slotview-photo", now === "photo");
+    if (here.some(f => !f.w)) return new Map();                       // view not on screen
+    return _planAdapt(cards.map((c, i) => ({
+      id: c.r.id, ...storedPlanPos(c.r), w: there[i].w, h: there[i].h,
+      dw: here[i].w - there[i].w, dh: here[i].h - there[i].h,
+    })));
+  }
   // The plan is opt-in: until the user has arranged something, the masonry runs
   // and nothing about the view changes.
-  function planInUse() { return state.racks.some(r => rackPlanPos(r)); }
+  function planInUse() { return _planRacks().some(r => rackPlanPos(r)); }
   function _planContainer() { return document.querySelector("#invRackView .rp-racks-col"); }
 
   /* Places every rack at its own coordinates. Racks without any (a new one, or
@@ -40895,9 +41913,12 @@ import { initScreenTools } from './ai/screen-tools.js';
     container.style.position = "relative";
     let bottom = 0, placedRight = 0;
     const orphans = [];
+    // Absolute first: the sizes read below are the cards' own.
+    Array.from(container.children).forEach(el => { el.style.position = "absolute"; });
+    _planShown = _planAdapted(container);
     Array.from(container.children).forEach(el => {
       const id = el.dataset.rackId;
-      const r = id ? state.racks.find(x => x.id === id) : null;
+      const r = id ? _planRack(id) : null;
       /* A card whose rack is gone from the list (deleted a moment ago, here or
          on another device, before the board was rebuilt) is not placed, and
          above all not ADOPTED: giving it a place wrote to the deleted rack and
@@ -40905,7 +41926,6 @@ import { initScreenTools } from './ai/screen-tools.js';
          at once, x 0 / 14 / 28 / 42: zero-width cards of a view not on screen). */
       if (id && !r) { el.style.display = "none"; return; }
       const pos = r ? rackPlanPos(r) : null;
-      el.style.position = "absolute";
       if (!pos) { orphans.push(el); return; }
       el.style.left = pos.x + "px";
       el.style.top  = pos.y + "px";
@@ -40920,13 +41940,18 @@ import { initScreenTools } from './ai/screen-tools.js';
        computed, which is correct: it is furniture of the view, not of the plan. */
     let x = 0;
     const y = bottom + (bottom ? 14 : 0);
+    /* A place is kept in the coordinates of the view the plan was made in; seen
+       from the other view, a newcomer is only drawn there until then. */
+    const madeIn = _planMadeIn();
+    const canAdopt = !madeIn || madeIn === _rackSlotView();
     orphans.forEach(el => {
       el.style.left = x + "px";
       el.style.top  = y + "px";
       const id = el.dataset.rackId;
-      if (id && !_planAdopting.has(id)) {
+      if (id && !canAdopt) _planShown.set(id, { x, y });   // so a drag starts from where it is drawn
+      if (id && canAdopt && !_planAdopting.has(id)) {
         _planAdopting.add(id);
-        saveRackPlanPos(id, x, y).finally(() => _planAdopting.delete(id));
+        saveRackPlanPos(id, x, y, nextPlanZ(), madeIn).finally(() => _planAdopting.delete(id));
       }
       x += el.offsetWidth + 14;
       placedRight = Math.max(placedRight, x);
@@ -40941,7 +41966,7 @@ import { initScreenTools } from './ai/screen-tools.js';
        alignment guides no matter how many times it has been moved. */
     Array.from(container.children)
       .filter(el => el.dataset.rackId)
-      .map(el => ({ el, z: rackPlanZ(state.racks.find(v => v.id === el.dataset.rackId)) }))
+      .map(el => ({ el, z: rackPlanZ(_planRack(el.dataset.rackId)) }))
       .sort((a, b) => a.z - b.z)
       .forEach((it, i) => { it.el.style.zIndex = String(i + 1); });
 
@@ -40983,14 +42008,26 @@ import { initScreenTools } from './ai/screen-tools.js';
     else layoutRacksMasonry();
   }
 
-  /* Persist a rack's place on the plan. Only `bento` is written, so
+  /* Persist a rack's place on the plan. Only `plan` is written, so
      `updateRack`'s shrink-orphaning pass — which keys off level/position/depth —
      stays out of the way. */
-  async function saveRackPlanPos(rackId, x, y, z = nextPlanZ()) {
+  async function saveRackPlanPos(rackId, x, y, z = nextPlanZ(), view = _rackSlotView()) {
+    const plan = view ? { x, y, z, view } : { x, y, z };
+    _planShown.delete(rackId);
+    if (rackId.startsWith(PRN_PLAN)) return _savePrinterRackPlan(rackId, plan);   // a machine's card
     const r = state.racks.find(v => v.id === rackId);
-    if (r) r.plan = { x, y, z };                      // optimistic: no render wait
-    try { await updateRack(rackId, { plan: { x, y, z } }); }
+    if (r) r.plan = plan;                             // optimistic: no render wait
+    try { await updateRack(rackId, { plan }); }
     catch (e) { if (e?.code !== "not-found") reportError("rack.plan.move", e); }   // a rack deleted meanwhile: nothing to place (#302)
+  }
+
+  /* Before a move: if the board on screen is not the one the plan was made in,
+     what is drawn becomes the plan, so the other racks stay where they are seen.
+     `state` is updated before this returns. */
+  function keepShownPlan() {
+    if (_planMadeIn() === _rackSlotView()) return Promise.resolve();
+    const shown = _planRacks().map(r => ({ id: r.id, pos: rackPlanPos(r), z: rackPlanZ(r) })).filter(c => c.pos);
+    return Promise.all(shown.map(c => saveRackPlanPos(c.id, c.pos.x, c.pos.y, c.z)));
   }
 
   /* Entering the plan for the first time freezes whatever the masonry had
@@ -41000,17 +42037,21 @@ import { initScreenTools } from './ai/screen-tools.js';
     const container = _planContainer();
     if (!container) return;
     const writes = [];
+    const view = _rackSlotView();
     let seedZ = 1;
+    _planShown = new Map();
     Array.from(container.children).forEach(el => {
       const id = el.dataset.rackId;
       if (!id) return;
       const x = Math.max(0, Math.round(parseFloat(el.style.left || "0")));
       const y = Math.max(0, Math.round(parseFloat(el.style.top  || "0")));
-      const r = state.racks.find(v => v.id === id);
+      const r = _planRack(id);
       if (!r) return;   // a card left over from a deleted rack: never written back (#302)
       const z = seedZ++;
-      r.plan = { x, y, z };
-      writes.push(updateRack(id, { plan: { x, y, z } }));
+      const plan = { x, y, z, view };
+      if (r._printer) { writes.push(_savePrinterRackPlan(id, plan)); return; }
+      r.plan = plan;
+      writes.push(updateRack(id, { plan }));
     });
     try { await Promise.all(writes); } catch (e) { reportError("rack.plan.seed", e); }
   }
@@ -41183,7 +42224,7 @@ import { initScreenTools } from './ai/screen-tools.js';
   }
   function planNeighbours(exceptId) {
     return planNeighboursIn(_planContainer(), "rackId",
-      id => { const r = state.racks.find(v => v.id === id); return r ? rackPlanPos(r) : null; },
+      id => { const r = _planRack(id); return r ? rackPlanPos(r) : null; },
       exceptId);
   }
   /* Only the card in your hand turns red. The cards it lands on are left alone:
@@ -41496,8 +42537,9 @@ import { initScreenTools } from './ai/screen-tools.js';
     // `onerror="this.remove()"` quietly drops the image cell if the URL fails
     // (cached URL no longer reachable, offline, etc.) — the tooltip then
     // reflows into the single-column layout without a broken-image icon.
+    // Framed in the spool's own colour, as the picture view's rack slots are.
     const matImgHtml = row.imgUrl
-      ? `<img class="rht-mat-img" src="${esc(row.imgUrl)}" alt="" onerror="this.remove()"/>`
+      ? `<span class="rht-mat-frame" style="background:${bg}"><img class="rht-mat-img" src="${esc(row.imgUrl)}" alt="" onerror="this.parentElement.remove()"/></span>`
       : "";
     return `
       <div class="rht-row">
@@ -41519,6 +42561,11 @@ import { initScreenTools } from './ai/screen-tools.js';
             <div class="rht-weight-bar"><div class="rht-weight-bar-fill" style="width:${pct}%;background:${fillBarColor(pct)}"></div></div>
           </div>
           ${locked ? `<div class="rht-locked"><span class="icon icon-lock icon-13"></span>${esc(t("rackPinnedTip"))}</div>` : ""}
+          ${(() => {   // #186 — out of its shelf and in a machine right now
+            const loc = spoolLoadedIn(row);
+            return loc ? `<div class="rht-locked rht-in-machine"><span class="icon icon-printer icon-13"></span>${esc(t("slotInMachine", {
+              slot: _loadedPlace(loc) }))}</div>` : "";
+          })()}
         </div>
       </div>
     `;
@@ -41648,8 +42695,12 @@ import { initScreenTools } from './ai/screen-tools.js';
       state.lang, state.friendView ? 1 : 0, _autoManageOn() ? 1 : 0,
       state.invLoading ? 1 : 0, state.racks.length, _rackSlotView(), racks, spools,
       _planEdit ? 1 : 0,
-      state.racks.map(r => { const p = rackPlanPos(r); return p ? `${r.id}@${p.x},${p.y}z${rackPlanZ(r)}` : r.id; }).join(","),
+      _rackPlanSig(),
+      _rackBoardMachines().map(_printerKey).join(","),
     ].join("§");
+  }
+  function _rackPlanSig() {
+    return _planRacks().map(r => { const p = storedPlanPos(r); return p ? `${r.id}@${p.x},${p.y}z${rackPlanZ(r)}${r.plan?.view || ""}` : r.id; }).join(",");
   }
 
   // ── Surgical slot patching ──────────────────────────────────────────────
@@ -41707,7 +42758,9 @@ import { initScreenTools } from './ai/screen-tools.js';
       unrankedFill.set(r.spoolId, _groupMemberCardInnerHTML(r, 72, { stackBackup: true })
         + (locked ? `<span class="icon icon-lock icon-12 rp-side-row-lock" aria-hidden="true"></span>` : ""));
     });
-    return { racksSig: _rackStructureSig(), slotByKey, storedSet, unrankedSet, unrankedFill };
+    // The machines' cards are part of the board: one added or gone is a rebuild.
+    const machSig = _rackBoardMachines().map(_printerKey).join(",");
+    return { racksSig: _rackStructureSig(), planSig: _rackPlanSig(), machSig, slotByKey, storedSet, unrankedSet, unrankedFill };
   }
   const _setsEqual = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
   // Returns true if it fully handled the change in place (caller then skips the
@@ -41717,11 +42770,25 @@ import { initScreenTools } from './ai/screen-tools.js';
     if (!prev) return false;
     // Eligible only when structure + membership are unchanged (counts constant).
     if (next.racksSig !== prev.racksSig) return false;
-    if (!_setsEqual(next.storedSet, prev.storedSet)) return false;
+    if (next.machSig !== prev.machSig) return false;
+    /* The stored set may change without the "not stored" list changing: a spool
+       going from a shelf into a machine's bay, or back (#186). The slots and every
+       count are patched below, so that move no longer rebuilds the whole view
+       (it flashed, once per Firestore echo). Anything that touches the "not
+       stored" list still takes the full path. */
     if (!_setsEqual(next.unrankedSet, prev.unrankedSet)) return false;
 
     const keys = new Set([...prev.slotByKey.keys(), ...next.slotByKey.keys()]);
     const bounced = [];
+    /* A spool going into a machine leaves its ghost in place, and coming back it
+       regains its colours there: same picture, only the ghost's fade moves — no
+       redraw, no bounce (#186). */
+    const ghosts = _rackGhosts();
+    const fade = cell => {
+      cell.classList.add("rp-slot--ghost-fade");
+      clearTimeout(cell._ghostFade);
+      cell._ghostFade = setTimeout(() => cell.classList.remove("rp-slot--ghost-fade"), 900);
+    };
     for (const key of keys) {
       const p = prev.slotByKey.get(key);
       const n = next.slotByKey.get(key);
@@ -41732,6 +42799,29 @@ import { initScreenTools } from './ai/screen-tools.js';
       );
       if (!cell) return false; // DOM out of sync → safer to full-rebuild
       const locked = cell.classList.contains("rp-slot--locked");
+      if (n && cell.classList.contains("rp-slot--ghost") && cell.dataset.ghostSpool === n.sid) {
+        fade(cell);
+        cell.classList.remove("rp-slot--ghost", "rp-slot--unusable");
+        delete cell.dataset.ghostSpool;
+        cell.classList.add("rp-slot--filled");
+        cell.classList.toggle("rp-slot--pinned", locked);
+        cell.dataset.spoolId = n.sid;
+        cell.draggable = !(readOnly || locked);
+        cell.removeAttribute("title");
+        // The ghost already shows this spool: its picture stays, only the fade moves.
+        _justPlacedSpools.delete(n.sid);
+        continue;
+      }
+      if (!n && p && ghosts.get(key)?.spoolId === p.sid) {
+        fade(cell);
+        cell.classList.remove("rp-slot--filled", "rp-slot--just-placed", "rp-slot--pinned");
+        cell.classList.add("rp-slot--ghost");
+        cell.dataset.ghostSpool = p.sid;
+        delete cell.dataset.spoolId;
+        cell.draggable = false;
+        cell.title = `[${cell.dataset.coord || ""}]`;
+        continue;
+      }
       if (n) {
         cell.classList.add("rp-slot--filled");
         cell.classList.toggle("rp-slot--pinned", locked);
@@ -41760,9 +42850,9 @@ import { initScreenTools } from './ai/screen-tools.js';
       const rid = key.slice(0, key.indexOf("|"));
       filledByRack.set(rid, (filledByRack.get(rid) || 0) + 1);
     }
+    let filledAll = 0, usableAll = 0;
     state.racks.forEach(rk => {
       const el = list.querySelector(`.rp-rack[data-rack-id="${CSS.escape(rk.id)}"] .rp-rack-count-num`);
-      if (!el) return;
       const lv = rk.level || 0, ps = rk.position || 0, dp = rackDepthOf(rk);
       let lockedEmpty = 0;
       (Array.isArray(rk.lockedSlots) ? rk.lockedSlots : []).forEach(k => {
@@ -41774,9 +42864,24 @@ import { initScreenTools } from './ai/screen-tools.js';
           : Array.from({ length: dp }, (_, i) => i);
         depths.forEach(kd => { if (!next.slotByKey.has(`${rk.id}|${kl}|${kp}|${kd}`)) lockedEmpty++; });
       });
-      const txt = `${filledByRack.get(rk.id) || 0}/${Math.max(0, lv * ps * dp - lockedEmpty)}`;
-      if (el.textContent !== txt) el.textContent = txt;
+      const usable = Math.max(0, lv * ps * dp - lockedEmpty);
+      filledAll += filledByRack.get(rk.id) || 0;
+      usableAll += usable;
+      const txt = `${filledByRack.get(rk.id) || 0}/${usable}`;
+      if (el && el.textContent !== txt) el.textContent = txt;
     });
+    // The overview's totals, which a spool in or out of a machine does move.
+    const statSlots = list.querySelector('.rv-stat[data-stat="slots"]');
+    if (statSlots) {
+      const strong = statSlots.querySelector(".rv-stat-num-strong"), soft = statSlots.querySelector(".rv-stat-num-soft");
+      if (strong) strong.textContent = String(filledAll);
+      if (soft) soft.textContent = String(usableAll);
+      const bar = statSlots.querySelector(".rv-stat-bar-fill");
+      if (bar) bar.style.width = (usableAll > 0 ? Math.round(filledAll / usableAll * 100) : 0) + "%";
+      statSlots.title = `${filledAll}/${usableAll} ${t("rackStatsSlots")}`;
+    }
+    const statEmpty = list.querySelector('.rv-stat[data-stat="empty"] .rv-stat-num');
+    if (statEmpty) statEmpty.textContent = String(Math.max(0, usableAll - filledAll));
     // Bounce-in the just-placed pucks, then strip the class (mirrors the full path).
     bounced.forEach((el, i) => {
       const delay = Math.min(i * 30, 1200);
@@ -41855,7 +42960,10 @@ import { initScreenTools } from './ai/screen-tools.js';
     // image reload → zero flicker. Falls back to a full rebuild for anything else
     // (rack added/resized/locked, spool added/removed/deleted, unranked changes).
     const _snapshot = _computeRackSnapshot();
+    const _planMoved = _lastRackSnapshot?.planSig !== _snapshot.planSig;
     if (_built && _tryPatchRackSlots(list, readOnly, _snapshot)) {
+      if (_planMoved) layoutRacks();   // placed elsewhere (another device): the patch moves no card
+      _markLoadedSpools();
       _lastRackViewSig = _sig;
       _lastRackSnapshot = _snapshot;
       return;
@@ -42248,7 +43356,7 @@ import { initScreenTools } from './ai/screen-tools.js';
 
     html += `
       <div class="rp-board">
-      <div class="rp-racks-scroll"><div class="rp-racks-col">${racksHTML || emptyHTML}</div></div>
+      <div class="rp-racks-scroll"><div class="rp-racks-col">${racksHTML ? racksHTML + (showcase || readOnly ? "" : _rackMachinesHtml()) : emptyHTML}</div></div>
       ${showcase ? "" : `
       <aside class="rp-side" id="rpUnranked">
         <div class="rp-side-head">
@@ -42299,6 +43407,10 @@ import { initScreenTools } from './ai/screen-tools.js';
     const _searchCaret = _searchWasFocused ? document.activeElement.selectionStart : null;
 
     list.innerHTML = html;
+    // #186 — the machines strip: drops onto bays, linked-bay clicks, badges.
+    _wireRackMachines();
+    _wireSlotLinks();
+    _markLoadedSpools();
 
     if (_searchWasFocused) {
       const _s = list.querySelector("#rpUnrackedSearch");
@@ -42559,7 +43671,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       itemSel: ".rp-rack[data-rack-id]",
       blockSel: ".rp-rack, .rp-rack-add",
       keyOf: el => el.dataset.rackId,
-      posOf: id => { const v = state.racks.find(n => n.id === id); return v ? rackPlanPos(v) : null; },
+      posOf: id => { const v = _planRack(id); return v ? rackPlanPos(v) : null; },
       zoomOf: () => _planZoom,
       sel: _rackSel, sync: _syncRackSelection, clear: _clearRackSelection,
     });
@@ -42669,7 +43781,9 @@ import { initScreenTools } from './ai/screen-tools.js';
            the mode exists to remove. */
         if (!_planEdit && !grip && !handle) return;
         if (!card) return;          // pressing bare board is the band's business
-        const r = state.racks.find(v => v.id === card.dataset.rackId);
+        // A bay of a machine's card is somewhere to drop a spool or click, not a handle.
+        if (!grip && !handle && e.target.closest(".pcs-slot")) return;
+        const r = _planRack(card.dataset.rackId);
         if (!r) return;
         /* Shift picks a rack up into the selection instead of moving it —
            in Arrange, where selecting several is a thing you can do at all. */
@@ -42696,7 +43810,7 @@ import { initScreenTools } from './ai/screen-tools.js';
         // under the pointer — that gap is what makes a group move as one shape
         // instead of collapsing onto the cursor.
         const followers = (grip || !_planEdit) ? [] : [..._rackSel].filter(id => id !== r.id).map(id => {
-          const v = state.racks.find(n => n.id === id);
+          const v = _planRack(id);
           const q = v ? rackPlanPos(v) : null;
           const el = container.querySelector(`.rp-rack[data-rack-id="${CSS.escape(id)}"]`);
           return (q && el) ? { id, el, dx: q.x - pos.x, dy: q.y - pos.y } : null;
@@ -42785,10 +43899,12 @@ import { initScreenTools } from './ai/screen-tools.js';
         if (gg.mode === "move") {
           const nx = gg.nx ?? gg.ox, ny = gg.ny ?? gg.oy;
           if (nx === gg.ox && ny === gg.oy) { layoutRacks(); return; }   // hand the layer back
+          const kept = keepShownPlan();
           // One shared z for the whole group, so a move never reshuffles which
           // rack of it sits above which.
           const z = nextPlanZ();
           await Promise.all([
+            kept,
             saveRackPlanPos(gg.r.id, nx, ny, z),
             ...gg.followers.map(f => saveRackPlanPos(f.id, Math.max(0, nx + f.dx), Math.max(0, ny + f.dy), z)),
           ]);
@@ -43145,8 +44261,10 @@ import { initScreenTools } from './ai/screen-tools.js';
         // "Snap into place" cue — skip when dropped back onto its own slot (no move).
         const _mv = state.rows.find(r => r.spoolId === sid);
         if (!_mv || _mv.rackId !== rackId || _mv.rackLevel !== level || _mv.rackPos !== pos || _mv.rackDepth !== dep) _soundRackMove();
+        const fromBay = _bayDragFor(sid);   // out of a machine, onto a shelf
         try { await assignSpoolToSlot(sid, rackId, level, pos, dep); }
         catch (err) { console.warn("[assignSpoolToSlot]", err.message); }
+        if (fromBay) await _unloadDraggedBay(fromBay);
       });
     });
 
@@ -43179,8 +44297,10 @@ import { initScreenTools } from './ai/screen-tools.js';
           document.body.classList.remove("autostore-on");
           const tgl = $("rpAutoManageToggle"); if (tgl) tgl.checked = false;
         }
+        const fromBay = _bayDragFor(sid);
         try { await unassignSpool(sid); }
         catch (err) { console.warn("[unassignSpool]", err.message); }
+        if (fromBay) await _unloadDraggedBay(fromBay);
       });
     }
 
@@ -43228,6 +44348,10 @@ import { initScreenTools } from './ai/screen-tools.js';
         e.preventDefault();
         const sid = e.dataTransfer.getData("text/plain");
         if (!sid) return;
+        // Out of a machine into empty space: the machine lets go of it and it
+        // lands in "Not stored" (a loaded spool holds no shelf).
+        const fromBay = _bayDragFor(sid);
+        if (fromBay) { _soundRackRemove(); await _unloadDraggedBay(fromBay); return; }
         const row = state.rows.find(r => r.spoolId === sid);
         if (!row || !row.rackId) return; // already unranked → no-op
         _soundRackRemove();  // "un-dock" cue — this is always a real un-rack here

@@ -412,13 +412,14 @@ function fansHtml(conn) {
 // The Canvas hub's trays, same card as the CC2's (cards.js) but read-only: no write command is
 // known over SDCP, so no edit sheet. Without a Canvas — or until it has answered — the lone
 // external arm is one "Ext." square, empty because SDCP does not say what it holds (same as the board).
-function filamentHtml(conn) {
+function filamentHtml(p, conn) {
   const slots = sdcpCanvasSlots(conn.data.canvas);
   if (!slots.length) {
     return `<section class="snap-block"><h4 class="snap-block-title">${ctx.esc(ctx.t('snapFilamentTitle'))}</h4><div class="snap-fil-grid snap-fil-grid--mono">
       <div class="snap-fil">
         <div class="snap-fil-tag">Ext.</div>
-        <div class="snap-fil-square snap-fil-square--empty"><span class="snap-fil-main">—</span></div>
+        ${(() => { const ph = ctx.slotBay?.(p, { external: true }) || '';   // the spool linked here (#186)
+          return `<div class="snap-fil-square snap-fil-square--empty">${ph}<span class="snap-fil-main">—</span></div>`; })()}
         <div class="snap-fil-meta"></div>
       </div></div></section>`;
   }
@@ -426,11 +427,12 @@ function filamentHtml(conn) {
   const cards = slots.map((s, i) => {
     const filled = !!s.color;
     const style = filled ? ` style="background:${ctx.esc(s.color)};color:${ctx.esc(ctx.snapTextColor(s.color))};"` : '';
+    const photo = ctx.slotBay?.(p, { canvasId: 0, trayId: i }) || '';   // the spool linked here (#186)
     return `
       <div class="snap-fil${trays[i]?.active ? ' snap-fil--active' : ''}">
         <div class="snap-fil-tag">S${i + 1}</div>
         <div class="snap-fil-square snap-fil-square--${filled ? 'filled' : 'empty'}"${style}>
-          <span class="snap-fil-main">${ctx.esc(s.material || ctx.t('snapNoFilament'))}</span>
+          ${photo}<span class="snap-fil-main">${ctx.esc(s.material || ctx.t('snapNoFilament'))}</span>
         </div>
         <div class="snap-fil-meta">
           ${s.vendor ? `<div class="snap-fil-vendor">${ctx.esc(s.vendor)}</div>` : ''}
@@ -446,7 +448,7 @@ export function sdcpLiveInner(p) {
   if (!conn) return `<div class="snap-empty"><span class="icon icon-cloud icon-18"></span><span>${ctx.esc(ctx.t('snapNoConnection'))}</span></div>`;
   const beta = betaBadgeHtml();
   if (conn.status !== 'connected') return beta;
-  return `${beta}${jobHtml(p, conn)}${fansHtml(conn)}${sdcpTempHtml(conn)}${filamentHtml(conn)}`;
+  return `${beta}${jobHtml(p, conn)}${fansHtml(conn)}${sdcpTempHtml(conn)}${filamentHtml(p, conn)}`;
 }
 
 export function sdcpLogInner(p) {

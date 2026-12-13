@@ -174,6 +174,9 @@ export function renderElegooTempCard(conn) {
     </section>`;
 }
 
+// The spool linked to tray i (#186), as the record keys it ({ canvasId: 0, trayId }).
+const _elgPhoto = (p, i) => ctx.slotBay?.(p, { canvasId: 0, trayId: i }) || '';
+
 export function renderElegooFilamentCard(p, conn) {
   const d = conn.data;
   const fils = Array.isArray(d.filaments) ? d.filaments : [];
@@ -200,7 +203,7 @@ export function renderElegooFilamentCard(p, conn) {
                title="${ctx.esc(ctx.t('snapFilEditableTip') || 'Edit filament')}">
             <div class="snap-fil-tag">Ext.</div>
             <div class="${squareCls}" style="${squareStyle}">
-              <span class="snap-fil-main">${ctx.esc(typeLbl)}</span>
+              ${_elgPhoto(p, 0)}<span class="snap-fil-main">${ctx.esc(typeLbl)}</span>
             </div>
             <div class="snap-fil-meta">
               <span class="snap-fil-status icon icon-edit icon-13" aria-hidden="true"></span>
@@ -237,7 +240,7 @@ export function renderElegooFilamentCard(p, conn) {
            title="${ctx.esc(ctx.t('snapFilEditableTip') || 'Edit filament')}">
         <div class="snap-fil-tag">${ctx.esc(slotTag)}</div>
         <div class="${squareCls}" style="${squareStyle}">
-          <span class="snap-fil-main">${ctx.esc(squareLabel)}</span>
+          ${_elgPhoto(p, i)}<span class="snap-fil-main">${ctx.esc(squareLabel)}</span>
         </div>
         <div class="snap-fil-meta">
           <span class="snap-fil-status icon icon-edit icon-13" aria-hidden="true"></span>

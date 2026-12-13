@@ -1863,6 +1863,28 @@ export function snapGetTempHtml(printer) {
   return (conn && conn.status === 'connected') ? renderSnapTempCard(conn) : "";
 }
 
+/* #186 — the spool the owner just linked to a bay, told to the machine the way
+   this brand's own filament sheet tells it: same command, same fields. `hw` is
+   the bay as the record keys it, `fil` the spool's material read from the
+   TigerTag tables ({ label, type, color "#RRGGBB", vendor, tempMin, tempMax,
+   bambuID, snapType, snapSubType }). Resolves to { ok, error }. */
+export async function snapWriteSlotFilament(printer, hw, fil) {
+  const conn = _snapConns.get(snapKey(printer));
+  if (!conn) return { ok: false, error: "offline" };
+  // Every named arg must be present, FILAMENT_SUBTYPE included (empty is fine).
+  const script = [
+    "SET_PRINT_FILAMENT_CONFIG",
+    `CONFIG_EXTRUDER=${Number(hw.extruder)}`,
+    `VENDOR=${snapSanitiseGcodeArg(fil.vendor) || "Generic"}`,
+    `FILAMENT_TYPE=${snapSanitiseGcodeArg(fil.snapType || fil.type) || "PLA"}`,
+    `FILAMENT_SUBTYPE=${snapSanitiseGcodeArg(fil.snapSubType || "")}`,
+    `FILAMENT_COLOR_RGBA=${snapColorToRgbaHex(fil.color)}`,
+  ].join(" ");
+  if (!snapSendGcode(conn, script)) return { ok: false, error: "offline" };
+  questBump("slotAssign", 1, { demo: printer.demo === true });
+  return { ok: true };
+}
+
 registerBrand('snapmaker', {
   /* Pause / resume / stop THIS printer, named explicitly. The panel's own
      buttons reach the same code through `_activePrinter` — the machine whose
@@ -1871,6 +1893,7 @@ registerBrand('snapmaker', {
   controlJob: (p, a) => { const c = snapGetConn(snapKey(p)); if (c) snapPrintControl(c, a); },
   getTempHtml:          snapGetTempHtml,
   getUnits:             snapGetUnits,
+  writeSlotFilament:    snapWriteSlotFilament,
   getSlots:             snapGetSlots,
   meta, schema, helper,
   renderJobCard:        renderSnapJobCard,

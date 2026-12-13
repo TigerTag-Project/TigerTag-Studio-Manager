@@ -161,6 +161,8 @@ export function renderAcuFilamentCard(_p, conn) {
     const notMounted = hasCfg && s?.status != null && s.status !== 5;
     const label   = (isEmpty || notMounted) ? ctx.t("snapNoFilament") : (s?.type || "—");
     const editAttrs = `data-acu-fil-edit="1" data-box-id="${boxId}" data-slot-id="${slotIdx}"`;
+    // The spool linked to this bay (#186), keyed as the record keys it.
+    const photo = ctx.slotBay?.(_p, { boxId, slotIndex: s?.index ?? slotIdx }) || "";
     let squareCls = "snap-fil-square";
     let squareStyle = "";
     if (notMounted) {
@@ -175,7 +177,7 @@ export function renderAcuFilamentCard(_p, conn) {
       <div class="snap-fil snap-fil--editable" ${editAttrs}>
         <div class="snap-fil-tag">${ctx.esc(tag)}</div>
         <div class="${squareCls}" style="${squareStyle}">
-          <span class="snap-fil-main">${ctx.esc(label)}</span>
+          ${photo}<span class="snap-fil-main">${ctx.esc(label)}</span>
         </div>
         <div class="snap-fil-meta">
           <span class="snap-fil-status icon icon-edit icon-13" aria-hidden="true"></span>

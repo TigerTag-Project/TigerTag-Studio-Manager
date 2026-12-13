@@ -341,21 +341,37 @@ users/
                                      seconds or three weeks old. Brand specifics are
                                      named fields (`bambuTrayInfoIdx`, `crealityRfid`),
                                      never a blob.
-                                     `loadedSpoolId` / `loadedTagUid` / `loadedAt` are
+                                     `loadedSpoolId` / `loadedTagUid` / `loadedAt` /
+                                     `loadedFromRack` ({ rackId, level, position,
+                                     depth }: the rack place the spool left — its
+                                     ghost stays there while free, and the spool goes
+                                     back to it when unloaded or replaced) are
                                      the one exception: what the USER wrote down —
                                      which spool of their inventory is loaded in the
                                      bay (`loadedTagUid` keeps the link alive across a
                                      delete-and-rescan of the doc, `loadedAt` is ms).
-                                     They live on the SLOT and never on the spool, so
-                                     the spool keeps its `rack` while it is loaded, and
+                                     They live on the SLOT and never on the spool:
                                      nothing derivable is stored on it — the spool
                                      card's badge is read back through the printers.
+                                     Loading a spool frees its rack place (`rack: null`
+                                     on the spool) and it is not "to store" while a bay
+                                     holds it — offline machine included; a machine
+                                     deleted takes its links with it, and the spool is
+                                     "to store" again.
                                      `syncPrinterUnits` carries them over untouched;
-                                     a LIVE reading of an empty bay clears them, but
-                                     only past a 60 s grace period (issue #186).
+                                     a LIVE reading clears them only when the bay was
+                                     seen holding filament since the link was made and
+                                     now is not, past a 60 s grace period — most
+                                     machines call a bay "empty" when they cannot read
+                                     the spool in it (issue #186).
                                      Vocabulary + rationale: docs/printer-storage-terms.md
             plan             map?      — where the machine's CARD sits on the printer
                                           board: { x, y, z } in board pixels.
+            rackPlan         map?      — where the machine's CARD sits on the Storage
+                                          board, among the racks: { x, y, z, view }, the
+                                          same shape as a rack's `plan` (issue #186). Kept
+                                          apart from `plan`: the two boards are arranged
+                                          independently.
             unitsPlan        map?      — where its units sit on that board WHEN GROUPED:
                                           { x, y, z }. Kept even while split, so grouping
                                           again finds the group where it was left.
@@ -443,6 +459,10 @@ users/
                                    a dash where they would run together: "B7-3")
         createdAt   timestamp
         lastUpdate  timestamp
+        plan        map?      — { x, y, z, view? }: where the rack stands on the storage
+                                plan (px), z = which rack is on top. `view` ("fill" |
+                                "photo") = the slot view it was placed in; the other
+                                view derives its positions from it, nothing more stored
         printer     map?      — set ONLY on a rack that IS a machine's feed bays
                                 (AMS / CFS / ACE / tool-changer): { brand, id, unit }.
                                 `id` is the printer device id; `unit` numbers the

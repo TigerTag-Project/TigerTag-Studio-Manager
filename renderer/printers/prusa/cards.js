@@ -135,14 +135,17 @@ export function renderPrusaStatusCard(conn) {
 export function renderPrusaFilamentCard(p, conn) {
   const fils = Array.isArray(conn.data?.filaments) ? conn.data.filaments : [];
   if (!fils.length) return "";
-  const cards = fils.map((f) => {
+  const kind = fils[0]?.slotKind;
+  const cards = fils.map((f, i) => {
     const has = !!(f.type || f.color);
+    // The spool linked to this bay (#186), keyed as prusaGetUnits keys it.
+    const photo = ctx.slotBay?.(p, kind === "mmu" ? { slot: i + 1 } : kind === "tool" ? { tool: i + 1 } : { external: true }) || "";
     const style = f.color ? `background:${ctx.esc(f.color)};color:${ctx.esc(ctx.snapTextColor(f.color))};` : "";
     return `
       <div class="snap-fil${f.isActive ? " snap-fil--active" : ""}">
         <div class="snap-fil-tag">${ctx.esc(f.label)}</div>
         <div class="snap-fil-square ${f.color ? "snap-fil-square--filled" : "snap-fil-square--empty"}" style="${style}">
-          <span class="snap-fil-main">${ctx.esc(has ? (f.type || "—") : "—")}</span>
+          ${photo}<span class="snap-fil-main">${ctx.esc(has ? (f.type || "—") : "—")}</span>
         </div>
         <div class="snap-fil-meta"><div class="snap-fil-sub">${ctx.esc(f.type || "—")}</div></div>
       </div>`;

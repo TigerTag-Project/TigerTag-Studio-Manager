@@ -77,6 +77,7 @@ registerPrinterPlugin({
 
   // the registry hooks every brand has
   controlJob(p, "pause"|"resume"|"stop"), getTempHtml(p), getSlots(p), getUnits(p),
+  writeSlotFilament(p, hw, fil),        // optional: a spool linked to a bay (#186), sent to it → { ok, error }
   renderJobCard, renderTempCard, renderFilamentCard, renderSettingsWidget,
 });
 ```

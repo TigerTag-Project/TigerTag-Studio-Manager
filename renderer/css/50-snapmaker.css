@@ -390,6 +390,20 @@
     margin: 0 auto;  /* keep the smaller square centered inside its flex card */
   }
   .snap-fil-square:hover { transform: translateY(-1px); }
+  /* A bay holding a spool you linked shows that spool's picture, in every
+     brand's side card, as on the storage plan (issue 186). */
+  .snap-fil-square:has(.pcs-slot-photo), .snap-fil-square:has(.bay-retry) { position: relative; }
+  .snap-fil-square .bay-retry { height: 46%; }
+  /* A loaded bay is grabbed to take its spool out (#186). */
+  .snap-fil-square:has(.slot-bay[data-spool-id]) { cursor: grab; }
+  /* Edge to edge: the square's own border frames it, no inner margin. */
+  .snap-fil-square .pcs-slot-photo {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; display: block;
+  }
+  .snap-fil-square:has(.pcs-slot-photo) .snap-fil-main { visibility: hidden; }
+  /* A spool dragged from the Storage view over a bay it can be loaded into. */
+  .snap-fil-square.is-drop { box-shadow: 0 0 0 3px var(--primary); transform: scale(1.06); }
   .snap-fil-square--empty {
     color: var(--muted);
     background-image: linear-gradient(135deg, var(--surface-2) 25%, transparent 25%, transparent 50%,

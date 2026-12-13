@@ -1746,6 +1746,36 @@ export function bambuGetTempHtml(printer) {
   return renderBambuTempCard(conn, heatedChamber);
 }
 
+/* #186 — the spool the owner just linked to a bay, told to the machine the way
+   this brand's own filament sheet tells it: same command, same fields. `hw` is
+   the bay as the record keys it, `fil` the spool's material read from the
+   TigerTag tables ({ label, type, color "#RRGGBB", vendor, tempMin, tempMax,
+   bambuID, snapType, snapSubType }). Resolves to { ok, error }. */
+export async function bambuWriteSlotFilament(printer, hw, fil) {
+  const conn = _bambuConns.get(bambuKey(printer));
+  if (!conn || conn.status !== 'connected') return { ok: false, error: 'offline' };
+  if (conn.cloud === true) return { ok: false, error: 'read-only' };   // the cloud link takes no filament command
+  if (!fil.bambuID) return { ok: false, error: 'no-profile' };
+  const amsId = Number(hw.amsId), trayId = Number(hw.trayId);
+  const isExt = amsId === 255;
+  _publish(conn, {
+    print: {
+      sequence_id: _nextSeq(),
+      command: 'ams_filament_setting',
+      ams_id:  isExt ? 255 : amsId,
+      tray_id: isExt ? 254 : trayId,
+      slot_id: isExt ? 0   : trayId,
+      tray_color:      fil.color.replace('#', '').toUpperCase().slice(0, 6) + 'FF',
+      nozzle_temp_min: fil.tempMin,
+      nozzle_temp_max: fil.tempMax,
+      tray_type:       fil.type,
+      tray_info_idx:   fil.bambuID,
+    },
+  });
+  questBump("slotAssign", 1, printer);
+  return { ok: true };
+}
+
 registerBrand('bambulab', {
   /* Pause / resume / stop THIS printer, named explicitly. The panel's own
      buttons reach the same code through `_activePrinter` — the machine whose
@@ -1760,6 +1790,7 @@ registerBrand('bambulab', {
   connModeSwitch:       { render: renderBambuModeSwitch, read: readBambuModeSwitch },
   getTempHtml:          bambuGetTempHtml,
   getUnits:             bambuGetUnits,
+  writeSlotFilament:    bambuWriteSlotFilament,
   getSlots:             bambuGetSlots,
   meta, schema, helper,
   renderJobCard:        renderBambuJobCard,

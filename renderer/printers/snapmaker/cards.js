@@ -124,6 +124,9 @@ export function renderSnapTempCard(conn) {
     </section>`;
 }
 
+// The spool linked to extruder E<i> (#186), as the record keys it ({ extruder: i - 1 }).
+const _snapPhoto = (p, i) => ctx.slotBay?.(p, { extruder: i - 1 }) || "";
+
 export function renderSnapFilamentCard(p, conn) {
   const d        = conn.data;
   const selMode  = conn._filSelectMode || null;   // "load" | "unload" | null
@@ -163,7 +166,7 @@ export function renderSnapFilamentCard(p, conn) {
           <div class="snap-fil-tag">E${i}</div>
           <div class="snap-fil-square${color ? "" : " snap-fil-square--empty"}"
                style="${color ? `background:${ctx.esc(color)};color:${ctx.esc(fg)};border-color:${ctx.esc(color)};` : ""}">
-            <span class="snap-fil-main">${ctx.esc(squareLabel)}</span>
+            ${_snapPhoto(p, i)}<span class="snap-fil-main">${ctx.esc(squareLabel)}</span>
           </div>
           <div class="snap-fil-meta">
             <span class="snap-fil-status icon ${fil.official ? "icon-eye-on snap-fil-status--locked" : "icon-edit"} icon-13"
@@ -248,7 +251,7 @@ export function renderSnapFilamentCard(p, conn) {
         <div class="snap-fil-tag">E${i}</div>
         <div class="snap-fil-square${color ? "" : " snap-fil-square--empty"}"
              style="${color ? `background:${ctx.esc(color)};color:${ctx.esc(fg)};border-color:${ctx.esc(color)};` : ""}">
-          <span class="snap-fil-main">${ctx.esc(squareLabel)}</span>
+          ${_snapPhoto(p, i)}<span class="snap-fil-main">${ctx.esc(squareLabel)}</span>
         </div>
         <div class="snap-fil-meta">
           <div class="snap-fil-vendor">${ctx.esc(fil.vendor || "—")}</div>
