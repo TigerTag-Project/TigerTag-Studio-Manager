@@ -1654,6 +1654,36 @@ export function ffgGetTempHtml(printer) {
   return (conn && conn.status === 'connected') ? renderFfgTempCard(conn) : "";
 }
 
+/* #186 — the spool the owner just linked to a bay, told to the machine the way
+   this brand's own filament sheet tells it: same command, same fields. `hw` is
+   the bay as the record keys it, `fil` the spool's material read from the
+   TigerTag tables ({ label, type, color "#RRGGBB", vendor, tempMin, tempMax,
+   bambuID, snapType, snapSubType }). Resolves to { ok, error }. */
+export async function ffgWriteSlotFilament(printer, hw, fil) {
+  const conn = _ffgConns.get(ffgKey(printer));
+  const base = ffgBaseUrl(printer.ip);
+  const bridge = window.electronAPI?.ffgHttpPost;
+  if (!conn || !base || typeof bridge !== "function") return { ok: false, error: "offline" };
+  // The record numbers the station's bays 1..n skipping the external arm; the
+  // wire wants that bay's own slotId.
+  const fils = Array.isArray(conn.data?.filaments) ? conn.data.filaments : [];
+  const station = fils.filter(f => f?.slotKind !== "ext");
+  const target = hw.external ? null : station[Number(hw.slot) - 1];
+  if (!hw.external && !target) return { ok: false, error: "no-slot" };
+  const rgb = ffgColorToHash(fil.color);
+  const payload = { ...ffgAuthBody(printer), payload: target
+    ? { cmd: "msConfig_cmd",   args: { slot: target.slotId || Number(hw.slot), mt: fil.type, rgb } }
+    : { cmd: "ipdMsConfig_cmd", args: { mt: fil.type, rgb } } };
+  try {
+    ffgLogPush(conn, "→", payload, `POST ${base}/control  ${payload.payload.cmd}`);
+    const resp = await bridge(`${base}/control`, payload);
+    ffgLogPush(conn, "←", resp);
+    if (resp && resp.code !== 0 && resp.code !== undefined) return { ok: false, error: String(resp.message || "refused") };
+  } catch (e) { return { ok: false, error: e?.message || "send-failed" }; }
+  questBump("slotAssign", 1, printer);
+  return { ok: true };
+}
+
 registerBrand('flashforge', {
   /* Pause / resume / stop THIS printer, named explicitly. The panel's own
      buttons reach the same code through `_activePrinter` — the machine whose
@@ -1662,6 +1692,7 @@ registerBrand('flashforge', {
   controlJob: (p, a) => ffgJobControl(p, a === 'stop' ? 'cancel' : a === 'resume' ? 'continue' : 'pause'),
   getTempHtml:          ffgGetTempHtml,
   getUnits:             ffgGetUnits,
+  writeSlotFilament:    ffgWriteSlotFilament,
   getSlots:             ffgGetSlots,
   meta, schema, helper,
   renderJobCard:        renderFfgJobCard,

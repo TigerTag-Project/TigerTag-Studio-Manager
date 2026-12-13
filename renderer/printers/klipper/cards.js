@@ -147,7 +147,10 @@ export function renderKlipperFilamentCard(p, conn) {
   const fils = conn.data?.filaments || [];
   if (!fils.length) return "";
   const needsMacro = klipperNeedsMacro(conn);
+  // Keyed as the plugin's getUnits keys a bay: by its key when there are several.
+  const several = conn.data.slotSystem === "mmu" || conn.data.slotSystem === "afc" || fils.length > 1;
   const cards = fils.map(f => {
+    const photo = ctx.slotBay?.(p, several ? { slot: f.key } : { external: true }) || "";   // the spool linked here (#186)
     const style = f.color ? `background:${ctx.esc(f.color)};color:${ctx.esc(ctx.snapTextColor(f.color))};` : "";
     const main = f.empty ? "—" : (f.material || (f.unknown ? "?" : "—"));
     // A Happy Hare gate, an AFC lane or an extruder with the TigerTag macro keeps its
@@ -160,7 +163,7 @@ export function renderKlipperFilamentCard(p, conn) {
       <div class="snap-fil${f.isActive ? " snap-fil--active" : ""}${edit}">
         <div class="snap-fil-tag">${ctx.esc(f.label)}</div>
         <div class="snap-fil-square ${f.color ? "snap-fil-square--filled" : "snap-fil-square--empty"}" style="${style}">
-          <span class="snap-fil-main">${ctx.esc(main)}</span>
+          ${photo}<span class="snap-fil-main">${ctx.esc(main)}</span>
         </div>
         <div class="snap-fil-meta"><div class="snap-fil-sub">${ctx.esc(f.tool || f.material || "—")}</div></div>
       </div>`;

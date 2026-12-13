@@ -1494,6 +1494,7 @@ function renderCreFilamentCard(p, conn) {
     const isSel       = hasFilament && selKey === key;
     const squareCls   = color ? "" : (unknown ? " snap-fil-square--unknown" : " snap-fil-square--empty");
     const mainLbl     = unknown ? "?" : typeLbl;
+    const photo       = ctx.slotBay?.(p, { boxId, slotId: slotIdx }) || "";   // the spool linked here (#186)
     return `
     <div class="snap-fil${hasFilament ? " snap-fil--selectable" : ""}${isSel ? " snap-fil--checked" : ""}"
          ${hasFilament ? 'data-cre-fil-select="1"' : ""}
@@ -1502,7 +1503,7 @@ function renderCreFilamentCard(p, conn) {
       <div class="snap-fil-tag">${ctx.esc(label)}</div>
       <div class="snap-fil-square${squareCls}"
            style="${color ? `background:${ctx.esc(color)};color:${ctx.esc(fg)};border-color:${ctx.esc(color)};` : ""}">
-        <span class="snap-fil-main">${ctx.esc(mainLbl)}</span>
+        ${photo}<span class="snap-fil-main">${ctx.esc(mainLbl)}</span>
       </div>
       <div class="snap-fil-meta">
         ${rfidLocked ? "" : `<button type="button" class="snap-fil-edit-btn" data-cre-fil-edit="1"
@@ -1941,6 +1942,33 @@ export function creGetTempHtml(printer) {
   return (conn && conn.status === 'connected') ? renderCreTempCard(conn) : "";
 }
 
+/* #186 — the spool the owner just linked to a bay, told to the machine the way
+   this brand's own filament sheet tells it: same command, same fields. `hw` is
+   the bay as the record keys it, `fil` the spool's material read from the
+   TigerTag tables ({ label, type, color "#RRGGBB", vendor, tempMin, tempMax,
+   bambuID, snapType, snapSubType }). Resolves to { ok, error }. */
+export async function creWriteSlotFilament(printer, hw, fil) {
+  const conn = _creConns.get(creKey(printer));
+  if (!conn?.ws || conn.ws.readyState !== WebSocket.OPEN) return { ok: false, error: "offline" };
+  const meta = creGetMaterialMeta(fil.label);
+  const mat = resolveCrealityMaterial({
+    vendor: fil.vendor || "Generic", label: fil.label, dbRecord: meta.record, library: conn.data?.materialLibrary,
+  });
+  const cmd = buildModifyMaterialFrame({
+    id: Number(hw.slotId), boxId: Number(hw.boxId),
+    rfid: mat.rfid, type: mat.type, vendor: mat.vendor, name: mat.name,
+    color: "#0" + fil.color.replace("#", "").toLowerCase().slice(0, 6),   // #0rrggbb
+    minTemp: meta.minTemp, maxTemp: meta.maxTemp, pressure: meta.pressure,
+    selected: 1, percent: 100, editStatus: 1, state: 1,
+  });
+  try {
+    creLogPush(conn, "→", cmd);
+    conn.ws.send(cmd);
+  } catch (e) { return { ok: false, error: e?.message || "send-failed" }; }
+  questBump("slotAssign", 1, printer);
+  return { ok: true };
+}
+
 registerBrand('creality', {
   /* Pause / resume / stop THIS printer, named explicitly. The panel's own
      buttons reach the same code through `_activePrinter` — the machine whose
@@ -1949,6 +1977,7 @@ registerBrand('creality', {
   controlJob: (p, a) => (a === 'stop' ? creActionStop(p) : creActionPause(p)),
   getTempHtml:          creGetTempHtml,
   getUnits:             creGetUnits,
+  writeSlotFilament:    creWriteSlotFilament,
   getSlots:             creGetSlots,
   meta, schema, helper,
   renderJobCard:        renderCreJobCard,

@@ -235,12 +235,14 @@ export function renderBambuFilamentCard(_p, conn) {
     // "chip not read" in the slicers (#270).
     const label  = isEmpty ? ctx.t("snapNoFilament") : (t?.type || "—");
     const editAttrs = ro ? "" : `data-bbl-fil-edit="1" data-ams-id="${amsId ?? 255}" data-tray-id="${trayId ?? 254}"`;
+    // The spool linked to this bay (#186), with the same coordinates the record keeps.
+    const photo = ctx.slotBay?.(_p, { amsId: Number(amsId ?? 255), trayId: Number(trayId ?? 254) }) || "";
     return `
       <div class="snap-fil${ro ? "" : " snap-fil--editable"}${active ? " snap-fil--active" : ""}" ${editAttrs}>
         <div class="snap-fil-tag">${ctx.esc(tag)}</div>
         <div class="snap-fil-square${color ? "" : " snap-fil-square--empty"}"
              style="${color ? `background:${ctx.esc(color)};color:${ctx.esc(fg)};border-color:${ctx.esc(color)};` : ""}">
-          <span class="snap-fil-main">${ctx.esc(label)}</span>
+          ${photo}<span class="snap-fil-main">${ctx.esc(label)}</span>
         </div>
         <div class="snap-fil-meta">
           ${ro ? "" : `<span class="snap-fil-status icon icon-edit icon-13" aria-hidden="true"></span>`}

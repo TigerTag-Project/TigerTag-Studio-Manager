@@ -1664,6 +1664,41 @@ export function elegooGetTempHtml(printer) {
   return (conn && conn.status === 'connected') ? renderElegooTempCard(conn) : "";
 }
 
+/* #186 — the spool the owner just linked to a bay, told to the machine the way
+   this brand's own filament sheet tells it: same command, same fields. `hw` is
+   the bay as the record keys it, `fil` the spool's material read from the
+   TigerTag tables ({ label, type, color "#RRGGBB", vendor, tempMin, tempMax,
+   bambuID, snapType, snapSubType }). Resolves to { ok, error }. */
+export async function elegooWriteSlotFilament(printer, hw, fil) {
+  if (sdcpIsPrinter(printer)) return { ok: false, error: "unsupported" };
+  const conn = _elegooConns.get(elegooKey(printer));
+  if (!conn) return { ok: false, error: "offline" };
+  const trayIdx = Number(hw.trayId) || 0;
+  const cur = conn.data?.filaments?.[trayIdx] || {};
+  const preset = ELG_MATERIAL_PRESETS[fil.label];
+  const isMono = conn.data?._canvasConnected === false;
+  const method = isMono ? 1055 : 2003;
+  const payload = {
+    canvas_id:         0,
+    tray_id:           cur.trayId ?? trayIdx,
+    brand:             fil.vendor || "Generic",
+    filament_type:     preset?.main || fil.type,
+    filament_name:     fil.label,
+    filament_code:     cur.code || "0x0000",
+    filament_color:    fil.color.toUpperCase().slice(0, 7),
+    filament_min_temp: preset?.tempMin ?? fil.tempMin ?? 190,
+    filament_max_temp: preset?.tempMax ?? fil.tempMax ?? 230,
+  };
+  try {
+    elgLogPush(conn, "→", payload, `→ method:${method} tray:${payload.tray_id}`);
+    _elgPublish(conn, method, payload);
+  } catch (e) { return { ok: false, error: e?.message || "send-failed" }; }
+  const connKey = conn.key;
+  setTimeout(() => { const c = _elegooConns.get(connKey); if (c) _elgPublish(c, isMono ? 1061 : 2005, {}); }, 1000);
+  questBump("slotAssign", 1, printer);
+  return { ok: true };
+}
+
 registerBrand('elegoo', {
   /* Pause / resume / stop THIS printer, named explicitly. The panel's own
      buttons reach the same code through `_activePrinter` — the machine whose
@@ -1674,6 +1709,7 @@ registerBrand('elegoo', {
     if (c) _elgPublish(c, a === 'pause' ? 1021 : a === 'resume' ? 1023 : 1022, {}); },
   getTempHtml:          elegooGetTempHtml,
   getUnits:             elegooGetUnits,
+  writeSlotFilament:    elegooWriteSlotFilament,
   getSlots:             elegooGetSlots,
   meta, schema, helper,
   // CC1 (SDCP) needs only its IP — no serial, no access code (see settings.js).

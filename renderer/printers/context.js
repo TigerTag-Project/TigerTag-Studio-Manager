@@ -56,6 +56,24 @@ export const ctx = {
   // { ok }; opts { demo }. Bound to snapmaker's openFilamentEditSheet() in inventory.js.
   openFilamentEditSheet: (_fil, _onSave, _opts) => {},
 
+  /* Which inventory spool is loaded in a slot (#186). `hw` is the brand's own
+     coordinate for the bay it has open — the same object it already records as
+     the slot's `hw` ({ amsId, trayId }, { boxId, slotId }, { extruder }…).
+     `pickSpool` opens the inventory picker and resolves to a spool row or null.
+     All four are bound in inventory.js. */
+  slotSpool:      (_printer, _hw) => null,
+  // What a bay square of the side card carries for #186, dropped inside the
+  // square as is: the bay's address (so a spool dragged from the Storage view
+  // can be dropped on it) and the linked spool's picture, if any.
+  slotBay:        (_printer, _hw) => "",
+  linkSlotSpool:  async (_printer, _hw, _row) => ({ ok: false, error: "not-wired" }),
+  clearSlotSpool: async (_printer, _hw) => ({ ok: false, error: "not-wired" }),
+  pickSpool:      async (_opts) => null,
+  // Whether `hw` names a bay the record actually holds — what a sheet asks
+  // before drawing the line, so a caller that guessed the coordinates wrong
+  // shows nothing rather than a control that cannot write.
+  hasSlot:        (_printer, _hw) => false,
+
   // Add-flow bridge — populated by inventory.js. Used by brand add-flow
   // modules to open the global Printer Settings modal and return to the
   // brand picker without creating circular imports.

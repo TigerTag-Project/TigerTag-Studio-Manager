@@ -1412,6 +1412,52 @@ function _bblUpdateSummary() {
   if (matVal) matVal.textContent = label;
   const colorDot = $('bblColorTriggerVal');
   if (colorDot) colorDot.style.background = _bblSelColor || 'transparent';
+  _bblUpdateSpoolLine();
+}
+
+/* ── Which spool of the inventory is loaded here (#186) ────────────────────
+   The machine is told a colour and a material; WHICH physical spool that is is
+   the owner's own record, kept on the slot in the printer's document — the
+   spool itself never leaves its rack. The line is the same one every brand
+   draws, fed by the shared picker, so there is one way to name a spool. */
+function _bblSlotHw() {
+  return _bblFilEdit ? { amsId: _bblFilEdit.amsId, trayId: _bblFilEdit.trayId } : null;
+}
+function _bblUpdateSpoolLine() {
+  const val = $('bblSpoolTriggerVal');
+  if (!val) return;
+  const link = _bblFilEdit ? ctx.slotSpool?.(_bblFilEdit.printer, _bblSlotHw()) : null;
+  // Only a bay the record actually holds gets a line: a sheet opened on a slot
+  // the printer never reported would otherwise offer a control that cannot write.
+  if (!_bblFilEdit || !ctx.hasSlot?.(_bblFilEdit.printer, _bblSlotHw())) {
+    const btn0 = $('bblSpoolTrigger');
+    if (btn0) btn0.hidden = true;
+    return;
+  }
+  const btn0 = $('bblSpoolTrigger');
+  if (btn0) btn0.hidden = false;
+  const r = link?.row;
+  val.textContent = r
+    ? [r.material, r.colorName].filter(Boolean).join(' · ')
+    : (link?.loadedTagUid || ctx.t('slotSheetNone'));
+  val.classList.toggle('is-set', !!link);
+  const btn = $('bblSpoolTrigger');
+  if (btn) btn.setAttribute('aria-label', ctx.t('slotSheetTip'));
+}
+async function _bblPickSpool() {
+  if (!_bblFilEdit) return;
+  const hw = _bblSlotHw();
+  const res = await ctx.pickSpool?.({ title: ctx.t('slotSheetSpool'), noneLabel: ctx.t('slotSheetClear') });
+  if (!res || res.cancelled) return;
+  const out = res.none
+    ? await ctx.clearSlotSpool?.(_bblFilEdit.printer, hw)
+    : await ctx.linkSlotSpool?.(_bblFilEdit.printer, hw, res.row);
+  if (out && out.ok === false) {
+    console.warn('[BBL] slot link failed:', out.error);
+    return;
+  }
+  _bblUpdateSpoolLine();
+  ctx.onPrintersViewChange?.();
 }
 
 function _bblOpenColorSheet() {
@@ -1490,6 +1536,7 @@ $('bblFilEditClose')?.addEventListener('click', closeBambuFilamentEdit);
 
 $('bblColorTrigger')?.addEventListener('click', _bblOpenColorSheet);
 $('bblMaterialTrigger')?.addEventListener('click', _bblOpenFilamentSheet);
+$('bblSpoolTrigger')?.addEventListener('click', _bblPickSpool);
 
 $('bblColorBack')?.addEventListener('click', () => { _bblUpdateSummary(); _bblCloseColorSheet(); });
 $('bblColorClose')?.addEventListener('click', () => { _bblUpdateSummary(); _bblCloseColorSheet(); });
@@ -1699,6 +1746,36 @@ export function bambuGetTempHtml(printer) {
   return renderBambuTempCard(conn, heatedChamber);
 }
 
+/* #186 — the spool the owner just linked to a bay, told to the machine the way
+   this brand's own filament sheet tells it: same command, same fields. `hw` is
+   the bay as the record keys it, `fil` the spool's material read from the
+   TigerTag tables ({ label, type, color "#RRGGBB", vendor, tempMin, tempMax,
+   bambuID, snapType, snapSubType }). Resolves to { ok, error }. */
+export async function bambuWriteSlotFilament(printer, hw, fil) {
+  const conn = _bambuConns.get(bambuKey(printer));
+  if (!conn || conn.status !== 'connected') return { ok: false, error: 'offline' };
+  if (conn.cloud === true) return { ok: false, error: 'read-only' };   // the cloud link takes no filament command
+  if (!fil.bambuID) return { ok: false, error: 'no-profile' };
+  const amsId = Number(hw.amsId), trayId = Number(hw.trayId);
+  const isExt = amsId === 255;
+  _publish(conn, {
+    print: {
+      sequence_id: _nextSeq(),
+      command: 'ams_filament_setting',
+      ams_id:  isExt ? 255 : amsId,
+      tray_id: isExt ? 254 : trayId,
+      slot_id: isExt ? 0   : trayId,
+      tray_color:      fil.color.replace('#', '').toUpperCase().slice(0, 6) + 'FF',
+      nozzle_temp_min: fil.tempMin,
+      nozzle_temp_max: fil.tempMax,
+      tray_type:       fil.type,
+      tray_info_idx:   fil.bambuID,
+    },
+  });
+  questBump("slotAssign", 1, printer);
+  return { ok: true };
+}
+
 registerBrand('bambulab', {
   /* Pause / resume / stop THIS printer, named explicitly. The panel's own
      buttons reach the same code through `_activePrinter` — the machine whose
@@ -1713,6 +1790,7 @@ registerBrand('bambulab', {
   connModeSwitch:       { render: renderBambuModeSwitch, read: readBambuModeSwitch },
   getTempHtml:          bambuGetTempHtml,
   getUnits:             bambuGetUnits,
+  writeSlotFilament:    bambuWriteSlotFilament,
   getSlots:             bambuGetSlots,
   meta, schema, helper,
   renderJobCard:        renderBambuJobCard,

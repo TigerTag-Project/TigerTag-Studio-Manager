@@ -116,7 +116,12 @@ export function openKlipperFilamentEdit(printer, key) {
         if (res.ok) questBump("slotAssign", 1, printer);
         return res;
       },
-      { demo: printer.demo === true });
+      { demo: printer.demo === true,
+        // #186 — the bay this sheet edits, named the way the record already
+        // names it (`plugin.js` writes `hw: { slot: s.key }`). The line only
+        // draws if that bay resolves, so a key the record does not hold leaves
+        // the sheet exactly as it was.
+        printer, hw: { slot: key } });
   }
   ensureSheet();
   _edit = { printer, key, material: slot.material || "PLA", color: (slot.color || "#FFFFFF").toUpperCase() };

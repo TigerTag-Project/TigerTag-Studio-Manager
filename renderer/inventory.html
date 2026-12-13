@@ -915,6 +915,15 @@
       <input type="hidden" id="sfeColorInput" value="#ff5722"/>
 
       <div class="sfe-error" id="sfeError" hidden></div>
+
+      <!-- Which spool of the inventory is loaded here (#186). Hidden unless the
+           caller named the bay — a plugin that opened this sheet without
+           coordinates has nowhere to write the link. -->
+      <button type="button" class="sfe-line" id="sfeSpoolLine" hidden>
+        <span class="sfe-line-lbl" data-i18n="slotSheetSpool">Spool loaded here</span>
+        <span class="sfe-line-val" id="sfeSpoolVal">—</span>
+        <span class="sfe-line-chev icon icon-chevron-r icon-13"></span>
+      </button>
     </div>
 
     <div class="sfe-footer">
@@ -1311,6 +1320,14 @@
     <button type="button" class="sfe-line" id="bblColorTrigger">
       <span class="sfe-line-lbl" data-i18n="snapFilEditColor">Color</span>
       <span class="sfe-line-color-dot" id="bblColorTriggerVal"></span>
+      <span class="sfe-line-chev icon icon-chevron-r icon-13"></span>
+    </button>
+    <!-- Line 3: which spool of the inventory is loaded here (#186). Separate
+         from the two lines above on purpose: the machine is told a colour and a
+         material, while WHICH physical spool that is is the owner's own record. -->
+    <button type="button" class="sfe-line" id="bblSpoolTrigger" hidden>
+      <span class="sfe-line-lbl" data-i18n="slotSheetSpool">Spool loaded here</span>
+      <span class="sfe-line-val" id="bblSpoolTriggerVal">—</span>
       <span class="sfe-line-chev icon icon-chevron-r icon-13"></span>
     </button>
   </div>

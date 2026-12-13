@@ -464,22 +464,21 @@
     flex: 1; min-width: 0;
     display: flex; flex-direction: column;
   }
-  /* Material thumbnail (TigerTag+ url_img) — left column, takes the full
-     height of the tooltip card via `align-self: stretch`. Width is fixed at
-     72 px (visually balanced against the typical right-column content);
-     `object-fit: contain` keeps the full product shot visible regardless of
-     its native aspect ratio. `min-height` prevents the image from collapsing
-     when the right column is very short. */
+  /* Material thumbnail (TigerTag+ url_img) — left column, a 72 px square
+     centred against the right column, framed in the spool's own colour like
+     the picture view's rack slots (the frame carries `colorBg(row)`). Square,
+     not stretched to the card's height: the product shots are square. */
+  #rackHoverTip .rht-mat-frame {
+    height: 72px; width: auto; aspect-ratio: 1;
+    align-self: center; flex-shrink: 0;
+    padding: 5px; border-radius: 9px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12), 0 1px 3px rgba(0, 0, 0, .16);
+  }
   #rackHoverTip .rht-mat-img {
-    width: 72px;
-    align-self: stretch;
-    min-height: 72px;
-    flex-shrink: 0;
-    border-radius: 8px;
-    object-fit: contain;
-    background: var(--ink-06);
-    border: 1px solid rgba(0, 0, 0, .12);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
+    display: block; height: 100%; width: auto; aspect-ratio: 1;
+    border-radius: 5px;
+    object-fit: cover;
+    background: var(--surface);
   }
   /* Mini puck preview — same proportion as the rack slots */
   #rackHoverTip .rht-puck {
@@ -1471,7 +1470,58 @@
   /* Both axes scroll: with racks placed by hand the plan is as likely to run
      off to the right as off the bottom. The wheel scrolls it, holding the wheel
      button pans it, and thin bars (below) show where you are. */
-  .rp-racks-scroll { flex: 1; min-width: 0; overflow: auto; overscroll-behavior: contain; }
+  .rp-racks-scroll { flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+  /* A machine on the storage plan (issue 186): a rack card holding the
+     machine's picture and its bays, placed and moved like a rack. */
+  /* Its bays are the size of a rack slot, in both views: a 32 px box in the
+     colour view, a 64 px square in the picture view. */
+  .rp-rack--machine { --pcs-size: 32px; --pcs-gap: 4px; }
+  /* A click opens the machine's side card. */
+  .rp-racks-scroll .rp-rack.rp-rack--machine { cursor: pointer; transition: border-color .15s; }
+  .rp-racks-scroll .rp-rack.rp-rack--machine:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); }
+  .rp-rack--machine .pcs-slot { aspect-ratio: 3 / 5; }
+  .rp-slotview-photo .rp-rack--machine { --pcs-size: 64px; --pcs-gap: 6px; }
+  .rp-slotview-photo .rp-rack--machine .pcs-slot { aspect-ratio: 1 / 1; }
+  .rp-mach-body { display: flex; align-items: flex-start; gap: 12px; }
+  .rp-mach-img { height: 76px; width: auto; flex-shrink: 0; object-fit: contain; }
+  .rp-mach-units { display: flex; flex-direction: column; min-width: 0; }
+  .rp-mach-units .printer-card-slots { margin-top: 0; }
+  .rp-mach-none { align-self: center; max-width: 170px; font-size: 12px; line-height: 1.35; color: var(--muted); }
+  /* Off: still drawn with the bays it last reported, greyed like the printer board's. */
+  .rp-rack--machine.is-offline .rp-mach-body { opacity: .55; filter: saturate(.4); }
+  /* While a spool is being dragged the machines light up as places it can go. */
+  body.is-dragging-spool .rp-rack--machine { border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); }
+  /* A spool that is in a machine right now keeps its shelf; a small printer
+     badge in its corner says it is out (issue 186). */
+  .rp-slot--filled.is-in-machine:not(.rp-slot--pinned)::after,
+  .rp-side-row.is-in-machine::after {
+    content: ""; position: absolute; top: 3px; left: 3px; z-index: 3;
+    height: 17px; width: auto; aspect-ratio: 1; border-radius: 50%;
+    background: var(--primary);
+    -webkit-mask: url('../../assets/svg/icons/icon_printer.svg') center / 11px no-repeat, linear-gradient(var(--primary) 0 0);
+            mask: url('../../assets/svg/icons/icon_printer.svg') center / 11px no-repeat, linear-gradient(var(--primary) 0 0);
+    -webkit-mask-composite: xor;
+            mask-composite: exclude;
+    pointer-events: none;
+  }
+  .rp-side-row.is-in-machine { position: relative; }
+  /* The ghost of a spool that is in a machine, in the place it left: faded,
+     dashed, still a free slot — dropping anything there takes it. */
+  .rp-slot.rp-slot--ghost { border-style: dashed; border-color: var(--border-strong); }
+  .rp-slot.rp-slot--ghost > * { opacity: .32; filter: saturate(.6); }
+  /* Going into a machine or coming back, the picture fades to its ghost and
+     back in place rather than being redrawn. */
+  .rp-slot.rp-slot--ghost-fade > * { transition: opacity .8s ease, filter .8s ease; }
+  .rp-slot.rp-slot--ghost-fade { transition: border-color .8s ease; }
+  .rp-slot.rp-slot--ghost::after {
+    content: ""; position: absolute; top: 3px; left: 3px; z-index: 3;
+    height: 15px; width: auto; aspect-ratio: 1; border-radius: 50%;
+    background: var(--muted);
+    -webkit-mask: url('../../assets/svg/icons/icon_printer.svg') center / 10px no-repeat, linear-gradient(var(--muted) 0 0);
+            mask: url('../../assets/svg/icons/icon_printer.svg') center / 10px no-repeat, linear-gradient(var(--muted) 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    pointer-events: none;
+  }
   /* The empty board reads as draggable, because it is. Cards set their own
      cursors on top of this. */
   .rp-racks-scroll { cursor: grab; }

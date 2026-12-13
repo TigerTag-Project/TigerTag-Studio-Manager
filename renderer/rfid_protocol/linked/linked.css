@@ -159,6 +159,11 @@
 .lc-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: min-content; align-content: start; gap: 8px; overflow: auto; padding: 2px; scrollbar-width: none; }
 .lc-grid::-webkit-scrollbar { display: none; }
 .lc-spool.is-loading { opacity: .5; pointer-events: none; }
+/* "No spool here" (issue 186) — the pick grid's first row when the caller can be told
+   there is none. It is a choice about the SLOT, not a material, so it does not
+   wear a spool card's shape: one quiet line, spanning the grid. */
+.lc-spool-none { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px; border-radius: 10px; border: 1px dashed var(--border-strong); background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color .15s, color .15s, background .15s; }
+.lc-spool-none:hover { border-color: var(--primary); color: var(--primary-text); background: var(--primary-soft); }
 .lc-grid-empty { grid-column: 1 / -1; margin: 12px 0; font-size: 13px; color: var(--muted); text-align: center; }
 .lc-filters { display: flex; gap: 8px; margin-bottom: 8px; }
 .lc-filters .lc-qbox { flex: 1; }

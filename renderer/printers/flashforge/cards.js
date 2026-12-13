@@ -302,6 +302,11 @@ export function renderFfgFilamentCard(p, conn) {
       : fil.slotKind === "ms"
       ? `1${"ABCD"[(slotId - 1) | 0] || ""}`
       : "E1";
+    // The spool linked to this bay (#186), keyed as ffgGetUnits keys it: the
+    // external arm, or the n-th bay of the station counting non-external ones.
+    const photo = ctx.slotBay?.(p, fil.slotKind === "ext"
+      ? { external: true }
+      : { slot: fils.slice(0, i + 1).filter(f => f?.slotKind !== "ext").length }) || "";
     // Per-tool nozzle temperature now lives in the Temperature block (T1…Tn
     // pills, like Snapmaker) — not duplicated on the filament card.
     filCards.push(`
@@ -313,7 +318,7 @@ export function renderFfgFilamentCard(p, conn) {
            title="${ctx.esc(ctx.t("snapFilEditableTip"))}">
         <div class="snap-fil-tag">${ctx.esc(slotTag)}</div>
         <div class="${squareCls}" style="${squareStyle}">
-          <span class="snap-fil-main">${ctx.esc(squareLabel)}</span>
+          ${photo}<span class="snap-fil-main">${ctx.esc(squareLabel)}</span>
         </div>
         <div class="snap-fil-meta">
           <span class="snap-fil-status icon icon-edit icon-13" aria-hidden="true"></span>
