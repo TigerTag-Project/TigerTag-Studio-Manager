@@ -10,7 +10,7 @@ It is neutral and agnostic by design: TigerTag takes no side between filament br
 distributors. The protocol is open and anyone can build a different ecosystem on it; nothing in this repo is a
 prerequisite for doing so.
 
-Current version: **2.65.0** — macOS 13+ (Intel + Apple Silicon, signed & notarized), Windows, Linux.
+Current version: **2.66.0** — macOS 13+ (Intel + Apple Silicon, signed & notarized), Windows, Linux.
 
 Showcase site (12 languages, built from `site/`, deployed by `.github/workflows/pages.yml`): https://tigertag-project.github.io/TigerTag-Studio-Manager/ — downloads: https://github.com/TigerTag-Project/TigerTag-Studio-Manager/releases/latest
 
@@ -151,6 +151,8 @@ users/{uid}                → { displayName, email, publicKey, privateKey, isPu
                              width, since a camera is resized freely). A camera's place on the
                              printer board (`camPlan`) is a different object from its place on
                              the camera view; the two are never the same record.
+                             On the STORAGE board a printer is also a card among the racks:
+                             its place there is `rackPlan` (a fifth plan, apart from `plan`).
   /printers/{brand}/devices/{id}.units.{unitId}
                            → the machine's FILAMENT STORAGE, a MAP field: one entry per unit
                              (an AMS / CFS / ACE box, a holder pair, the external arm).
@@ -158,7 +160,12 @@ users/{uid}                → { displayName, email, publicKey, privateKey, isPu
                              position on EACH board (planPrinters / planRacks) and its
                              slots — each slot holding what the user assigned (`uids`)
                              and what the machine last reported in it (`seenAt` + colour,
-                             material, vendor). Vocabulary + full shape:
+                             material, vendor). A slot may also LINK an inventory spool
+                             (v2.66.0): `loadedSpoolId`, `loadedTagUid`, `loadedAt`, and
+                             `loadedFromRack` (the shelf place it came from, where its ghost
+                             stays) — never a field on the spool. A brand sends the spool's
+                             material / colour to the bay through its `writeSlotFilament`
+                             hook (printers/<brand>/index.js). Vocabulary + full shape:
                              docs/printer-storage-terms.md
   /printers/{brand}/secrets/{doc}
                            → SECRETS ONLY, a deliberate sibling of `devices/`.
@@ -331,7 +338,7 @@ All brands: printer discovery (mDNS + port scan + manual IP), camera; filament e
 npm run i18n:add -- myKey --after existingKey en="..." fr="..." de="..." es="..." it="..." zh="..." pt="..." pt-pt="..." pl="..." ru="..." nl="..."
 npm run i18n:check   # validates consistency (also runs as pre-commit hook)
 ```
-3309 keys × 12 locales as of v2.65.1
+3350 keys × 12 locales as of v2.66.0
 
 ## CSS conventions
 

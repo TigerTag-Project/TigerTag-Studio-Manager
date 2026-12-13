@@ -753,6 +753,8 @@ function freshlyDone(key, done) {
   _shownDone.add(key);
   return _shownDay !== null;   // the first render of a day only records
 }
+// One line per quest: icon, title over its hint, type, XP, then ONE state — "To do", or the
+// green check once done (its time in the check's label).
 function questRow({ look, title, desc, done, xp, at, fresh }) {
   const { t, esc } = _ctx;
   const [icon, cat] = look;
@@ -765,11 +767,10 @@ function questRow({ look, title, desc, done, xp, at, fresh }) {
       <span class="qd-ic" aria-hidden="true">${ic}</span>
       <span class="qd-title"><b>${esc(title)}</b><small>${esc(desc)}</small></span>
       <span class="qd-badge">${esc(t(`questsCat_${cat}`))}</span>
-      <span class="qd-count">${done ? 1 : 0}/1</span>
-      <span class="qd-bar" aria-hidden="true"><i style="width:${done ? 100 : 0}%"></i></span>
       <span class="qd-xp">+${xp} XP</span>
-      <span class="qd-status"><span class="qd-check" aria-hidden="true">${done ? `<span class="icon icon-check icon-14"></span>` : ""}</span>
-        <span><b>${esc(t(done ? "questsDoneLabel" : "questsTodoLabel"))}</b>${done && at ? `<small>${esc(ago(at))}</small>` : ""}</span></span>
+      <span class="qd-status">${done
+        ? `<span class="qd-check" role="img" aria-label="${esc(t("questsDoneLabel"))}${at ? ` · ${esc(ago(at))}` : ""}"><span class="icon icon-check icon-14"></span></span>`
+        : `<span class="qd-todo">${esc(t("questsTodoLabel"))}</span>`}</span>
     </li>`;
 }
 
@@ -806,34 +807,39 @@ function todayHtml() {
   // Days bridged by a freeze at today's check-in: an icy pill in the week, and this line.
   const frozen = streak && _daily.lastFreezeUsed?.day === _daily.day ? _daily.lastFreezeUsed : null;
   const chestState = p.complete ? "earned" : p.done === p.total - 1 ? "near" : "locked";
-  const now = new Date(), midnight = new Date(now); midnight.setHours(24, 0, 0, 0);
-  const dayPct = 100 - pct(midnight - now, 86400e3);   // the ring charges up to the next draw
   const reset = new Intl.DateTimeFormat(_ctx.lang?.() || undefined, { hour: "2-digit", minute: "2-digit" }).format(new Date(2000, 0, 1, 0, 0));
   const stat = (icon, label, value) => value == null ? "" : `<li><span class="icon icon-${icon} icon-14" aria-hidden="true"></span><span>${esc(label)}</span><b>${esc(String(value))}</b></li>`;
   return `
   <div class="qd">
     ${heroHtml(esc, { cls: "qm-hero qd-hero", eyebrow: t("questsTitle"), title: t("questsDailyHeading"), sub: t("questsCaption"), scene: DAILY_SCENE })}
+    <!-- The day at a glance, one band: progress, the full-set chest, the next draw. -->
+    <div class="qd-summary">
+      <section class="qd-card qd-progress${jackpot ? " is-jackpot" : ""}">
+        <div class="qd-progress-head"><h3>${esc(t("questsTodayProgress"))}</h3><span class="qd-progress-n"><b>${p.done}</b> / ${p.total}</span></div>
+        <div class="qd-progress-row">
+          <span class="qd-seg" aria-hidden="true">${items.map((x, k) => `<i class="${k < p.done ? "on" : ""}${k < p.done && k >= p.done - items.filter(y => y.fresh).length ? " is-new" : ""}"></i>`).join("")}</span>
+          <span class="qd-progress-xp"><b>${earned}</b> / ${max} XP</span>
+        </div>
+      </section>
+      <section class="qd-card qd-chest is-${chestState}${jackpot ? " is-jackpot" : ""}"${p.complete ? ` role="button" tabindex="0" aria-label="${esc(t("questsReplayJackpot"))}"` : ""}>
+        ${jackpot ? `<span class="qd-burst" aria-hidden="true"><span class="qd-rays"></span>${BURST}</span>` : ""}
+        <span class="qd-chest-art"><img class="qd-chest-img" src="../assets/img/quests/full-set-chest${p.complete ? "" : "-closed"}-v2.webp" alt="">
+          ${jackpot ? `<img class="qd-chest-img qd-chest-closed" src="../assets/img/quests/full-set-chest-closed-v2.webp" alt="">` : ""}
+          ${p.complete ? "" : `<span class="qd-chest-lock" aria-hidden="true"><span class="icon icon-lock icon-10"></span></span>`}</span>
+        <div class="qd-chest-txt"><span class="qd-chest-label">${esc(t("questsFullSet"))}</span><b class="qd-chest-xp" data-xp="${r.fullSet}">+${r.fullSet} XP</b>
+          ${p.complete ? "" : `<small>${esc(t("questsChestLocked"))} · ${p.done}/${p.total}</small>`}</div>
+        ${p.complete ? `<span class="qd-chest-check" aria-hidden="true"><span class="icon icon-check icon-20"></span></span>` : ""}
+      </section>
+      <section class="qd-card qd-next">
+        <span class="icon icon-clock icon-24" aria-hidden="true"></span>
+        <div><span class="qd-side-label">${esc(t("questsNextIn"))}</span><b class="qd-side-big">${esc(untilMidnight())}</b></div>
+        <small class="qd-reset">${esc(t("questsResetAt", { time: reset }))}</small>
+      </section>
+    </div>
     <div class="qd-grid">
       <div class="qd-main">
-        <div class="qd-top">
-          <section class="qd-card qd-progress${jackpot ? " is-jackpot" : ""}">
-            <div class="qd-progress-head"><h3>${esc(t("questsTodayProgress"))}</h3><span class="qd-progress-n"><b>${p.done}</b> / ${p.total}</span></div>
-            <div class="qd-progress-row">
-              <span class="qd-seg" aria-hidden="true">${items.map((x, k) => `<i class="${k < p.done ? "on" : ""}${k < p.done && k >= p.done - items.filter(y => y.fresh).length ? " is-new" : ""}"></i>`).join("")}</span>
-              <span class="qd-progress-xp"><b>${earned}</b> / ${max} XP</span>
-            </div>
-          </section>
-          <section class="qd-card qd-chest is-${chestState}${jackpot ? " is-jackpot" : ""}"${p.complete ? ` role="button" tabindex="0" aria-label="${esc(t("questsReplayJackpot"))}"` : ""}>
-            ${jackpot ? `<span class="qd-burst" aria-hidden="true"><span class="qd-rays"></span>${BURST}</span>` : ""}
-            <span class="qd-chest-art"><img class="qd-chest-img" src="../assets/img/quests/full-set-chest${p.complete ? "" : "-closed"}-v2.webp" alt="">
-              ${jackpot ? `<img class="qd-chest-img qd-chest-closed" src="../assets/img/quests/full-set-chest-closed-v2.webp" alt="">` : ""}
-              ${p.complete ? "" : `<span class="qd-chest-lock" aria-hidden="true"><span class="icon icon-lock icon-10"></span></span>`}</span>
-            <div class="qd-chest-txt"><span class="qd-chest-label">${esc(t("questsFullSet"))}</span><b class="qd-chest-xp" data-xp="${r.fullSet}">+${r.fullSet} XP</b>
-              ${p.complete ? "" : `<small>${esc(t("questsChestLocked"))} · ${p.done}/${p.total}</small>`}</div>
-            ${p.complete ? `<span class="qd-chest-check" aria-hidden="true"><span class="icon icon-check icon-20"></span></span>` : ""}
-          </section>
-        </div>
         <ol class="qd-list">${rows}</ol>
+        ${freezeCardHtml()}
       </div>
       <aside class="qd-side">
         <section class="qd-card qd-streak${_calMode === "month" ? " is-month" : ""}">
@@ -852,39 +858,34 @@ function todayHtml() {
           ${frozen ? `<p class="qd-frozen"><img src="../assets/img/quests/freeze/freeze.webp" alt="" aria-hidden="true">${esc(t(frozen.n > 1 ? "questsFrozenDays" : "questsFrozenDay", { n: frozen.n, combo: Math.max(1, combo) }))}</p>` : ""}
           ${repairStripHtml()}
         </section>
-        ${freezeCardHtml()}
         ${squadNextCardHtml()}
-        <section class="qd-card qd-next">
-          <span class="icon icon-clock icon-24" aria-hidden="true"></span>
-          <div><span class="qd-side-label">${esc(t("questsNextIn"))}</span><b class="qd-side-big">${esc(untilMidnight())}</b></div>
-          <svg class="qd-ring" viewBox="0 0 44 44" aria-hidden="true"><circle class="qd-ring-track" cx="22" cy="22" r="18"/>
-            <circle class="qd-ring-fill" cx="22" cy="22" r="18" pathLength="100" stroke-dasharray="${dayPct} 100"/></svg>
-          <small class="qd-reset">${esc(t("questsResetAt", { time: reset }))}</small>
-        </section>
-        <details class="qd-card qd-more"${_moreOpen ? " open" : ""}>
-          <summary><span>${esc(t("questsRulesStats"))}</span><span class="icon icon-chevron-r icon-14" aria-hidden="true"></span></summary>
-        <section class="qd-rewards">
-          <h3>${esc(t("questsRewardsTitle"))}</h3>
-          <ul>
-            <li><span class="qd-gem qd-gem--open" aria-hidden="true"></span><span>${esc(t("questsRewardOpen"))}</span><b>+${r.open} XP</b></li>
-            <li><span class="qd-gem" aria-hidden="true"></span><span>${esc(t("questsRewardPer"))}</span><b>+${r.mission} XP</b></li>
-            <li><span class="qd-gem qd-gem--gold" aria-hidden="true"></span><span>${esc(t("questsFullSet"))}</span><b>+${r.fullSet} XP</b></li>
-            ${r.streakBonus ? `<li><span class="icon icon-flame icon-14" aria-hidden="true"></span><span>${esc(t("questsRewardStreak", { n: every }))}</span><b>+${r.streakBonus}–${r.streakBonus * (r.comboMax || 5)} XP</b></li>` : ""}
-          </ul>
-        </section>
-        <section class="qd-stats">
-          <h3>${esc(t("questsStatsTitle"))}</h3>
-          <ul>
-            ${stat("list-check", t("questsStatMissions"), _daily.missionsDone)}
-            ${stat("clock", t("questsStatDays"), _daily.days)}
-            ${stat("flame", t("questsStatStreak"), t("questsDays", { n: streak }))}
-            ${stat("star-fill", t("questsStatBest"), t("questsDays", { n: _daily.bestStreak || 0 }))}
-            ${stat("bars", t("questsStatXp"), `${(_daily.xp || 0).toLocaleString(_ctx.lang?.() || undefined)} XP`)}
-          </ul>
-        </section>
-        </details>
       </aside>
     </div>
+    <details class="qd-card qd-more"${_moreOpen ? " open" : ""}>
+      <summary><span>${esc(t("questsRulesStats"))}</span><span class="icon icon-chevron-r icon-14" aria-hidden="true"></span></summary>
+      <!-- Rules and stats, folded at the bottom across the whole view; open, side by side. -->
+      <div class="qd-more-body">
+      <section class="qd-rewards">
+        <h3>${esc(t("questsRewardsTitle"))}</h3>
+        <ul>
+          <li><span class="qd-gem qd-gem--open" aria-hidden="true"></span><span>${esc(t("questsRewardOpen"))}</span><b>+${r.open} XP</b></li>
+          <li><span class="qd-gem" aria-hidden="true"></span><span>${esc(t("questsRewardPer"))}</span><b>+${r.mission} XP</b></li>
+          <li><span class="qd-gem qd-gem--gold" aria-hidden="true"></span><span>${esc(t("questsFullSet"))}</span><b>+${r.fullSet} XP</b></li>
+          ${r.streakBonus ? `<li><span class="icon icon-flame icon-14" aria-hidden="true"></span><span>${esc(t("questsRewardStreak", { n: every }))}</span><b>+${r.streakBonus}–${r.streakBonus * (r.comboMax || 5)} XP</b></li>` : ""}
+        </ul>
+      </section>
+      <section class="qd-stats">
+        <h3>${esc(t("questsStatsTitle"))}</h3>
+        <ul>
+          ${stat("list-check", t("questsStatMissions"), _daily.missionsDone)}
+          ${stat("clock", t("questsStatDays"), _daily.days)}
+          ${stat("flame", t("questsStatStreak"), t("questsDays", { n: streak }))}
+          ${stat("star-fill", t("questsStatBest"), t("questsDays", { n: _daily.bestStreak || 0 }))}
+          ${stat("bars", t("questsStatXp"), `${(_daily.xp || 0).toLocaleString(_ctx.lang?.() || undefined)} XP`)}
+        </ul>
+      </section>
+      </div>
+    </details>
   </div>`;
 }
 // Streak protection (docs/QUESTS.md §7): the own and friends' reserves as ice

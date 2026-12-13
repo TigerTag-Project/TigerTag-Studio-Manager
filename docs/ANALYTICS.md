@@ -30,7 +30,7 @@ Stamped by the main process when the event reaches it (`stampEvent`), never chan
   derived from the account.
 - Chip events (`read`, `online`, `write`, `reset`, `nfc_init`, `repair`): `Reader: usb_reader` and
   `DeviceModel`, the model of the reader holding that UID (`ACR122U`, from the PC/SC name), else of the
-  only reader plugged in; left out when unknown. (Before 2.65.1 that model went in `Device`.)
+  only reader plugged in; left out when unknown. (Before 2.66.0 that model went in `Device`.)
 - `Platform`, `AppVersion`, `App: studio`.
 - `Device: desktop`, the form factor (the contract's `mobile` | `tablet` | `desktop`, as TigerHub's QR
   scans), and `Os`: `windows`, `macos` or `linux` (`other` for any other system), on every event.

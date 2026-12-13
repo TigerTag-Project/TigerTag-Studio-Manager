@@ -17011,5 +17011,289 @@
         }
       }
     ]
+  },
+  "2.66.0": {
+    "date": "2026-12-13",
+    "items": [
+      {
+        "icon": "swap",
+        "title": {
+          "en": "Note which spool sits in which printer slot",
+          "fr": "Note quelle bobine est dans quel slot",
+          "de": "Notiere, welche Spule in welchem Druckerslot steckt",
+          "es": "Anota qué bobina está en qué slot",
+          "it": "Segna quale bobina sta in quale slot",
+          "zh": "记下哪卷耗材在哪个打印机槽位",
+          "pt": "Anote qual bobina está em qual slot",
+          "pt-pt": "Regista qual bobina está em que slot",
+          "pl": "Zapisz, która szpula siedzi w którym slocie",
+          "ru": "Запишите, какая катушка в каком слоте",
+          "nl": "Noteer welke spoel in welk printerslot zit",
+          "tr": "Hangi makaranın hangi yazıcı slotunda olduğunu not et"
+        },
+        "body": {
+          "en": "Right-click a spool, pick a printer and a slot, done. Studio remembers it, so you can stop guessing at the printer. Thanks to fredericlassave-commits, who asked for this one a long time ago.",
+          "fr": "Clic droit sur une bobine, choisis une imprimante et un slot, c'est noté. Studio s'en souvient, tu peux arrêter de deviner devant l'imprimante. Merci à fredericlassave-commits, qui le demandait depuis longtemps.",
+          "de": "Rechtsklick auf eine Spule, Drucker und Slot wählen, fertig. Studio merkt es sich, du musst am Drucker nicht mehr raten. Danke an fredericlassave-commits, der sich das lange gewünscht hat.",
+          "es": "Clic derecho en una bobina, elige impresora y slot, listo. Studio lo recuerda y ya no tienes que adivinar frente a la impresora. Gracias a fredericlassave-commits, que lo pedía desde hace tiempo.",
+          "it": "Clic destro su una bobina, scegli stampante e slot, fatto. Studio se lo ricorda, così non devi più indovinare davanti alla stampante. Grazie a fredericlassave-commits, che lo chiedeva da tempo.",
+          "zh": "右键点击一卷耗材，选择打印机和槽位，搞定。Studio 会记住，你不用再站在打印机前猜了。感谢 fredericlassave-commits，他期待这个功能很久了。",
+          "pt": "Clique direito numa bobina, escolha impressora e slot, pronto. O Studio lembra, e você para de adivinhar na frente da impressora. Valeu a fredericlassave-commits, que pedia isso há muito tempo.",
+          "pt-pt": "Clique direito numa bobina, escolhe impressora e slot, feito. O Studio lembra-se, e deixas de adivinhar à frente da impressora. Obrigado a fredericlassave-commits, que pedia isto há muito tempo.",
+          "pl": "Kliknij szpulę prawym przyciskiem, wybierz drukarkę i slot, gotowe. Studio to zapamięta, więc nie musisz zgadywać przy drukarce. Dzięki fredericlassave-commits, który prosił o to od dawna.",
+          "ru": "Щёлкните катушку правой кнопкой, выберите принтер и слот, готово. Studio запомнит, и гадать у принтера не придётся. Спасибо fredericlassave-commits, который давно просил об этом.",
+          "nl": "Rechtsklik op een spoel, kies printer en slot, klaar. Studio onthoudt het, dus je hoeft bij de printer niet meer te gokken. Dank aan fredericlassave-commits, die hier al lang om vroeg.",
+          "tr": "Bir makaraya sağ tıkla, yazıcıyı ve slotu seç, bitti. Studio hatırlar, yazıcının başında tahmin yürütmene gerek kalmaz. Uzun zamandır isteyen fredericlassave-commits'e teşekkürler."
+        }
+      },
+      {
+        "icon": "grip",
+        "title": {
+          "en": "Drag a spool onto a printer slot",
+          "fr": "Glisse une bobine sur un slot d'imprimante",
+          "de": "Spule auf einen Druckerslot ziehen",
+          "es": "Arrastra una bobina a un slot de impresora",
+          "it": "Trascina una bobina su uno slot della stampante",
+          "zh": "把耗材拖到打印机槽位上",
+          "pt": "Arraste uma bobina para um slot da impressora",
+          "pt-pt": "Arrasta uma bobina para um slot da impressora",
+          "pl": "Przeciągnij szpulę na slot drukarki",
+          "ru": "Перетащите катушку на слот принтера",
+          "nl": "Sleep een spoel naar een printerslot",
+          "tr": "Makarayı yazıcı slotuna sürükle"
+        },
+        "body": {
+          "en": "Grab a spool from a shelf, or from the inventory grid or list, and drop it on a slot. The printer gets the material and the colour, no need to type them twice.",
+          "fr": "Attrape une bobine sur une étagère, ou dans la grille ou la liste de l'inventaire, et lâche-la sur un slot. L'imprimante reçoit la matière et la couleur, inutile de les saisir deux fois.",
+          "de": "Spule aus dem Regal oder aus Raster bzw. Liste des Inventars greifen und auf einen Slot ziehen. Der Drucker bekommt Material und Farbe, doppelt tippen entfällt.",
+          "es": "Coge una bobina de un estante, o de la cuadrícula o lista del inventario, y suéltala en un slot. La impresora recibe material y color, sin escribirlos dos veces.",
+          "it": "Prendi una bobina da uno scaffale, o dalla griglia o lista dell'inventario, e rilasciala su uno slot. La stampante riceve materiale e colore, senza digitarli due volte.",
+          "zh": "从货架、库存网格或列表里拿起一卷耗材，放到槽位上。打印机会收到材料和颜色，不用输入两遍。",
+          "pt": "Pegue uma bobina de uma prateleira, ou da grade ou lista do inventário, e solte num slot. A impressora recebe material e cor, sem digitar duas vezes.",
+          "pt-pt": "Pega numa bobina de uma prateleira, ou da grelha ou lista do inventário, e larga num slot. A impressora recebe material e cor, sem escrever duas vezes.",
+          "pl": "Chwyć szpulę z półki albo z siatki lub listy magazynu i upuść na slot. Drukarka dostaje materiał i kolor, bez wpisywania dwa razy.",
+          "ru": "Возьмите катушку с полки или из сетки или списка склада и бросьте на слот. Принтер получит материал и цвет, вводить дважды не нужно.",
+          "nl": "Pak een spoel van een plank, of uit het raster of de lijst van de voorraad, en laat hem op een slot vallen. De printer krijgt materiaal en kleur, niet twee keer typen.",
+          "tr": "Bir makarayı raftan ya da envanter ızgarasından veya listesinden al, slota bırak. Yazıcı malzemeyi ve rengi alır, iki kere yazmana gerek kalmaz."
+        }
+      },
+      {
+        "icon": "rack-grid",
+        "title": {
+          "en": "Your printers join the Storage plan",
+          "fr": "Tes imprimantes rejoignent le plan du Stockage",
+          "de": "Deine Drucker ziehen in den Lagerplan ein",
+          "es": "Tus impresoras entran en el plano de Almacén",
+          "it": "Le tue stampanti entrano nella mappa dell'archivio",
+          "zh": "打印机加入存储平面图",
+          "pt": "Suas impressoras entram na planta do Armazenamento",
+          "pt-pt": "As tuas impressoras entram na planta do Armazenamento",
+          "pl": "Twoje drukarki dołączają do planu Magazynu",
+          "ru": "Ваши принтеры появляются на плане хранения",
+          "nl": "Je printers komen op de plattegrond van Opslag",
+          "tr": "Yazıcıların Depolama planına katılıyor"
+        },
+        "body": {
+          "en": "Each printer is a card among your racks. Move it like a rack, click it for its side card, and load slots right from the plan.",
+          "fr": "Chaque imprimante est une carte parmi tes étagères. Déplace-la comme une étagère, clique pour ouvrir sa fiche, et charge les slots directement depuis le plan.",
+          "de": "Jeder Drucker ist eine Karte zwischen deinen Regalen. Verschieben wie ein Regal, klicken für die Seitenkarte, Slots direkt im Plan beladen.",
+          "es": "Cada impresora es una tarjeta entre tus estantes. Muévela como un estante, haz clic para abrir su ficha y carga los slots desde el plano.",
+          "it": "Ogni stampante è una scheda tra i tuoi scaffali. Spostala come uno scaffale, clicca per la sua scheda e carica gli slot direttamente dalla mappa.",
+          "zh": "每台打印机都是货架之间的一张卡片。像货架一样移动，点击打开侧边卡，直接在平面图上装载槽位。",
+          "pt": "Cada impressora é um cartão entre as suas prateleiras. Mova como uma prateleira, clique para abrir a ficha e carregue os slots direto na planta.",
+          "pt-pt": "Cada impressora é um cartão entre as tuas prateleiras. Move como uma prateleira, clica para abrir a ficha e carrega os slots diretamente na planta.",
+          "pl": "Każda drukarka to karta wśród regałów. Przesuwaj ją jak regał, kliknij, by otworzyć kartę boczną, i ładuj sloty prosto z planu.",
+          "ru": "Каждый принтер — карточка среди ваших стеллажей. Двигайте как стеллаж, нажмите, чтобы открыть боковую карточку, и заряжайте слоты прямо на плане.",
+          "nl": "Elke printer is een kaart tussen je rekken. Verplaats hem als een rek, klik voor de zijkaart en laad slots direct op de plattegrond.",
+          "tr": "Her yazıcı raflarının arasında bir kart. Raf gibi taşı, yan kartı için tıkla, slotları doğrudan plandan yükle."
+        }
+      },
+      {
+        "icon": "refresh",
+        "title": {
+          "en": "A spool remembers its shelf",
+          "fr": "Une bobine se souvient de son étagère",
+          "de": "Eine Spule erinnert sich an ihr Regal",
+          "es": "Una bobina recuerda su estante",
+          "it": "Una bobina ricorda il suo scaffale",
+          "zh": "耗材记得自己的货架",
+          "pt": "Uma bobina lembra da sua prateleira",
+          "pt-pt": "Uma bobina lembra-se da sua prateleira",
+          "pl": "Szpula pamięta swoją półkę",
+          "ru": "Катушка помнит свою полку",
+          "nl": "Een spoel onthoudt zijn plank",
+          "tr": "Makara rafını hatırlar"
+        },
+        "body": {
+          "en": "Load a spool in a printer and its place on the shelf stays as a faded ghost. Unload it or swap it, and it goes right back home.",
+          "fr": "Charge une bobine dans une imprimante et sa place reste sur l'étagère, en fantôme estompé. Décharge-la ou remplace-la, et elle rentre à la maison.",
+          "de": "Eine Spule im Drucker lässt ihren Platz im Regal als blassen Geist stehen. Entladen oder austauschen, und sie geht direkt zurück.",
+          "es": "Carga una bobina en una impresora y su sitio en el estante queda como un fantasma desvaído. Descárgala o cámbiala y vuelve a casa.",
+          "it": "Carica una bobina in una stampante e il suo posto sullo scaffale resta come un fantasma sbiadito. Scaricala o sostituiscila e torna a casa.",
+          "zh": "把耗材装进打印机后，它在货架上的位置会留下一个淡淡的虚影。卸下或替换后，它会自动回家。",
+          "pt": "Carregue uma bobina na impressora e o lugar dela na prateleira fica como um fantasma desbotado. Descarregue ou troque, e ela volta pra casa.",
+          "pt-pt": "Carrega uma bobina na impressora e o lugar dela na prateleira fica como um fantasma esbatido. Descarrega ou troca, e ela volta a casa.",
+          "pl": "Załaduj szpulę do drukarki, a jej miejsce na półce zostanie jako wyblakły duch. Rozładuj lub wymień, a wróci do domu.",
+          "ru": "Зарядите катушку в принтер, и её место на полке останется бледным призраком. Выгрузите или замените, и она вернётся домой.",
+          "nl": "Laad een spoel in een printer en zijn plek op de plank blijft als vervaagd spook staan. Ontladen of wisselen en hij gaat terug naar huis.",
+          "tr": "Bir makarayı yazıcıya yükle, raftaki yeri soluk bir hayalet olarak kalır. Çıkar ya da değiştir, eve geri döner."
+        }
+      },
+      {
+        "icon": "image",
+        "title": {
+          "en": "Spool photos in the printer slots",
+          "fr": "Les photos des bobines dans les slots",
+          "de": "Spulenfotos in den Druckerslots",
+          "es": "Fotos de bobinas en los slots",
+          "it": "Foto delle bobine negli slot",
+          "zh": "槽位里显示耗材照片",
+          "pt": "Fotos das bobinas nos slots",
+          "pt-pt": "Fotos das bobinas nos slots",
+          "pl": "Zdjęcia szpul w slotach",
+          "ru": "Фото катушек в слотах",
+          "nl": "Spoelfoto's in de printerslots",
+          "tr": "Slotlarda makara fotoğrafları"
+        },
+        "body": {
+          "en": "A loaded slot shows the picture of the spool inside, on the plan, in the printer's side card and in menus. A round button resends the colour if the printer disagrees.",
+          "fr": "Un slot chargé affiche la photo de la bobine, sur le plan, dans la fiche de l'imprimante et dans les menus. Un bouton rond renvoie la couleur si l'imprimante n'est pas d'accord.",
+          "de": "Ein beladener Slot zeigt das Foto der Spule, im Plan, in der Seitenkarte und in Menüs. Ein runder Button sendet die Farbe erneut, falls der Drucker abweicht.",
+          "es": "Un slot cargado muestra la foto de la bobina, en el plano, en la ficha de la impresora y en los menús. Un botón redondo reenvía el color si la impresora no coincide.",
+          "it": "Uno slot carico mostra la foto della bobina, nella mappa, nella scheda della stampante e nei menu. Un pulsante tondo rinvia il colore se la stampante non è d'accordo.",
+          "zh": "装载的槽位会显示里面耗材的照片，在平面图、打印机侧边卡和菜单里都有。如果打印机的颜色不一致，圆形按钮可重新发送。",
+          "pt": "Um slot carregado mostra a foto da bobina, na planta, na ficha da impressora e nos menus. Um botão redondo reenvia a cor se a impressora discordar.",
+          "pt-pt": "Um slot carregado mostra a foto da bobina, na planta, na ficha da impressora e nos menus. Um botão redondo reenvia a cor se a impressora discordar.",
+          "pl": "Załadowany slot pokazuje zdjęcie szpuli, na planie, w karcie drukarki i w menu. Okrągły przycisk wysyła kolor ponownie, gdy drukarka się nie zgadza.",
+          "ru": "Заряженный слот показывает фото катушки на плане, в боковой карточке принтера и в меню. Круглая кнопка отправит цвет снова, если принтер не согласен.",
+          "nl": "Een geladen slot toont de foto van de spoel, op de plattegrond, in de zijkaart van de printer en in menu's. Een ronde knop stuurt de kleur opnieuw als de printer afwijkt.",
+          "tr": "Yüklü bir slot içindeki makaranın fotoğrafını gösterir: planda, yazıcının yan kartında ve menülerde. Yazıcı farklı renk bildirirse yuvarlak düğme rengi yeniden gönderir."
+        }
+      },
+      {
+        "icon": "globe",
+        "title": {
+          "en": "Studio speaks Turkish now",
+          "fr": "Studio parle turc",
+          "de": "Studio spricht jetzt Türkisch",
+          "es": "Studio ya habla turco",
+          "it": "Studio ora parla turco",
+          "zh": "Studio 现在支持土耳其语",
+          "pt": "O Studio agora fala turco",
+          "pt-pt": "O Studio já fala turco",
+          "pl": "Studio mówi teraz po turecku",
+          "ru": "Studio заговорила по-турецки",
+          "nl": "Studio spreekt nu Turks",
+          "tr": "Studio artık Türkçe konuşuyor"
+        },
+        "body": {
+          "en": "Türkçe is the 12th language. A Turkish system opens Studio in Turkish by itself, and you can switch any time in the settings.",
+          "fr": "Le turc devient la 12e langue. Un système en turc ouvre Studio en turc tout seul, et tu peux changer à tout moment dans les réglages.",
+          "de": "Türkisch ist die 12. Sprache. Ein türkisches System öffnet Studio von selbst auf Türkisch, umstellen geht jederzeit in den Einstellungen.",
+          "es": "El turco es el 12.º idioma. Un sistema en turco abre Studio en turco solo, y puedes cambiar cuando quieras en los ajustes.",
+          "it": "Il turco è la 12ª lingua. Un sistema in turco apre Studio in turco da solo, e puoi cambiare quando vuoi nelle impostazioni.",
+          "zh": "土耳其语成为第 12 种语言。土耳其语系统会自动以土耳其语打开 Studio，也可随时在设置里切换。",
+          "pt": "O turco é o 12º idioma. Um sistema em turco abre o Studio em turco sozinho, e você troca quando quiser nos ajustes.",
+          "pt-pt": "O turco é o 12.º idioma. Um sistema em turco abre o Studio em turco sozinho, e podes mudar quando quiseres nas definições.",
+          "pl": "Turecki to 12. język. System po turecku otwiera Studio po turecku sam, a zmienisz to w ustawieniach w każdej chwili.",
+          "ru": "Турецкий стал 12-м языком. Система на турецком откроет Studio на турецком сама, а переключить можно в любой момент в настройках.",
+          "nl": "Turks is de 12e taal. Een Turks systeem opent Studio vanzelf in het Turks, en je wisselt altijd in de instellingen.",
+          "tr": "Türkçe 12. dil oldu. Türkçe bir sistem Studio'yu kendiliğinden Türkçe açar, istediğin zaman ayarlardan değiştirebilirsin."
+        }
+      },
+      {
+        "icon": "bell",
+        "title": {
+          "en": "Bambu Lab printers tell you what went wrong",
+          "fr": "Les Bambu Lab disent ce qui cloche",
+          "de": "Bambu-Lab-Drucker sagen, was schiefging",
+          "es": "Las Bambu Lab te dicen qué falló",
+          "it": "Le Bambu Lab ti dicono cosa non va",
+          "zh": "Bambu Lab 打印机告诉你哪里出了问题",
+          "pt": "As Bambu Lab dizem o que deu errado",
+          "pt-pt": "As Bambu Lab dizem o que correu mal",
+          "pl": "Drukarki Bambu Lab mówią, co poszło nie tak",
+          "ru": "Принтеры Bambu Lab скажут, что пошло не так",
+          "nl": "Bambu Lab-printers zeggen wat er misging",
+          "tr": "Bambu Lab yazıcılar neyin ters gittiğini söyler"
+        },
+        "body": {
+          "en": "When a Bambu Lab printer reports a problem, a red banner shows the code and the module, with a link to Bambu Lab's wiki. The print board shows it too. Thanks to Ptitlouis6012.",
+          "fr": "Quand une Bambu Lab signale un problème, un bandeau rouge affiche le code et le module, avec un lien vers le wiki de Bambu Lab. Le tableau des impressions l'affiche aussi. Merci à Ptitlouis6012.",
+          "de": "Meldet ein Bambu-Lab-Drucker ein Problem, zeigt ein rotes Banner Code und Modul samt Link zum Bambu-Lab-Wiki. Das Druckboard zeigt es auch. Danke an Ptitlouis6012.",
+          "es": "Cuando una Bambu Lab avisa de un problema, un banner rojo muestra el código y el módulo, con un enlace a la wiki de Bambu Lab. El tablero también lo muestra. Gracias a Ptitlouis6012.",
+          "it": "Quando una Bambu Lab segnala un problema, un banner rosso mostra codice e modulo, con un link alla wiki di Bambu Lab. Anche la bacheca lo mostra. Grazie a Ptitlouis6012.",
+          "zh": "Bambu Lab 打印机报告问题时，红色横幅会显示代码和模块，并附 Bambu Lab 维基链接。打印看板也会显示。感谢 Ptitlouis6012。",
+          "pt": "Quando uma Bambu Lab relata um problema, um banner vermelho mostra o código e o módulo, com link para a wiki da Bambu Lab. O quadro também mostra. Valeu a Ptitlouis6012.",
+          "pt-pt": "Quando uma Bambu Lab reporta um problema, um banner vermelho mostra o código e o módulo, com ligação para a wiki da Bambu Lab. O quadro também mostra. Obrigado a Ptitlouis6012.",
+          "pl": "Gdy Bambu Lab zgłasza problem, czerwony baner pokazuje kod i moduł oraz link do wiki Bambu Lab. Tablica druków też to pokazuje. Dzięki Ptitlouis6012.",
+          "ru": "Когда Bambu Lab сообщает о проблеме, красный баннер показывает код и модуль со ссылкой на вики Bambu Lab. Доска печати тоже это показывает. Спасибо Ptitlouis6012.",
+          "nl": "Meldt een Bambu Lab een probleem, dan toont een rode banner de code en de module, met een link naar de Bambu Lab-wiki. Het printbord toont het ook. Dank aan Ptitlouis6012.",
+          "tr": "Bir Bambu Lab sorun bildirdiğinde kırmızı bir şerit kodu ve modülü gösterir, Bambu Lab wiki bağlantısıyla birlikte. Baskı panosu da gösterir. Ptitlouis6012'ye teşekkürler."
+        }
+      },
+      {
+        "icon": "list-check",
+        "title": {
+          "en": "Daily Quests, tidied up",
+          "fr": "Quêtes du jour, remises en ordre",
+          "de": "Tagesquests, aufgeräumt",
+          "es": "Misiones del día, ordenadas",
+          "it": "Missioni del giorno, riordinate",
+          "zh": "每日任务，整理一新",
+          "pt": "Missões do dia, arrumadas",
+          "pt-pt": "Missões do dia, arrumadas",
+          "pl": "Zadania dnia, uporządkowane",
+          "ru": "Задания дня, наведён порядок",
+          "nl": "Dagquests, opgeruimd",
+          "tr": "Günlük görevler, toparlandı"
+        },
+        "body": {
+          "en": "One summary band on top, one state per quest, freezes under the list. You see what is left to do at a glance.",
+          "fr": "Un bandeau de résumé en haut, un seul état par quête, les gels sous la liste. Tu vois ce qui reste à faire d'un coup d'œil.",
+          "de": "Ein Übersichtsband oben, ein Status pro Quest, die Freezes unter der Liste. Was noch ansteht, siehst du auf einen Blick.",
+          "es": "Una banda de resumen arriba, un solo estado por misión, las congelaciones bajo la lista. Ves lo que falta de un vistazo.",
+          "it": "Una fascia di riepilogo in alto, un solo stato per missione, i congelamenti sotto l'elenco. Vedi cosa resta da fare a colpo d'occhio.",
+          "zh": "顶部一条摘要，每个任务只有一个状态，冻结放在列表下方。还剩什么一眼就懂。",
+          "pt": "Uma faixa de resumo no topo, um único estado por missão, os congelamentos sob a lista. Você vê o que falta de relance.",
+          "pt-pt": "Uma faixa de resumo no topo, um único estado por missão, os congelamentos sob a lista. Vês o que falta num relance.",
+          "pl": "Pasek podsumowania u góry, jeden stan na zadanie, zamrożenia pod listą. Co zostało do zrobienia, widać od razu.",
+          "ru": "Сводная полоса сверху, одно состояние на задание, заморозки под списком. Что осталось сделать, видно сразу.",
+          "nl": "Eén samenvattingsbalk bovenaan, één status per quest, de freezes onder de lijst. Je ziet in één blik wat er nog te doen is.",
+          "tr": "Üstte tek bir özet şeridi, görev başına tek durum, dondurmalar listenin altında. Ne kaldığını bir bakışta görürsün."
+        }
+      },
+      {
+        "icon": "percent",
+        "title": {
+          "en": "Australia joins the VAT list",
+          "fr": "L'Australie rejoint la liste de TVA",
+          "de": "Australien kommt auf die MwSt.-Liste",
+          "es": "Australia entra en la lista de IVA",
+          "it": "L'Australia entra nell'elenco IVA",
+          "zh": "澳大利亚加入增值税列表",
+          "pt": "A Austrália entra na lista de IVA",
+          "pt-pt": "A Austrália entra na lista de IVA",
+          "pl": "Australia dołącza do listy VAT",
+          "ru": "Австралия в списке НДС",
+          "nl": "Australië komt op de btw-lijst",
+          "tr": "Avustralya KDV listesine katıldı"
+        },
+        "body": {
+          "en": "Pick Australia and prices get the 10 % GST in AUD. Thanks to Ptitlouis6012.",
+          "fr": "Choisis l'Australie et les prix prennent la GST de 10 % en AUD. Merci à Ptitlouis6012.",
+          "de": "Australien wählen, und Preise bekommen die 10 % GST in AUD. Danke an Ptitlouis6012.",
+          "es": "Elige Australia y los precios llevan la GST del 10 % en AUD. Gracias a Ptitlouis6012.",
+          "it": "Scegli l'Australia e i prezzi prendono la GST del 10 % in AUD. Grazie a Ptitlouis6012.",
+          "zh": "选择澳大利亚，价格即按 10% GST、以澳元计算。感谢 Ptitlouis6012。",
+          "pt": "Escolha a Austrália e os preços usam o GST de 10 % em AUD. Valeu a Ptitlouis6012.",
+          "pt-pt": "Escolhe a Austrália e os preços usam o GST de 10 % em AUD. Obrigado a Ptitlouis6012.",
+          "pl": "Wybierz Australię, a ceny dostaną 10 % GST w AUD. Dzięki Ptitlouis6012.",
+          "ru": "Выберите Австралию, и цены получат GST 10 % в AUD. Спасибо Ptitlouis6012.",
+          "nl": "Kies Australië en prijzen krijgen 10 % GST in AUD. Dank aan Ptitlouis6012.",
+          "tr": "Avustralya'yı seç, fiyatlar AUD cinsinden %10 GST ile hesaplanır. Ptitlouis6012'ye teşekkürler."
+        }
+      }
+    ]
   }
 }

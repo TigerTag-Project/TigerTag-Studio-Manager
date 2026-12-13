@@ -7449,16 +7449,26 @@ import { initScreenTools } from './ai/screen-tools.js';
     const badge = r => `<img class="sqb-next-badge" src="${esc(SQUAD_ASSETS[r])}" alt="">`;
     const bar = (n, goal) => `<span class="sqb-next-bar"><i style="width:${Math.min(100, Math.round(n / goal * 100))}%"></i></span>
       <span class="sqb-next-count">${esc(t("xpNextCount", { n: fmt(Math.min(n, goal)), goal }))}</span>`;
-    let to, body, cta = "";
+    let to, body, cta = "", after = "";
     const support = `<button type="button" class="sqb-next-cta" data-next="coffee">${esc(t("sbSupport"))}</button>`;
+    const donation = key => `<p class="sqb-next-lead">${esc(t(key))}<small>${esc(t("xpNextAnyCurrency"))}</small></p>`;
     if (!tier) { to = "bronze"; body = `<p>${esc(t("xpNextJoin"))}</p>`; cta = `<button type="button" class="sqb-next-cta" data-next="join">${esc(t("squadJoin"))}</button>`; }
     else if (tier === "bronze") { to = "silver"; body = `${bar(tags, 20)}<p>${esc(t("xpNextSilverHow"))}</p><p class="sqb-next-alt">${esc(t("xpNextOrGold"))}</p>`; cta = support; }
-    else if (tier === "silver") { to = "gold"; body = `<p>${esc(t("xpNextGoldHow"))}</p>`; cta = support; }
-    else if (tier === "gold") { to = "platinum"; body = `${bar(cert, 50)}<p>${esc(t("xpNextPlatinumHow", { n: Math.max(0, 50 - cert) }))}</p><p class="sqb-next-alt">${esc(t("xpNextOrPlatinum"))}</p>`; cta = support; }
+    else if (tier === "silver") { to = "gold"; body = donation("xpNextGoldHow"); cta = support; }
+    // Platinum: donations first (the button right under them), then "or" and the 50 TigerTag+
+    // Certified on one line — RFID icon, label, count — with its bar.
+    else if (tier === "gold") { to = "platinum"; body = donation("xpNextPlatinumHow"); cta = support;
+      after = `<div class="sqb-next-other">
+        <span class="sqb-next-or"><span>${esc(t("orLabel"))}</span></span>
+        <span class="sqb-next-path"><span class="icon icon-nfc icon-16" aria-hidden="true"></span>
+          <span class="sqb-next-path-txt">${esc(t("xpNextOrPlatinum"))}<small>${esc(t("xpNextCertifiedHow"))}</small></span>
+          <span class="sqb-next-count">${esc(t("xpNextCount", { n: fmt(Math.min(cert, 50)), goal: 50 }))}</span></span>
+        <span class="sqb-next-bar"><i style="width:${Math.min(100, Math.round(cert / 50 * 100))}%"></i></span>
+      </div>`; }
     else return `<li class="sqb-next sq-platinum">${badge("platinum")}<div><b>${esc(t("xpNextTop"))}</b></div></li>`;
     return `<li class="sqb-next sq-${to}">
-      <span class="sqb-next-badges">${tier ? badge(tier) : ""}<span class="icon icon-arrow-r icon-12" aria-hidden="true"></span>${badge(to)}</span>
-      <div class="sqb-next-body"><b>${esc(t("xpNextTitle", { tier: squadTierLabel(to) }))}</b>${body}${cta}</div>
+      <span class="sqb-next-badges">${badge(to)}</span>
+      <div class="sqb-next-body"><b>${esc(t("xpNextTitle", { tier: squadTierLabel(to) }))}</b>${body}${cta}${after}</div>
     </li>`;
   }
   function _renderMyXp(list, you, mine, fmt, part = "ach") {
@@ -19243,6 +19253,24 @@ import { initScreenTools } from './ai/screen-tools.js';
       },
     };
   }
+  // The catalogue mirror is rebuilt about once a day, so it can still name a product's previous
+  // photo (img?id=…&v=3) while product/get already gives the new one (&v=1796227560): the grid
+  // kept the old picture, cached under the old address, beside the new one in the card. A newer
+  // version seen here becomes the entry's photo and every catalogue thumbnail of that product.
+  function _catAdoptNewerPhoto(it, api) {
+    const live = api?.images?.main_src;
+    if (!it || !_isRealProductImg(live) || _imgVersion(live) <= _imgVersion(it.img_src)) return;
+    it.img_src = live;
+    const v = _imgVersion(live), id = String(it.id);
+    const bump = url => url && url.includes(`id=${id}`) ? url.replace(/([?&]v=)\d+/, `$1${v}`) : url;
+    $("catalogViewBody")?.querySelectorAll(`[data-id="${CSS.escape(id)}"] img`).forEach(img => {
+      if (img.dataset.imgSrc) img.dataset.imgSrc = bump(img.dataset.imgSrc);
+      const src = img.getAttribute("src");
+      if (src && src !== bump(src)) img.src = bump(src);
+      // A card photo already served from the local image cache: its file path names no version.
+      else if (src && !src.includes(`id=${id}`) && img.classList.contains("card-img--overlay")) img.src = resolvedImg(cdnImg(live, GRID_CARD_IMG));
+    });
+  }
   async function _catViewProductCard(it, { fromPick = false } = {}) {
     if (!it) return;
     // Opening a product of a brand counts as finding that brand (daily quest
@@ -19257,6 +19285,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       api = res.api;
       _catDetailCache.set(String(it.id), api);
     }
+    _catAdoptNewerPhoto(it, api);
     // The selection may have moved (or been cleared) while the fetch was in
     // flight — don't yank the card onto a product the user has left behind.
     // The catalogue pick card (new-chip chooser) keeps its own selection.
@@ -34872,7 +34901,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       btn.classList.remove("is-busy");
       const vars = { spool: _spoolLinkName(row) || row.material, slot: _bayName(p, u, u.slots[slotIndex]) };
       _flashMessage(sent?.ok ? t("slotResent", vars) : t(sent?.error === "offline" ? "slotSendOffline" : "slotSendFailed", vars));
-      if (sent?.ok) { btn.remove(); refreshRackMachines({ live: true }); }
+      if (sent?.ok) { btn.remove(); refreshRackMachines({ live: true }); _appTrophy("slotRetry"); }
     }, true);
     document.addEventListener("pointerdown", e => {
       if (e.target?.closest?.("[data-bay-retry]")) e.stopImmediatePropagation();   // not a drag, not a bay press
@@ -39536,11 +39565,35 @@ import { initScreenTools } from './ai/screen-tools.js';
     }
     await unrack;
     if (displaced?.loadedSpoolId && displaced.loadedSpoolId !== row.spoolId && !_sameSlotLink(displaced, link)) {
-      await _sendHome(displaced.loadedSpoolId, displaced.loadedFromRack);
+      if (await _sendHome(displaced.loadedSpoolId, displaced.loadedFromRack)) _appTrophy("slotSwap");
     }
+    _slotTrophies(printer, unitId, !!row.rackId);
     // And the machine is told what it now holds, the way its own sheet would.
     const sent = await _sendSpoolToBay(printer, unitId, slotIndex, row);
     return { ok: true, released, sent: sent ? sent.ok : null, sendError: sent?.ok ? null : sent?.error || null };
+  }
+  /* The trophies of loading spools (the backend's APP_REPORTED list, awarded
+     once per account): the first one, one straight off a shelf, a whole unit
+     filled from the inventory, 10 spools loaded at once, spools in 5 machines. */
+  function _slotTrophies(printer, unitId, fromShelf) {
+    _appTrophy("slotFirstLoad");
+    if (fromShelf) _appTrophy("slotFromShelf");
+    let loaded = 0;
+    const machines = new Set();
+    for (const p of state.printers || []) {
+      for (const [uid, u] of Object.entries(p.units || {})) {
+        if (!u || u.present === false) continue;
+        (u.slots || []).forEach((s0, i) => {
+          const l = _slotLinkCarry(s0, p, uid, i);
+          if (l?.loadedSpoolId || l?.loadedTagUid) { loaded++; machines.add(_printerKey(p)); }
+        });
+      }
+    }
+    if (loaded >= 10) _appTrophy("slotLoaded10");
+    if (machines.size >= 5) _appTrophy("slotFleet");
+    const rec = (state.printers || []).find(v => _printerKey(v) === _printerKey(printer));
+    const slots = rec?.units?.[unitId]?.slots || [];
+    if (slots.length >= 4 && slots.every((s0, i) => _slotLinkSpool(_slotLinkCarry(s0, rec, unitId, i))?.row)) _appTrophy("slotFullHouse");
   }
   /* The spool's material as the brands' sheets speak it, read from the TigerTag
      tables (the label, its family, the profile ids each brand keys on). */
@@ -44262,9 +44315,11 @@ import { initScreenTools } from './ai/screen-tools.js';
         const _mv = state.rows.find(r => r.spoolId === sid);
         if (!_mv || _mv.rackId !== rackId || _mv.rackLevel !== level || _mv.rackPos !== pos || _mv.rackDepth !== dep) _soundRackMove();
         const fromBay = _bayDragFor(sid);   // out of a machine, onto a shelf
+        const ownGhost = fromBay && slot.dataset.ghostSpool === sid;
         try { await assignSpoolToSlot(sid, rackId, level, pos, dep); }
         catch (err) { console.warn("[assignSpoolToSlot]", err.message); }
         if (fromBay) await _unloadDraggedBay(fromBay);
+        if (ownGhost) _appTrophy("slotRoundTrip");
       });
     });
 

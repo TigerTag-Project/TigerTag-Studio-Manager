@@ -1190,7 +1190,7 @@
 .squad-invite .tsq-scroll::-webkit-scrollbar { width: 0; height: 0; display: none; }
 /* Four tabs on one line: each takes the room its label needs. */
 .sqb-tab { flex: 1 1 auto; padding: 0 10px; white-space: nowrap; font-size: 13px; }
-/* Next-level explainer at the top of Achievements: current badge → next badge,
+/* Next-level explainer at the top of Achievements: the next level's badge,
    a progress bar when the rule is a count, what to do, and the action. */
 .sqb-next { display: flex; gap: 14px; align-items: flex-start; padding: 14px; border-radius: 14px; text-align: left;
   border: 1px solid color-mix(in srgb, var(--sq-a) 55%, var(--tsq-line)); background: color-mix(in srgb, var(--sq-a) 9%, var(--tsq-card)); }
@@ -1207,6 +1207,16 @@
 .sqb-next-cta { align-self: flex-start; height: 32px; padding: 0 14px; border: none; border-radius: 9px; cursor: pointer;
   background: linear-gradient(180deg, var(--game-orange), color-mix(in srgb, var(--game-orange) 82%, black)); color: var(--game-on-gold); font-family: inherit; font-size: 13px; font-weight: 800; }
 .sqb-next.sq-platinum { align-items: center; }
+/* A donation step: the amount, "any currency" under it. The other way (Platinum): "or" between
+   two lines, then the RFID line — icon, label over its hint, count — and its bar. */
+.sqb-next-body .sqb-next-lead { display: flex; flex-direction: column; gap: 2px; font-size: 14px; font-weight: 600; color: var(--tsq-text); }
+.sqb-next-body .sqb-next-lead small, .sqb-next-body .sqb-next-path-txt small { font-size: 12px; font-weight: 400; color: var(--tsq-muted); }
+.sqb-next-other { display: flex; flex-direction: column; gap: 8px; }
+.sqb-next-or { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--tsq-muted); }
+.sqb-next-or::before, .sqb-next-or::after { content: ""; flex: 1; height: 1px; background: var(--tsq-line); }
+.sqb-next-path { display: flex; align-items: center; gap: 10px; }
+.sqb-next-path .icon { background-color: var(--tsq-muted); flex-shrink: 0; }
+.sqb-next-path-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 13px; font-weight: 600; color: var(--tsq-text); }
 /* TigerSquad windows (invite + rankings): a white halo of light so they stand
    out from the app behind — light rim, soft glow, gently breathing. */
 .squad-invite {

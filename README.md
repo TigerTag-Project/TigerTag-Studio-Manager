@@ -221,6 +221,7 @@ Each machine's card can also show **what it is printing** — preview, percentag
 
 Organize your filament collection into physical racks — drag spools onto slots, auto-fill from inventory, and always know where each spool sits:
 - **Storage plan** — place each rack where it really stands: drag it by its header, and it snaps to its neighbours' edges as you go. Nothing else on the board moves, and the arrangement follows your account
+- **Printers on the plan, spools in their slots** *(new in 2.66.0)* — each printer is a card among your racks; drag a spool onto a printer slot (or right-click it) and Studio remembers which spool is loaded where, sends its material and colour to the printer, and keeps a ghost of its shelf place so it goes back when unloaded
 - **Rack depth** — up to three rows of spools one behind the other, drawn in perspective so the one at the back stays readable
 - **Drag-and-drop rack editor** — slot locking, auto-fill / auto-store
 - **Rack builder** — a three-step side card: name and subtitle, levels, slots per level and rows deep with − / + steppers, and a live preview that shows an existing rack's real contents while you resize it

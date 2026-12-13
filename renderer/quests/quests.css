@@ -217,7 +217,15 @@ body.progress-view #gridSortWrap { display: none; }
 .qd-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .qd-card { position: relative; background: linear-gradient(180deg, var(--qw-panel2), var(--qw-panel)); border: 1px solid var(--qw-line); border-radius: 12px; padding: 14px 16px; }
 .qd-card h3 { margin: 0; font: 700 16px var(--qw-display); text-transform: uppercase; letter-spacing: .04em; color: var(--qw-ink); }
-.qd-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 34%); gap: 10px; }
+/* The day at a glance: ONE card, three parts side by side — progress, the full-set chest,
+   the next draw — split by thin lines. Each part keeps its own look, minus its frame. */
+.qd-summary { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .85fr); align-items: center;
+  background: linear-gradient(180deg, var(--qw-panel2), var(--qw-panel)); border: 1px solid var(--qw-line); border-radius: 12px; }
+.qd-summary > .qd-card { border: 0; background: none; border-radius: 0; padding: 12px 18px; align-self: stretch; }
+.qd-summary > .qd-card + .qd-card { border-left: 1px solid var(--qw-line); }
+.qd-summary > .qd-chest { padding-top: 6px; padding-bottom: 6px; box-shadow: none; }
+.qd-summary .qd-chest-art, .qd-summary .qd-chest-img { width: 72px; height: 72px; }
+.qd-summary .qd-chest-xp { font-size: 28px; }
 .qd-progress { display: flex; flex-direction: column; justify-content: center; gap: 12px; }
 .qd-progress-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .qd-progress-head h3 { text-transform: none; font-size: 19px; letter-spacing: 0; }
@@ -262,7 +270,7 @@ body.progress-view #gridSortWrap { display: none; }
 @keyframes qd-wiggle { 0%, 88%, 100% { transform: rotate(0); } 91% { transform: rotate(-6deg); } 94% { transform: rotate(6deg); } 97% { transform: rotate(-3deg); } }
 
 .qd-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.qd-row { --cat: var(--qw-tiger); display: grid; grid-template-columns: 52px minmax(0, 1fr) 128px 40px minmax(80px, 150px) 70px 150px; gap: 14px; align-items: center;
+.qd-row { --cat: var(--qw-tiger); display: grid; grid-template-columns: 52px minmax(0, 1fr) 128px 70px 84px; gap: 14px; align-items: center;
   padding: 10px 16px 10px 12px; border: 1px solid var(--qw-line); border-radius: 12px; background: linear-gradient(180deg, var(--qw-panel2), var(--qw-panel)); }
 .qd-cat-quick { --cat: var(--game-ok); --cat-text: var(--game-ok-text); } .qd-cat-exploration { --cat: var(--game-ice-deep); --cat-text: var(--game-ice-text); } .qd-cat-challenge { --cat: var(--tier-epic); }
 /* The badge's WORDS take the category's "-text" shade (readable on the light theme's pale tint). */
@@ -277,13 +285,9 @@ body.progress-view #gridSortWrap { display: none; }
 .qd-title small { font-size: 13px; color: var(--qw-muted); }
 .qd-badge { justify-self: start; min-width: 104px; height: 28px; display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; border-radius: 8px; border: 1px solid var(--cat); color: var(--cat-text, var(--cat)); background: color-mix(in srgb, var(--cat) 12%, transparent);
   font: 700 12px var(--qw-display); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
-.qd-count { font: 700 14px var(--qw-mono); color: var(--qw-ink); text-align: right; }
-.qd-bar { height: 8px; border-radius: 4px; background: var(--qw-bg); border: 1px solid var(--qw-line); overflow: hidden; }
-.qd-bar i { display: block; height: 100%; background: var(--qw-ok); box-shadow: 0 0 10px rgba(61, 220, 132, .5); transition: width .3s ease; }
 .qd-xp { font: 700 15px var(--qw-mono); color: var(--qw-tiger-text); white-space: nowrap; text-align: right; display: inline-block; }
-.qd-status { display: flex; align-items: center; gap: 10px; }
-.qd-status > span:last-child { display: flex; flex-direction: column; font-size: 13px; color: var(--qw-muted); }
-.qd-status b { font-weight: 700; color: var(--qw-muted); }
+.qd-status { display: flex; align-items: center; justify-content: flex-end; }
+.qd-todo { font-size: 13px; font-weight: 700; color: var(--qw-muted); white-space: nowrap; }
 .qd-check { width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--qw-line); }
 .qd-row { transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease; }
 .qd-row:hover { background: linear-gradient(180deg, #222944, #1a2033); border-color: color-mix(in srgb, var(--qw-tiger) 45%, var(--qw-line)); box-shadow: 0 0 0 1px rgba(255, 122, 26, .12), 0 0 18px rgba(255, 122, 26, .08); }
@@ -293,12 +297,10 @@ body.progress-view #gridSortWrap { display: none; }
 .qd-row.is-new { animation: qd-row-pulse .5s ease-out both; }
 @keyframes qd-row-pulse { from { box-shadow: 0 0 0 0 rgba(61, 220, 132, .55); } to { box-shadow: 0 0 0 10px rgba(61, 220, 132, 0); } }
 .qd-row.is-new .qd-check { animation: qd-pop .4s cubic-bezier(.2, 1.4, .4, 1) both; }
-.qd-row.is-new .qd-bar i { animation: qd-bar .35s ease-out both; }
 .qd-row.is-new .qd-xp { animation: qd-flash 1.2s ease-out both; }
 @keyframes qd-pop { 0% { transform: scale(.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-@keyframes qd-bar { from { width: 0; } }
 @keyframes qd-flash { 0%, 40% { text-shadow: 0 0 14px rgba(61, 220, 132, .9); transform: scale(1.12); } 100% { text-shadow: none; transform: none; } }
-.qd-row.is-done .qd-xp, .qd-row.is-done .qd-status b { color: var(--qw-ok); }
+.qd-row.is-done .qd-xp { color: var(--qw-ok); }
 .qd-row.is-done .qd-check { border-color: var(--qw-ok); background: var(--qw-ok); box-shadow: 0 0 12px rgba(61, 220, 132, .45); }
 .qd-row.is-done .qd-check .icon { background: var(--game-bg); }
 
@@ -307,8 +309,14 @@ body.progress-view #gridSortWrap { display: none; }
 .qd-side-big { display: block; font-size: 19px; font-weight: 800; color: var(--qw-ink); }
 .qd-side small { font-size: 12px; color: var(--qw-tiger-text); }
 /* The next TigerSquad step (squadNextCardHtml): the ladder's card (.sqb-next, 10-settings.css), in the side column's radius. */
-.qd-squad-next .sqb-next { flex-direction: column; gap: 10px; border-radius: 12px; }   /* badges above the text: the column is narrow */
-.qd-next { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.qd-squad-next .sqb-next { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; border-radius: 12px; }
+/* The column is narrow: the badge and the title share the first row, everything else spans the card. */
+.qd-squad-next .sqb-next-body { display: contents; }
+.qd-squad-next .sqb-next-body > * { grid-column: 1 / -1; }
+.qd-squad-next .sqb-next-body > b { grid-column: 2; font-size: 16px; }
+.qd-squad-next .sqb-next-badge { width: 32px; height: 32px; }
+.qd-squad-next .sqb-next-cta { justify-self: start; }
+.qd-next { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: center; }
 /* The streak and freeze cards share one head (.qd-card-head): the card's picture big
    (the flame's size), the title in the cards' white display face, the ⓘ at the end. */
 .qd-streak { display: flex; flex-direction: column; gap: 9px; }
@@ -389,13 +397,7 @@ body.progress-view #gridSortWrap { display: none; }
 .qd-mo-d:is(.is-future, .is-today) .icon { background: var(--qw-tiger); }
 .qd-streak .qd-side-big { font-size: 24px; color: var(--qw-tiger-text); text-shadow: 0 0 12px rgba(255, 122, 26, .35); }
 .qd-next > .icon { background: var(--qw-ink); }
-/* Next draw: a ring that charges up to midnight — the Tiger Touch ring (track
-   var(--game-line), one blue, rounded end, from 12 o'clock). */
-.qd-ring { width: 44px; height: 44px; transform: rotate(-90deg); }
-.qd-ring circle { fill: none; stroke-width: 5; }
-.qd-ring-track { stroke: var(--game-line); }
-.qd-ring-fill { stroke: var(--game-ice-text); stroke-linecap: round; transition: stroke-dasharray .4s ease; }
-.qd-reset.qd-reset { grid-column: 2 / -1; color: var(--qw-muted); }
+.qd-reset.qd-reset { grid-column: 2 / -1; font-size: 12px; color: var(--qw-muted); }
 .qd-rewards ul, .qd-stats ul { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .qd-rewards li, .qd-stats li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; color: var(--qw-ink); }
 .qd-rewards b { font: 700 14px var(--qw-mono); color: var(--qw-ok); white-space: nowrap; }
@@ -405,13 +407,23 @@ body.progress-view #gridSortWrap { display: none; }
 .qd-gem--open { background: var(--qw-tiger2); box-shadow: 0 0 10px var(--qw-glow); }
 .qd-gem--gold { background: var(--qw-legend); box-shadow: 0 0 10px rgba(255, 178, 26, .55); }
 
-@media (max-width: 1500px) { .qd-row { grid-template-columns: 48px minmax(0, 1fr) auto 36px 90px 64px 130px; gap: 10px; } }
-@media (max-width: 1250px) { .qd-grid, .qd-top { grid-template-columns: minmax(0, 1fr); }  }
-@media (max-width: 900px) { .qd-row { grid-template-columns: 44px minmax(0, 1fr) auto; } .qd-badge, .qd-count, .qd-bar { display: none; } .qd-status { grid-column: 2 / -1; } }
+@media (max-width: 1500px) { .qd-row { grid-template-columns: 48px minmax(0, 1fr) auto 64px 76px; gap: 10px; } }
+@media (max-width: 1250px) {
+  .qd-grid { grid-template-columns: minmax(0, 1fr); }
+  .qd-summary { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .qd-summary > .qd-next { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--qw-line); }
+}
+@media (max-width: 900px) {
+  .qd-row { grid-template-columns: 44px minmax(0, 1fr) auto auto; } .qd-badge { display: none; }
+  .qd-summary { grid-template-columns: minmax(0, 1fr); }
+  .qd-summary > .qd-card + .qd-card { border-left: 0; border-top: 1px solid var(--qw-line); }
+  .qd-main .qd-freeze { grid-template-columns: minmax(0, 1fr); }
+  .qd-main .qd-freeze > :is(.qf-row, .qf-strip) + :is(.qf-row, .qf-strip) { border-left: 0; padding-left: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .qd-row.is-new, .qd-chest.is-near .qd-chest-img, .qd-seg i.is-new::after,
-  .qd-row.is-new .qd-check, .qd-row.is-new .qd-bar i, .qd-row.is-new .qd-xp { animation: none; }
-  .qd-row, .qd-bar i { transition: none; }
+  .qd-row.is-new .qd-check, .qd-row.is-new .qd-xp { animation: none; }
+  .qd-row { transition: none; }
 }
 /* Combo badge next to the streak (×2 … ×5, each a step warmer: orange → violet → gold). */
 .qd-combo { display: inline-block; margin-left: 6px; padding: 2px 8px; vertical-align: middle; border-radius: 999px;
@@ -426,6 +438,13 @@ body.progress-view #gridSortWrap { display: none; }
    with their counts, a line on how it works, the freeze to give and the repair as
    strips, "Buy…". Every button opens its window (freeze-modal.js). */
 .qd-freeze { display: flex; flex-direction: column; gap: 9px; --qf-ice: var(--game-ice); }
+/* Under the quests (the main column is wide): the head, then the three reserves side by side —
+   Mine · From friends · To give — each its label over its cubes, split by thin lines. */
+.qd-main .qd-freeze { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 0; }
+.qd-main .qd-freeze > .qf-head { grid-column: 1 / -1; }
+.qd-main .qd-freeze > :is(.qf-row, .qf-strip) { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 10px; padding: 0 18px; }
+.qd-main .qd-freeze > .qf-head + * { padding-left: 4px; }
+.qd-main .qd-freeze > :is(.qf-row, .qf-strip) + :is(.qf-row, .qf-strip) { border-left: 1px solid var(--qw-line); }
 .qf-head { display: flex; align-items: center; gap: 8px; }
 .qf-head img { width: 26px; aspect-ratio: 1; object-fit: contain; }
 .qf-head .qf-info { margin-left: auto; position: relative; cursor: help; }
@@ -514,15 +533,16 @@ body.progress-view #gridSortWrap { display: none; }
 .qd-frozen { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 10px; border-radius: 8px;
   background: color-mix(in srgb, var(--game-ice) 8%, transparent); border: 1px solid color-mix(in srgb, var(--game-ice) 30%, transparent); font-size: 12.5px; color: #cfe9ff; }
 .qd-frozen img { width: 22px; aspect-ratio: 1; object-fit: contain; }
-/* Rules and stats, folded at the bottom of the column. */
+/* Rules and stats, folded at the bottom across the whole view; open, rewards and stats side by side. */
 .qd-more > summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none;
   font: 700 16px var(--qw-display); text-transform: uppercase; letter-spacing: .04em; color: var(--qw-ink); }
 .qd-more > summary::-webkit-details-marker { display: none; }
 .qd-more > summary .icon { background: var(--qw-muted); transition: transform .2s; }
 .qd-more[open] > summary .icon { transform: rotate(90deg); }
 .qd-more[open] > summary { margin-bottom: 12px; }
-.qd-more .qd-stats { margin-top: 16px; }
-/* A done quest is shorter and quieter, its full bar and 1/1 kept. */
+.qd-more-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; }
+@media (max-width: 900px) { .qd-more-body { grid-template-columns: minmax(0, 1fr); } }
+/* A done quest is shorter and quieter: its green check says it all. */
 .qd-row.is-done:not(.is-new) { padding-top: 8px; padding-bottom: 8px; opacity: .78; }
 .qd-row.is-done:not(.is-new) .qd-title small { display: none; }
 .qst-cel-xp.qst-cel-ic { background: none; -webkit-background-clip: border-box; background-clip: border-box; display: grid; place-items: center; }
@@ -605,7 +625,6 @@ body.progress-view #gridSortWrap { display: none; }
 .qd-chest.is-earned { cursor: pointer; transition: border-color .2s ease, box-shadow .2s ease; }
 .qd-chest.is-earned:hover { box-shadow: 0 0 34px rgba(255, 178, 26, .4), inset 0 0 30px rgba(255, 178, 26, .1); }
 .qd-chest.is-earned:focus-visible { outline: 2px solid var(--qw-legend); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .qd-ring-fill { transition: none; } }
 /* Jackpot: the closed chest sits on top of the open one and fades out as it lights up. */
 .qd-chest-art .qd-chest-closed { position: absolute; inset: 0; margin: auto; pointer-events: none; }
 .qd-chest.is-jackpot .qd-chest-closed { animation: qd-unlock .45s cubic-bezier(.2, 1.2, .4, 1) .3s both, qd-lid-off .25s ease-out .55s both; }
@@ -1377,6 +1396,7 @@ body.progress-view #gridSortWrap { display: none; }
 .sqi-next .sqb-next-body b { font-size: 13.5px; }
 .sqi-next .sqb-next-body p { font-size: 11.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sqi-next .sqb-next-alt { display: none !important; }
+.sqi-next .sqb-next-other { display: none; }
 .sqi-next .sqb-next-cta { align-self: flex-start; padding: 4px 10px; font-size: 12px; }
 @container (max-width: 980px) { .sqi-hero .sqr-card.sqi-next { display: none; } }
 
