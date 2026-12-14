@@ -499,6 +499,7 @@ function snapMergeStatus(conn, status) {
     if (typeof ps.state === "string")          d.printState = ps.state;
     if (typeof ps.filename === "string")       d.printFilename = ps.filename;
     if (typeof ps.print_duration === "number") d.printDuration = ps.print_duration;
+    if (typeof ps.filament_used === "number")  d.filamentUsedMm = ps.filament_used;   // mm extruded this job
     // Layer counters live under `print_stats.info` — Moonraker schema.
     if (ps.info && typeof ps.info === "object") {
       if (typeof ps.info.current_layer === "number") d.currentLayer = ps.info.current_layer;

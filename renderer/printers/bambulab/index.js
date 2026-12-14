@@ -846,6 +846,7 @@ function _bblFetchThumbnail(conn, rawFile, plateIdx) {
         conn._thumbKey = key;
         if (res.dataUri) conn.data.printPreviewUrl = res.dataUri;
         conn.data.skipPlate = res.objects?.length ? { key, list: res.objects, pick: res.pick || null } : null;
+        conn.data.plateFilaments = res.filaments?.length ? res.filaments : null;   // planned grams per filament
         _bblNotify(conn);
       }
     })

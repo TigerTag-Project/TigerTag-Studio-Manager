@@ -9590,6 +9590,8 @@ import { initScreenTools } from './ai/screen-tools.js';
             // Refresh open detail panel — short-circuits when the displayed
             // spool hasn't actually changed (no flash on unrelated edits).
             refreshOpenDetail();
+            // The board's print history widgets read the spools' printLog.
+            if (_isPrinterMode(state.viewMode)) _patchSlotsWidgets();
             // The reorder ("Infos produit") card only auto-refreshes on PRODUCT
             // snapshots, but its header shows the spool's image (r.imgUrl) — a custom
             // image is a SPOOL field. Re-point _reorderRow to the fresh row and
@@ -26904,6 +26906,11 @@ import { initScreenTools } from './ai/screen-tools.js';
         </div>`;
     })() : "";
 
+    /* What prints took off this spool (`printLog`, newest first) and what that
+       filament cost. Owner only, and only once a print was charged. */
+    const printsHtml = state.friendView || r.deleted ? ""
+      : _printLogHtml((Array.isArray(r.raw?.printLog) ? r.raw.printLog : []).map(e => ({ ...e, sub: e.printer })), "panel-section");
+
     // Tags / Balises — free-form labels. Editable (chips + add input with
     // autocomplete) except in friend view / on tombstones, where it's read-only
     // and hidden entirely when empty.
@@ -27133,6 +27140,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       ${attachHtml}
       ${buySection}
       ${infoHtml}
+      ${printsHtml}
       ${(() => {
         // ── Toolbox — bundles every action available on this spool.
         // Hidden in friend view (read-only) and on tombstoned rows
@@ -30204,6 +30212,196 @@ import { initScreenTools } from './ai/screen-tools.js';
       if (j.isDone && _questJobActive.get(key)) questBump("print100");   // done ≠ cancelled (_DONE_STATES)
       _questJobActive.set(key, j.isActive);
     }
+    _printUsageEdges();
+  }
+
+  /* ── Filament a print used, taken off its spool ────────────────────────────
+     While a job runs, the last reading of what it extruded is kept; when the job
+     stops (finished, cancelled, failed) that amount is taken off the spool
+     linked to the bay (#186) and written in the spool's `printLog`, with what it
+     cost at the product's price. Where the amount comes from:
+       Klipper plugin, Snapmaker  print_stats.filament_used (mm)
+       Creality                   usedMaterialLength (mm)
+       Bambu Lab (LAN)            the plate's planned grams per filament (.3mf),
+                                  times the progress reached
+     Other brands report nothing usable yet. With one amount and several spools
+     linked to the machine, nothing is guessed: the user is told, the weight is
+     left alone. Demo printers never touch a spool. */
+  const PRINT_LOG_MAX = 30;                 // entries kept on a spool
+  const PRINT_DEDUP_MS = 15 * 60e3;         // same printer + file within this = the same job (two computers)
+  const _usageRun = new Map();              // printerKey → { parts, file, pct }
+  function _printUsage(p) {
+    const pl = printerPlugin(p);
+    if (pl) { const mm = Number(pl.job?.(p)?.usedMm); return mm > 0 ? [{ mm }] : null; }
+    const d = _printerConn(p)?.data;
+    if (!d) return null;
+    if (p.brand === "snapmaker") return d.filamentUsedMm > 0 ? [{ mm: d.filamentUsedMm }] : null;
+    if (p.brand === "creality")  return d.usedMaterialLength > 0 ? [{ mm: d.usedMaterialLength }] : null;
+    if (p.brand === "bambulab" && d.plateFilaments?.length) {
+      const f = Math.min(1, Math.max(0, (Number(d.progress) || 0) / 100));
+      const parts = d.plateFilaments.map(x => ({ g: x.g * f, color: x.color, type: x.type })).filter(x => x.g > 0);
+      return parts.length ? parts : null;
+    }
+    return null;
+  }
+  function _printUsageEdges() {
+    for (const p of state.printers || []) {
+      if (p.demo === true) continue;
+      const key = _printerKey(p), j = _getPrinterJob(p);
+      if (!j) continue;                       // offline: keep what was read, decide when it answers again
+      if (j.isActive) {
+        const parts = _printUsage(p);
+        if (parts) _usageRun.set(key, { parts, file: j.filename || "", pct: j.pct });
+        else if (!_usageRun.has(key)) _usageRun.set(key, null);
+        continue;
+      }
+      if (!_usageRun.has(key)) continue;
+      const run = _usageRun.get(key);
+      _usageRun.delete(key);
+      /* A finished job may report its final figure only with the "done" state
+         (the last ticks of a print are often missed). */
+      const last = j.isDone ? _printUsage(p) : null;
+      const parts = last || run?.parts;
+      if (parts) _chargePrint(p, parts, run?.file || j.filename || "").catch(e => reportError("print-usage", e));
+    }
+  }
+  // grams of filament in `mm` of this spool's filament (density + diameter), or null.
+  function _mmToGrams(r, mm) {
+    const rho = Number(r?.materialData?.density);
+    const dMm = parseFloat(dbFind("diameter", Number(r?.raw?.data1))?.label) || 1.75;
+    if (!(rho > 0) || !(mm > 0)) return null;
+    return (mm / 10) * Math.PI * (dMm / 20) ** 2 * rho;   // cm × cm² × g/cm³
+  }
+  /* The machine's bays: the spools linked to them (one entry per physical
+     spool) and how many bays hold filament, linked or not. */
+  function _linkedSpoolsOf(p) {
+    const rows = [], seen = new Set();
+    let filled = 0;
+    for (const u of _printerUnits(p)) for (const s of u.slots || []) {
+      const row = s.link?.row;
+      if (row || _bayHolds(s)) filled++;
+      if (!row || seen.has(row.spoolId)) continue;
+      seen.add(row.spoolId); const tw = _twinRowOf(row); if (tw) seen.add(tw.spoolId);
+      rows.push(row);
+    }
+    return { rows, filled };
+  }
+  /* Which linked spool an amount was. An amount without a colour (a Moonraker
+     total) only when one bay holds filament and its spool is linked; a planned
+     filament (Bambu Lab) to the linked spool of the nearest colour, the same
+     material first, and none when no linked colour is close: an unlinked spool
+     of the AMS printed it. */
+  const PART_COLOR_MAX = 100;   // RGB distance; the machine's colour is the one Studio sent it
+  function _spoolForPart(part, { rows, filled }) {
+    if (!part.color) return rows.length === 1 && filled <= 1 ? rows[0] : null;
+    const want = _hexRgb(part.color);
+    if (!want) return null;
+    const type = String(part.type || "").toUpperCase();
+    let best = null, bestD = Infinity;
+    for (const r of rows) {
+      const rgb = _hexRgb(r.colorHex);
+      if (!rgb) continue;
+      const dist = Math.hypot(want[0] - rgb[0], want[1] - rgb[1], want[2] - rgb[2]);
+      if (dist > PART_COLOR_MAX) continue;
+      const rank = dist + (type && String(_spoolFilament(r).type || "").toUpperCase() === type ? 0 : PART_COLOR_MAX);
+      if (rank < bestD) { bestD = rank; best = r; }
+    }
+    return best;
+  }
+  // Price of `g` grams of this spool, tax-free, at its product's price; null without a price.
+  function _gramsCostHt(r, g) {
+    const price = +((state.products || {})[_productKeyHash(r)] || _legacyProduct(state.products || {}, r))?.buyPriceHt;
+    const cap = Number(r.capacity) || 0;
+    return Number.isFinite(price) && cap > 0 ? Math.round(price * g / cap * 10000) / 10000 : null;
+  }
+  async function _chargePrint(p, parts, file) {
+    const uid = state.activeAccountId;
+    if (!uid || state.friendView) return;
+    const printer = p.printerName || printerModelName(p.brand, p.printerModelId) || p.brand;
+    const bays = _linkedSpoolsOf(p);
+    const charge = new Map();   // row → grams
+    let lost = 0;
+    for (const part of parts) {
+      const r = _spoolForPart(part, bays);
+      const g = part.g ?? (r ? _mmToGrams(r, part.mm) : null);
+      if (!r || !(g > 0)) { lost += part.g || (part.mm ? part.mm * 0.003 : 0); continue; }   // ≈ PLA 1.75 g/mm
+      charge.set(r, (charge.get(r) || 0) + g);
+    }
+    const said = [];
+    for (const [r, g0] of charge) {
+      const g = Math.round(g0 * 10) / 10;
+      if (g < 0.5) continue;
+      const res = await _chargeSpool(uid, r, g, { at: Date.now(), g, printer, printerKey: _printerKey(p), file: String(file).slice(0, 120), cost: _gramsCostHt(r, g) });
+      if (res) said.push(t("printUsedSpool", { g: Math.round(g), spool: _spoolLinkName(r) || r.material, cost: res.cost != null ? ` · ${_costText(res.cost)}` : "" }));
+    }
+    if (lost >= 0.5) said.push(t("printUsedUnassigned", { g: Math.round(lost), printer }));
+    if (said.length) _flashMessage(said.join(" · "));
+  }
+  /* One transaction per physical spool (its twin follows): skipped when the same
+     job was already charged — another computer on the account saw it end too. */
+  async function _chargeSpool(uid, r, g, entry) {
+    const inv = fbDb(uid).collection("users").doc(uid).collection("inventory");
+    const twin = _twinRowOf(r);
+    const ref = inv.doc(r.spoolId), twinRef = twin ? inv.doc(twin.spoolId) : null;
+    return questsMuted(() => fbDb(uid).runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) return null;
+      const doc = snap.data();
+      const log = Array.isArray(doc.printLog) ? doc.printLog : [];
+      if (log.some(e => e.printerKey === entry.printerKey && e.file === entry.file && Math.abs(e.at - entry.at) < PRINT_DEDUP_MS)) return null;
+      const w = Math.max(0, Math.round((Number(doc.weight_available) || 0) - g));
+      const patch = { weight_available: w, printLog: [entry, ...log].slice(0, PRINT_LOG_MAX), updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+      tx.update(ref, patch);
+      if (twinRef) tx.update(twinRef, patch);
+      return { weight: w, cost: entry.cost };
+    }));
+  }
+  // A tax-free amount in the user's currency and HT/TTC mode: "0,48 €".
+  function _costText(ht) {
+    const v = _reorderMode() === "TTC" ? _vatPrices(+ht, "HT", _vatCountryCode()).ttc : +ht;
+    return `${_fmtMoney(Math.round(v * 100) / 100)} ${_vatInfo().symbol}`;
+  }
+  /* The "Prints" card: total grams and cost, then one line per print, newest
+     first. `entries` are printLog entries plus `sub`, the grey second label
+     (the printer on a spool's card, the spool on a printer's). */
+  function _printLogHtml(entries, sectionClass) {
+    if (!entries.length) {
+      const empty = `<div class="print-log-empty">${esc(t("printsNone"))}</div>`;
+      if (sectionClass !== "panel-section") return sectionClass ? "" : empty;   // a printer's side card: nothing until a print
+      return `<div class="panel-section panel-print-log"><div class="panel-label">${esc(t("sectionPrints"))}</div>${empty}</div>`;
+    }
+    const g = entries.reduce((a, e) => a + (Number(e.g) || 0), 0);
+    const costs = entries.map(e => e.cost).filter(c => c != null && Number.isFinite(+c));
+    const cost = costs.length ? _costText(costs.reduce((a, c) => a + +c, 0)) : "";
+    const rows = entries.map(e => `
+          <li class="print-log-row">
+            <span class="print-log-when">${esc(new Date(e.at).toLocaleDateString(state.lang || undefined, { day: "numeric", month: "short" }))}</span>
+            <span class="print-log-what">${esc(e.file || e.sub || "")}<small>${esc(e.file ? e.sub || "" : "")}</small></span>
+            <span class="print-log-g">−${Math.round(Number(e.g) || 0)} g</span>
+            <span class="print-log-cost">${e.cost != null && Number.isFinite(+e.cost) ? esc(_costText(e.cost)) : ""}</span>
+          </li>`).join("");
+    const inner = `
+          <div class="print-log-total">${esc(t("printsTotal", { g: Math.round(g) }))}${cost ? ` · <b>${esc(cost)}</b>` : ""}</div>
+          <ul class="print-log">${rows}</ul>`;
+    if (!sectionClass) return `<div class="panel-print-log">${inner}</div>`;   // a board widget's body: its frame has the title
+    const head = sectionClass === "pp-section"
+      ? `<div class="pp-section-head">${esc(t("sectionPrints"))}</div>`
+      : `<div class="panel-label">${esc(t("sectionPrints"))}</div>`;
+    return `
+        <${sectionClass === "pp-section" ? "section" : "div"} class="${sectionClass} panel-print-log">
+          ${head}${inner}
+        </${sectionClass === "pp-section" ? "section" : "div"}>`;
+  }
+  // Every print logged on this machine, across the spools it took filament from.
+  function _printerPrintLog(p) {
+    const key = _printerKey(p), out = [], seen = new Set();
+    for (const r of state.rows || []) {
+      if (r.deleted || seen.has(r.spoolId) || !Array.isArray(r.raw?.printLog)) continue;
+      seen.add(r.spoolId); const tw = _twinRowOf(r); if (tw) seen.add(tw.spoolId);
+      const name = _spoolLinkName(r) || r.material || "";
+      for (const e of r.raw.printLog) if (e.printerKey === key) out.push({ ...e, sub: name });
+    }
+    return out.sort((a, b) => b.at - a.at).slice(0, PRINT_LOG_MAX);
   }
   // A printer's live connection, whatever its brand (a plugin brings its own).
   function _printerConn(p) {
@@ -33595,6 +33793,14 @@ import { initScreenTools } from './ai/screen-tools.js';
       prefix: "temp:", unitTag: "#temp",
       planField: "tempPlan", clusterField: "tempPlanCluster",
       render: p => _makeTempWidget(p) },
+    /* What the machine's prints took off its spools (`printLog`), the newest
+       few. Off until asked for: most machines have no history to show yet. */
+    { kind: "prints", labelKey: "boardPrintsTitle", simple: true, defaultOff: true,
+      prefix: "prints:", unitTag: "#prints",
+      planField: "printsPlan", clusterField: "printsPlanCluster",
+      render: p => widgetOn(p, "prints") && !state.friendView
+        ? _widgetFrame(p, SIMPLE_WIDGETS.find(x => x.kind === "prints"), _printLogHtml(_printerPrintLog(p).slice(0, 5), null), false)
+        : "" },
     /* STORAGE is deliberately not like the others and keeps its own paths: its
        units are a map with their own keys, so it owns two prefixes (`units:` for
        the group, `unit:` per unit) and a position per unit. Forcing it into the
@@ -36901,6 +37107,8 @@ import { initScreenTools } from './ai/screen-tools.js';
       ${acuLiveHtml}
 
       ${ppTagsHtml}
+
+      ${state.friendView ? "" : _printLogHtml(_printerPrintLog(p), "pp-section")}
 
       ${elgLogHtml}
 

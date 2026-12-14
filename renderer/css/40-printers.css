@@ -256,6 +256,11 @@
      rather than folding onto a second line. Six or more still wrap. */
   .printers-grid--plan .slots-card.temp-card { width: var(--board-card-w); min-width: 0; max-width: var(--board-card-w); }
   .temp-card .temp-card-body .snap-temps { padding-inline: 0; gap: 5px; }
+
+  /* ── The prints widget ── the machine's last prints (spool card's "Prints" list),
+     a machine card's width like the temperatures. */
+  .printers-grid--plan .slots-card.prints-card { width: var(--board-card-w); min-width: 0; max-width: var(--board-card-w); }
+  .prints-card .prints-card-body .print-log { max-height: none; }
   .temp-card .temp-card-body .snap-temps:has(> .snap-temp:nth-child(5)):not(:has(> .snap-temp:nth-child(6))) { gap: 3px; }
   .temp-card .temp-card-body .snap-temps:has(> .snap-temp:nth-child(5)):not(:has(> .snap-temp:nth-child(6))) .snap-temp { min-width: 0; padding-inline: 1px; }
   .temp-card .temp-card-body .snap-temps:has(> .snap-temp:nth-child(5)):not(:has(> .snap-temp:nth-child(6))) .snap-temp-val { font-size: 10px; letter-spacing: -.2px; }
