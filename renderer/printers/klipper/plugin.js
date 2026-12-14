@@ -229,6 +229,7 @@ function job(p) {
     conn, state: d.printState || "idle", pct: Math.round((d.progress || 0) * 100),
     filename: d.printFilename, remainSec: remainingSec(d), thumbUrl: d.printPreviewUrl || null,
     layer: d.currentLayer, layerTotal: d.totalLayer, paused: d.printState === "paused",
+    usedMm: d.filamentUsedMm ?? null,
   };
 }
 

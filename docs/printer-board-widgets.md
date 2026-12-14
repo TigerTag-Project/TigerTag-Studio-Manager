@@ -19,6 +19,7 @@ scattered edits, not the ways a widget can misbehave.
 | `units:brand:id` | its storage, grouped | `unitsPlan` |
 | `unit:brand:id:unitKey` | one storage unit, when split | `units.{key}.planPrinters` |
 | `temp:brand:id` | its temperatures | `tempPlan` |
+| `prints:brand:id` | its print history (off by default) | `printsPlan` |
 
 Group membership is a `…Cluster` field beside each position (`planCluster`,
 `unitsPlanCluster`, `tempPlanCluster`). It lives on the machine's document on

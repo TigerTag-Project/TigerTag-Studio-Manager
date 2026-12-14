@@ -285,7 +285,7 @@ Manual spool creation: full chip-schema editor with bottom-sheets. All helpers p
 
 ---
 
-## Racks + printers subscriptions (L27885-29988)
+## Racks + printers subscriptions (L27885-30160)
 | L | What | Anchors |
 |---|---|---|
 | 9218-9260 | Racks subscription | `subscribeRacks`, `unsubscribeRacks` |
@@ -295,10 +295,11 @@ Manual spool creation: full chip-schema editor with bottom-sheets. All helpers p
 
 ---
 
-## Printers views (L28212-35147)
+## Printers views (L28212-35320)
 | L | What | Anchors |
 |---|---|---|
 | 9425-9597 | **Job status helpers** + surgical grid patches (job card, online badge, grid signature) | `_getPrinterJob`, `_patchGridJobs`, `_jobCardHtml`, `_isPrinterOnline`, `_patchGridStatus` |
+| 30195-30400 | **Print consumption** — at a job's end, the filament it used (Moonraker / Creality mm, Bambu Lab .3mf grams × progress) is taken off the spool linked to the bay, logged in the spool's `printLog` with its cost; one transaction per spool, deduped across computers; the "Prints" card on a spool and on a printer | `_printUsageEdges`, `_printUsage`, `_chargePrint`, `_chargeSpool`, `_spoolForPart`, `_costText`, `_printLogHtml`, `_printerPrintLog` |
 | 9598-9767 | **Grid view** — auto-connect all brands, online/offline partition, cards | `renderPrintersView` |
 | 30480-31000 | **Spool loaded in a slot (#186)** — a machine with its bays (`_slotMachineHtml`), the linked bay's card, the "Send to a printer slot" window, every machine as a card on the Storage plan, moved like a rack (`rackPlan`, `_planRack`; drop a spool on a bay), the right-click menu on a spool (machines → bays submenu) | `openSlotLinkDialog`, `openSlotPickerDialog`, `_slotMachineHtml`, `_rackMachinesHtml`, `refreshRackMachines`, `openSpoolSlotMenu`, `_wireSpoolMenu` |
 | 9768-9890 | **Table view** — sortable columns, row click → sidecard | `_renderPrinterTable` |

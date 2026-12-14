@@ -3633,8 +3633,18 @@ function _bblParseObjects(found, plateIdx) {
     if (a.skipped === 'true' || !/^\d+$/.test(a.identify_id || '')) continue;
     objects.push({ id: Number(a.identify_id), name: unesc(a.name || '').slice(0, 80) });
   }
+  // The plate's filaments with the grams the slicer planned for each (`used_g`):
+  // what a finished print took off its spools (print consumption, inventory.js).
+  const filaments = [];
+  const filRe = /<filament\b([^>]*?)\/?>/g;
+  while ((m = filRe.exec(plateXml)) && filaments.length < 32) {
+    const a = {};
+    m[1].replace(/([\w:-]+)="([^"]*)"/g, (_, k, v) => { a[k] = v; return ''; });
+    const g = Number(a.used_g);
+    if (g > 0) filaments.push({ g, type: a.type || null, color: a.color || null });
+  }
   const pick = found[`metadata/pick_${plateNo || 1}.png`] || null;
-  return { objects, pick: pick ? `data:image/png;base64,${pick.toString('base64')}` : null };
+  return { objects, filaments, pick: pick ? `data:image/png;base64,${pick.toString('base64')}` : null };
 }
 
 ipcMain.handle('bambulab:fetch-thumbnail', async (_evt, { ip, accessCode, fileHint, plateIdx, objects: wantObjects } = {}) => {
@@ -3689,7 +3699,7 @@ ipcMain.handle('bambulab:fetch-thumbnail', async (_evt, { ip, accessCode, fileHi
     const objs = wantObjects ? await _bblExtractObjects(zipBuf, plateIdx) : null;
     if (!png && !objs) return { ok: false, error: 'no plate thumbnail in .3mf' };
     return { ok: true, dataUri: png ? `data:image/png;base64,${png.toString('base64')}` : null,
-             ...(objs ? { objects: objs.objects, pick: objs.pick } : {}) };
+             ...(objs ? { objects: objs.objects, pick: objs.pick, filaments: objs.filaments } : {}) };
   } catch (e) {
     return { ok: false, error: e?.message || String(e) };
   } finally {
