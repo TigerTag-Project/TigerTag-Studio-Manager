@@ -1890,7 +1890,7 @@ registerBrand('snapmaker', {
      buttons reach the same code through `_activePrinter` — the machine whose
      panel is open — which is right there and wrong anywhere else: the board
      shows every machine at once, so a card has to say which one it means. */
-  controlJob: (p, a) => { const c = snapGetConn(snapKey(p)); if (c) snapPrintControl(c, a); },
+  controlJob: (p, a) => { const c = snapGetConn(snapKey(p)); if (c) snapPrintControl(c, a === "stop" ? "cancel" : a); }   /* Moonraker says "cancel" */,
   getTempHtml:          snapGetTempHtml,
   getUnits:             snapGetUnits,
   writeSlotFilament:    snapWriteSlotFilament,

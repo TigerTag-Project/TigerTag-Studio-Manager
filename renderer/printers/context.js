@@ -33,6 +33,9 @@ export const ctx = {
   // Snapmaker-specific
   snapFilenameRel: s => String(s || ""),
 
+  // How long the panel's Stop button is held (data-print-stop, renderer/inventory.js)
+  STOP_HOLD_MS: 1500,
+
   // SVG icon strings — set to empty strings until populated
   SNAP_ICON_NOZZLE: "",
   SNAP_ICON_BED: "",

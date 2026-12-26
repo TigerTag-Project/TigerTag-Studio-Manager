@@ -806,7 +806,8 @@ function ffgNotifyChange(conn, statusChanged = false) {
       ctx.onFullRender();
     } else {
       const liveHost = $("ffgLive");
-      if (liveHost) {
+      // A button being held keeps its card: a redraw would remove it under the finger.
+      if (liveHost && !liveHost.querySelector(".is-holding")) {
         liveHost.innerHTML = renderFlashforgeLiveInner(activePrinter);
       }
       // Request log — incremental update so the section's open /

@@ -223,7 +223,7 @@ Manual spool creation: full chip-schema editor with bottom-sheets. All helpers p
 
 ---
 
-## TigerTag+ catalogue (L16172-20520)
+## TigerTag+ catalogue (L16172-20700)
 | L | What | Anchors |
 |---|---|---|
 | 11166-11259 | Refresh API data for a spool | `_refreshApiData` |
@@ -243,7 +243,7 @@ Manual spool creation: full chip-schema editor with bottom-sheets. All helpers p
 | 12038-12083 | Search-view selection + action bar (select ≠ create) | `_catViewSelect`, `_catViewSyncBar` |
 | 11771-11926 | Duplicate spool as cloud doc | `duplicateSpoolAsCloud` |
 | ~9825-10005 | **Lists / wishlists — UI** — products view (favourites/order tab) + "Add to list" popover menu (one product or a bulk selection, written in one arrayUnion by _addManyToList) | `renderProductsView`, `renderListsView`, `_openAddToListMenu` |
-| ~20493 | Message inline edit | `startMessageInlineEdit` |
+| ~20672 | Message inline edit | `startMessageInlineEdit` |
 
 ---
 

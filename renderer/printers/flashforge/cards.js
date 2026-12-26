@@ -103,7 +103,7 @@ export function renderFfgJobCard(p, conn) {
 
   // Controls row — chamber/case light toggle (always, when connected) +
   // pause/resume + stop (only while a job is active). The stop button is
-  // hold-to-confirm (carries .hold-progress). See PROTOCOL §13.6 / §13.7.
+  // hold-to-confirm (data-print-stop, renderer/inventory.js). See PROTOCOL §13.6 / §13.7.
   const lightOn  = String(d.lightStatus || "").toLowerCase() === "open";
   const lightTip = ctx.esc(lightOn ? (ctx.t("creLedOnTip") || "Turn off light")
                                    : (ctx.t("creLedOffTip") || "Turn on light"));
@@ -129,9 +129,9 @@ export function renderFfgJobCard(p, conn) {
           <span class="icon ${isPaused ? "icon-play" : "icon-pause"} icon-14"></span>
           <span class="hold-progress"></span>
         </button>
-        <button type="button" class="cre-action-btn cre-action-btn--stop"
-                data-ffg-print-cancel="1"
-                title="${ctx.esc(ctx.t("snapPrintCancel") || "Cancel")}">
+        <button type="button" class="cre-action-btn cre-action-btn--stop hold-press"
+                data-print-stop="1" data-hold-ms="${ctx.STOP_HOLD_MS}"
+                aria-label="${ctx.esc(ctx.t("snapPrintCancel") || "Cancel")}">
           <span class="icon icon-stop icon-14"></span>
           <span class="hold-progress"></span>
         </button>` : "";

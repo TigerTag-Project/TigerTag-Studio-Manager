@@ -66,7 +66,8 @@ export function renderBambuJobCard(p, conn) {
     : `<div class="snap-job-name snap-job-name--idle">${ctx.esc(ctx.t("snapJobNoActive") || "—")}</div>`;
 
   // Pause/Resume/Stop — only while a job is active (reuses the Anycubic /
-  // Snapmaker .cre-action-btn styling); wired via data-bbl-print.
+  // Snapmaker .cre-action-btn styling); wired via data-bbl-print;
+  // Stop is held (data-print-stop, renderer/inventory.js).
   const isPaused = state === "paused";
   const actionBtns = (isActive && !_bblReadOnly(conn)) ? `
         <div class="cre-actions elg-job-actions">
@@ -75,10 +76,11 @@ export function renderBambuJobCard(p, conn) {
                   title="${isPaused ? ctx.esc(ctx.t("snapPrintResume") || "Resume") : ctx.esc(ctx.t("snapPrintPause") || "Pause")}">
             <span class="icon ${isPaused ? "icon-play" : "icon-pause"} icon-14"></span>
           </button>
-          <button type="button" class="cre-action-btn cre-action-btn--stop"
-                  data-bbl-print="stop"
-                  title="${ctx.esc(ctx.t("snapPrintCancel") || "Cancel")}">
+          <button type="button" class="cre-action-btn cre-action-btn--stop hold-press"
+                  data-print-stop="1" data-hold-ms="${ctx.STOP_HOLD_MS}"
+                  aria-label="${ctx.esc(ctx.t("snapPrintCancel") || "Cancel")}">
             <span class="icon icon-stop icon-14"></span>
+            <span class="hold-progress"></span>
           </button>
         </div>` : "";
 

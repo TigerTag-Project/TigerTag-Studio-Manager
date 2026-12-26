@@ -60,6 +60,8 @@ function _morphNode(o, w, parent) {
   // freeze its container — otherwise clicking e.g. the LED button keeps focus
   // on it and the card stops refreshing until you click elsewhere.
   if (_isEditing(o)) return;
+  // A button being held (or just confirmed) keeps its fill and state until it is let go.
+  if (o.classList.contains("is-holding") || o.classList.contains("is-confirming")) return;
   _morphAttrs(o, w);
   _morphChildren(o, w);
 }

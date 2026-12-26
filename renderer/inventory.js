@@ -1374,9 +1374,16 @@ import { initScreenTools } from './ai/screen-tools.js';
     if (hint) btn.dataset.holdMs = String(durationMs);
     const fill = btn.querySelector(".hold-progress");
     let timer = null;
+    // While held, a release is also heard on the window: a live card can redraw and
+    // remove this button mid-hold, and a button that is gone never gets its own
+    // pointerup — the action then fired although the user had let go.
+    const watchRelease = on => ["pointerup", "pointercancel"].forEach(ev =>
+      window[on ? "addEventListener" : "removeEventListener"](ev, cancel, true));
     function start(e) {
       e.preventDefault();
       if (btn.disabled || btn.getAttribute("aria-disabled") === "true") return;
+      if (timer != null) return;   // a second finger must not start a second hold
+      watchRelease(true);
       btn.classList.add("is-holding");
       if (fill) {
         fill.style.transition = "width 0s";
@@ -1389,6 +1396,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       }
       timer = setTimeout(() => {
         timer = null;
+        watchRelease(false);
         btn.classList.remove("is-holding");
         btn.classList.add("is-confirming");
         if (fill) { fill.style.width = "100%"; }
@@ -1408,6 +1416,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       if (timer == null) return;
       clearTimeout(timer);
       timer = null;
+      watchRelease(false);
       btn.classList.remove("is-holding");
       if (fill) {
         fill.style.transition = "width .15s ease-out";
@@ -35651,6 +35660,21 @@ import { initScreenTools } from './ai/screen-tools.js';
     }
   });
 
+  // ── Stop a print from the side panel (Bambu Lab, Anycubic, FlashForge, Snapmaker) ──
+  // Held, never clicked: nothing brings a stopped print back. These live blocks are
+  // redrawn on every report, so a button is wired when it is first pressed instead of
+  // after each redraw (capture: the hold's own pointerdown still runs for this press).
+  let _stopPrinter = null;   // the machine whose Stop is being pressed
+  document.addEventListener("pointerdown", e => {
+    const btn = e.target.closest?.("[data-print-stop]");
+    _stopPrinter = btn ? _activePrinter : null;
+    if (!btn || btn._holdWired) return;
+    btn._holdWired = true;
+    setupHoldToConfirm(btn, _printerCtx.STOP_HOLD_MS, () => {
+      if (_stopPrinter) brands.get(_stopPrinter.brand)?.controlJob?.(_stopPrinter, "stop");
+    }, { hint: true });
+  }, true);
+
   // ── Snapmaker file sheet + print controls ────────────────────────────────
   document.addEventListener("click", e => {
     // Files button: [data-snap-open-files]
@@ -35670,15 +35694,6 @@ import { initScreenTools } from './ai/screen-tools.js';
         const action = conn.data.printState === "paused" ? "resume" : "pause";
         snapPrintControl(conn, action);
       }
-      return;
-    }
-
-    // Cancel: [data-snap-print-cancel]
-    const snapCancelBtn = e.target.closest("[data-snap-print-cancel]");
-    if (snapCancelBtn && _activePrinter?.brand === "snapmaker") {
-      e.preventDefault();
-      const conn = snapGetConn(snapKey(_activePrinter));
-      if (conn) snapPrintControl(conn, "cancel");
       return;
     }
 
@@ -37136,13 +37151,6 @@ import { initScreenTools } from './ai/screen-tools.js';
           ffgJobControl(_activePrinter, isPaused ? "continue" : "pause");
           return;
         }
-        // FlashForge — stop print
-        const ffgCancelBtn = e.target.closest("[data-ffg-print-cancel]");
-        if (ffgCancelBtn && _activePrinter?.brand === "flashforge") {
-          e.preventDefault();
-          ffgJobControl(_activePrinter, "cancel");
-          return;
-        }
         // FlashForge — open on-board file explorer (bottom-sheet)
         const ffgOpenFiles = e.target.closest("[data-ffg-open-files]");
         if (ffgOpenFiles && _activePrinter?.brand === "flashforge") {
@@ -37229,7 +37237,7 @@ import { initScreenTools } from './ai/screen-tools.js';
           }
           return;
         }
-        // Anycubic — print control (pause / resume / stop), PROTOCOL.md §5d.
+        // Anycubic — print control (pause / resume; Stop is held, see data-print-stop), PROTOCOL.md §5d.
         const acuPrintBtn = e.target.closest("[data-acu-print]");
         if (acuPrintBtn && _activePrinter?.brand === "anycubic") {
           const conn = acuGetConn(acuKey(_activePrinter));
@@ -37326,7 +37334,7 @@ import { initScreenTools } from './ai/screen-tools.js';
           return;
         }
         // ── Bambu Lab — machine controls (mirrors the Anycubic handlers) ─────
-        // Print control (pause / resume / stop), PROTOCOL.md §5.1-5.3.
+        // Print control (pause / resume; Stop is held, see data-print-stop), PROTOCOL.md §5.1-5.3.
         const bblPrintBtn = e.target.closest("[data-bbl-print]");
         if (bblPrintBtn && _activePrinter?.brand === "bambulab") {
           const conn = bambuGetConn(bambuKey(_activePrinter));

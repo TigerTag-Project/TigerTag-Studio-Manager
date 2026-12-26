@@ -46,7 +46,7 @@ export function renderAcuJobCard(p, conn) {
 
   // Pause/Resume/Stop — only while a job is active. Mirrors the Snapmaker /
   // Elegoo job-card buttons (reuses .cre-action-btn styling); wired in the
-  // delegated click handler via data-acu-print.
+  // delegated click handler via data-acu-print; Stop is held (data-print-stop).
   const actionBtns = isActive ? `
         <div class="cre-actions elg-job-actions">
           <button type="button" class="cre-action-btn cre-action-btn--pause"
@@ -54,10 +54,11 @@ export function renderAcuJobCard(p, conn) {
                   title="${isPaused ? ctx.esc(ctx.t("snapPrintResume") || "Resume") : ctx.esc(ctx.t("snapPrintPause") || "Pause")}">
             <span class="icon ${isPaused ? "icon-play" : "icon-pause"} icon-14"></span>
           </button>
-          <button type="button" class="cre-action-btn cre-action-btn--stop"
-                  data-acu-print="stop"
-                  title="${ctx.esc(ctx.t("snapPrintCancel") || "Cancel")}">
+          <button type="button" class="cre-action-btn cre-action-btn--stop hold-press"
+                  data-print-stop="1" data-hold-ms="${ctx.STOP_HOLD_MS}"
+                  aria-label="${ctx.esc(ctx.t("snapPrintCancel") || "Cancel")}">
             <span class="icon icon-stop icon-14"></span>
+            <span class="hold-progress"></span>
           </button>
         </div>` : "";
 

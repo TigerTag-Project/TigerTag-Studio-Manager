@@ -1695,8 +1695,9 @@ function _acuNotify(conn, statusChanged = false) {
     // Don't rebuild the live block while the user is editing a temp field
     // inline — the innerHTML swap would destroy the open <input> and close
     // the edit on every incoming report. The card refreshes on the next
-    // report once the edit is committed/cancelled (input removed).
-    const editing = liveHost && liveHost.querySelector(".snap-temp--editing");
+    // report once the edit is committed/cancelled (input removed). Same for
+    // a button being held (Stop).
+    const editing = liveHost && liveHost.querySelector(".snap-temp--editing, .is-holding");
     if (liveHost && !editing) liveHost.innerHTML = renderAnycubicLiveInner(active);
     const logHost = $("acuLog");
     if (logHost) logHost.innerHTML = renderAnycubicLogInner(active);
