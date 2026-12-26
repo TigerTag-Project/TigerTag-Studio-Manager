@@ -636,20 +636,40 @@
       </div>
     </section>
 
-    <!-- ── Window (Windows / Linux only — shown by the renderer when supported) ── -->
+    <!-- ── Always on: menu bar icon, open at login, notifications (shown by the renderer) ── -->
     <section class="stg-card" id="stgWindowCard" data-desktop-only hidden>
       <header class="stg-card-head">
-        <span class="icon icon-bell icon-14"></span>
-        <span class="stg-card-title" data-i18n="stgWindowTitle">Window</span>
+        <span class="icon icon-monitor icon-14"></span>
+        <span class="stg-card-title" data-i18n="stgWindowTitle">Always on</span>
       </header>
       <div class="stg-card-body">
         <label class="stg-row stg-row--toggle">
           <span class="stg-row-text">
-            <span class="stg-row-title" data-i18n="stgCloseToTrayTitle">Close to the notification area</span>
-            <span class="stg-row-sub" data-i18n="stgCloseToTraySub">The close button hides the window instead of quitting.</span>
+            <span class="stg-row-title" id="stgTrayTitle" data-i18n="stgMenuBarTitle">Keep in the menu bar</span>
+            <span class="stg-row-sub" id="stgTraySub" data-i18n="stgMenuBarSub">Window closed, Studio keeps an eye on your printers.</span>
           </span>
           <span class="eac-toggle">
-            <input type="checkbox" id="stgCloseToTray" role="switch" aria-label="Close to the notification area" />
+            <input type="checkbox" id="stgCloseToTray" role="switch" />
+            <span class="eac-toggle-track"><span class="eac-toggle-thumb"></span></span>
+          </span>
+        </label>
+        <label class="stg-row stg-row--toggle">
+          <span class="stg-row-text">
+            <span class="stg-row-title" data-i18n="stgOpenAtLoginTitle">Open at login</span>
+            <span class="stg-row-sub" data-i18n="stgOpenAtLoginSub">Studio starts with the computer, without opening its window.</span>
+          </span>
+          <span class="eac-toggle">
+            <input type="checkbox" id="stgOpenAtLogin" role="switch" />
+            <span class="eac-toggle-track"><span class="eac-toggle-thumb"></span></span>
+          </span>
+        </label>
+        <label class="stg-row stg-row--toggle">
+          <span class="stg-row-text">
+            <span class="stg-row-title" data-i18n="stgNotifyPrintsTitle">Print notifications</span>
+            <span class="stg-row-sub" data-i18n="stgNotifyPrintsSub">Finished, failed or stopped on a problem.</span>
+          </span>
+          <span class="eac-toggle">
+            <input type="checkbox" id="stgNotifyPrints" role="switch" />
             <span class="eac-toggle-track"><span class="eac-toggle-thumb"></span></span>
           </span>
         </label>

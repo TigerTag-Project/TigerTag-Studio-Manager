@@ -142,6 +142,7 @@ renderer/
   rfid_protocol/restore/  — Restore TigerTag+ view (readers, what the rfidList backup writes back, held banner)
   labels/          — printed spool / product labels (templates, QR in printer dots, PNG · PDF · SVG · print)
   ai/              — the AI assistant window (sidebar button): guided first connection, live feed of the MCP calls, undo; support-tools.js = the wiki and support-request tools; screen-tools.js = guide mode (show, highlight, screenshot with blurred secrets)
+  monitor/         — the menu bar panel's own page (docs/MONITOR.md); its window is services/monitor.js, its data printers/status.js
   printers/        — one folder per brand (PROTOCOL.md + index.js + add-flow.js + probe.js …)
                      plus plugins (klipper/, octoprint/: plugin.js + main.cjs) registered via
                      plugins.js, and shared: registry.js, context.js, cam_manager.js,

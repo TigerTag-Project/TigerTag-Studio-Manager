@@ -471,6 +471,7 @@ export function sdcpLogInner(p) {
 // ── Change propagation ───────────────────────────────────────────────────
 let _statusRaf = null, _gridRaf = null, _renderRaf = null;
 function notify(conn, statusChanged) {
+  ctx.onPrinterData(conn.key);
   if (statusChanged) {
     if (!_statusRaf) _statusRaf = requestAnimationFrame(() => { _statusRaf = null; ctx.onPrinterGridChange(); });
     ctx.onPrinterStatusChange?.(conn.key, conn.status);

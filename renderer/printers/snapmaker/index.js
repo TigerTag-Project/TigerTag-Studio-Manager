@@ -532,6 +532,7 @@ let _snapGridRaf   = null; // data updates  → onGridJobsChange
 let _snapStatusRaf = null; // status changes → onPrinterGridChange (separate to avoid coalescing with data RAF)
 let _snapRenderStatusFlag = false;
 function snapNotifyChange(conn, statusChanged = false) {
+  ctx.onPrinterData(conn.key);
   if (statusChanged) {
     if (!_snapStatusRaf) _snapStatusRaf = requestAnimationFrame(() => { _snapStatusRaf = null; ctx.onPrinterGridChange(); });
     return;
@@ -1890,8 +1891,29 @@ registerBrand('snapmaker', {
      buttons reach the same code through `_activePrinter` — the machine whose
      panel is open — which is right there and wrong anywhere else: the board
      shows every machine at once, so a card has to say which one it means. */
-  controlJob: (p, a) => { const c = snapGetConn(snapKey(p)); if (c) snapPrintControl(c, a); },
+  controlJob: (p, a) => { const c = snapGetConn(snapKey(p)); if (c) snapPrintControl(c, a === "stop" ? "cancel" : a); }   /* Moonraker says "cancel" */,
   getTempHtml:          snapGetTempHtml,
+  // What the menu bar monitor reads and may do (docs/MONITOR.md, printers/status.js).
+  getTemps: p => {
+    const d = snapGetConn(snapKey(p))?.data, x = d?.temps || {};
+    return {
+      nozzles: [1, 2, 3, 4].map(i => [x[`e${i}_temp`], x[`e${i}_target`], `E${i}`, d?.activeExtruder === (i > 1 ? `extruder${i - 1}` : "extruder")]),
+      bed: [x.bed_temp, x.bed_target],
+    };
+  },
+  getLight: p => { const c = snapGetConn(snapKey(p)); return c?.status === "connected" ? !!c.data.ledOn : null; },
+  setLight: (p, on) => {
+    const c = snapGetConn(snapKey(p)), v = on ? 1 : 0;
+    if (c && snapSendGcode(c, `SET_LED LED=cavity_led RED=${v} GREEN=${v} BLUE=${v} WHITE=${v} SYNC=0`)) c.data.ledOn = on;
+  },
+  getStill: p => {
+    const c = snapGetConn(snapKey(p));
+    if (c?.status !== "connected" || !c.camMode || c.camMode === "none") return null;
+    if (c.camMode !== "still") return { url: `http://${c.ip}/webcam/snapshot.jpg` };
+    // Stock firmware refreshes its picture only for a while after being woken.
+    if (Date.now() - (c.stillWakeAt || 0) > 10000 && snapWakeStockCamera(c)) c.stillWakeAt = Date.now();
+    return { url: `http://${c.ip}:7125/server/files/camera/monitor.jpg` };
+  },
   getUnits:             snapGetUnits,
   writeSlotFilament:    snapWriteSlotFilament,
   getSlots:             snapGetSlots,

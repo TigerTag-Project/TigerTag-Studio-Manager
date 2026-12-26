@@ -14,7 +14,7 @@ import { betaBadgeHtml } from '../beta-badge.js';
 import {
   BRAND, klipperKey, klipperGetConn, klipperIsOnline, klipperPing, klipperConnect,
   klipperDisconnect, klipperDisconnectAll, klipperJobControl, klipperWriteSlot,
-  onKlipperChange, remainingSec, klipperSetTemp,
+  onKlipperChange, remainingSec, klipperSetTemp, klipperSetLight,
 } from './core.js';
 import { wireTempEdit } from '../temp-edit.js';
 import { openKlipperFilamentEdit } from './filament-edit.js';
@@ -175,6 +175,7 @@ function renderOnlineBadge(p, where) {
 // ── Change propagation (rAF-coalesced, like the HTTP brands) ────────────────
 let _gridRaf = null, _statusRaf = null, _liveRaf = null;
 onKlipperChange((kind, key) => {
+  ctx.onPrinterData(key);
   if (kind === "status" || kind === "online") {
     if (!_statusRaf) _statusRaf = requestAnimationFrame(() => { _statusRaf = null; ctx.onPrinterGridChange(); });
     document.querySelectorAll(`[data-printer-key="${CSS.escape(key)}"] .printer-online`).forEach(el => {
@@ -506,6 +507,14 @@ registerPrinterPlugin({
   // Registry hooks shared with the hand-wired brands.
   controlJob: (p, a) => klipperJobControl(p, a === "stop" ? "stop" : a === "resume" ? "resume" : "pause"),
   getTempHtml: p => renderKlipperTempCard(klipperGetConn(p)),
+  // What the menu bar monitor reads and may do (docs/MONITOR.md, printers/status.js).
+  getTemps: p => {
+    const d = klipperGetConn(p)?.data, x = d?.temps || {}, tools = x.tools || [];
+    return { nozzles: tools.map(n => [n.cur, n.tgt, tools.length > 1 ? n.label : "", n.name === d?.activeTool]), bed: [x.bed, x.bedTarget], chamber: [x.chamber, x.chamberTarget] };
+  },
+  getLight: p => { const l = klipperGetConn(p)?.data?.lights || []; return l.length ? l.some(x => x.on) : null; },
+  setLight: (p, on) => (klipperGetConn(p)?.data?.lights || []).forEach(l => { l.on = on; klipperSetLight(p, l, on); }),
+  getStill: p => { const c = klipperGetConn(p)?.camera, url = c?.snapshot || c?.stream; return url ? { url } : null; },
   getSlots, getUnits,
   writeSlot: klipperWriteSlot,
   // #186 — the spool linked to a bay, written to it like the filament sheet does.

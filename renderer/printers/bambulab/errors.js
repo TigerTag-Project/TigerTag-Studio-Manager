@@ -30,6 +30,9 @@ export function bambuPrintErrorCode(value) {
   return `${h.slice(0, 4)}_${h.slice(4)}`;
 }
 
+/** The last print was cancelled by the user: its state still reads "failed". */
+export const bambuUserCancelled = data => Number(data?.printError) === USER_CANCEL;
+
 /** One `print.hms` entry `{ attr, code }` → { code, severity, module }, or null (empty or ignored). */
 export function bambuHmsEntry(entry) {
   const attr = Number(entry?.attr), code = Number(entry?.code);

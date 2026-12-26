@@ -136,6 +136,7 @@ function renderOnlineBadge(p, where) {
 
 let _gridRaf = null, _statusRaf = null, _liveRaf = null;
 onOpChange((kind, key) => {
+  ctx.onPrinterData(key);
   if (kind === "status" || kind === "online") {
     if (!_statusRaf) _statusRaf = requestAnimationFrame(() => { _statusRaf = null; ctx.onPrinterGridChange(); });
     document.querySelectorAll(`[data-printer-key="${CSS.escape(key)}"] .printer-online`).forEach(el => {
@@ -249,6 +250,12 @@ registerPrinterPlugin({
 
   controlJob: (p, a) => opJobControl(p, a === "stop" ? "stop" : a === "resume" ? "resume" : "pause"),
   getTempHtml: p => renderOpTempCard(opGetConn(p)),
+  // What the menu bar monitor reads and may do (docs/MONITOR.md, printers/status.js).
+  getTemps: p => {
+    const x = opGetConn(p)?.data?.temps || {}, tools = x.tools || [];
+    return { nozzles: tools.map(n => [n.cur, n.tgt, tools.length > 1 ? n.label : ""]), bed: [x.bed, x.bedTarget], chamber: [x.chamber, x.chamberTarget] };
+  },
+  getStill: p => { const c = opGetConn(p)?.camera, url = c?.snapshot || c?.stream; return url ? { url } : null; },
   getSlots, getUnits,
   renderJobCard: renderOpJobCard,
   renderTempCard: renderOpTempCard,

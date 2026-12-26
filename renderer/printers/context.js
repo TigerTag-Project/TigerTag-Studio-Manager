@@ -48,6 +48,11 @@ export const ctx = {
   onPrintersViewChange:  () => {},   // calls renderPrintersView()
   onPrinterGridChange:   () => {},   // renderPrintersView() only when NOT in cam view
   onGridJobsChange:      () => {},   // surgical patch of job blocks in grid cards
+  /* A printer's data moved. Called by every driver as the data arrives, OUTSIDE
+     requestAnimationFrame: a hidden window runs no frame, and what must keep
+     working with Studio closed (print ends, the menu bar monitor) hangs here.
+     Drawing stays on the callbacks above. */
+  onPrinterData:         (_key) => {},
   // Hold-to-confirm helper — bound to setupHoldToConfirm() in inventory.js.
   // Brand modules call this after injecting dynamic buttons into the DOM.
   setupHoldToConfirm: () => {},

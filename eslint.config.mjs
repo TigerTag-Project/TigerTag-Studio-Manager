@@ -54,6 +54,7 @@ export default [
       "main.js",
       "preload.js",
       "renderer/**/cam-preload.js",
+      "renderer/monitor/monitor-preload.js",
       "renderer/rfid_protocol/tigertag/parser.js",
     ],
     languageOptions: {
