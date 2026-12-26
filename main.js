@@ -5814,9 +5814,9 @@ let _ffmpegBin = null;
     return {
       login:      `${api}/v1/user-service/user/login`,
       emailCode:  `${api}/v1/user-service/user/sendemail/code`,
-      // China only — the phone-number platform. Note the host: the web domain,
-      // under /api, not the api. subdomain.
-      smsCode:    'https://bambulab.cn/api/v1/user-service/user/sendsmscode',
+      // China only — the phone-number platform. On the api. subdomain like every
+      // other call: the web domain (bambulab.cn/api/…) answers a Cloudflare page.
+      smsCode:    'https://api.bambulab.cn/v1/user-service/user/sendsmscode',
       tfaLogin:   `https://bambulab.${tld}/api/sign-in/tfa`,
       bind:       `${api}/v1/iot-service/api/user/bind`,
       // NOT /v1/user-service/my/preference — that one 404s with a NON-JSON body.

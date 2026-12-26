@@ -1425,13 +1425,14 @@ Assistant integration, pybambu):
 | MQTT | `us.` / `eu.mqtt.bambulab.com` | `cn.mqtt.bambulab.com` (single broker — no us/eu fallback) |
 
 - Accounts there usually sign in with a **phone number**. The code comes by SMS:
-  `POST https://bambulab.cn/api/v1/user-service/user/sendsmscode` —
-  `{ phone, type: "codeLogin" }`. Note the host: the web domain under `/api`,
-  not the `api.` subdomain. Then `login` takes the phone as `account`.
+  `POST https://api.bambulab.cn/v1/user-service/user/sendsmscode` —
+  `{ phone, type: "codeLogin" }`. The host is the `api.` subdomain: the same
+  path on the web domain (`bambulab.cn/api/…`) answers a Cloudflare 403 page.
+  Then `login` takes the phone as `account`.
 - Send the number as digits, **without** the `+86` country code.
 - The region is chosen at sign-in and stored in `cloud_session.region` (`"cn"`);
   every later call (uid, bind, tasks, version, broker) must use it.
-- Not yet validated on a real China account (issue #33).
+- Not yet validated on a real China account (issues #33, #187).
 
 ### 17.4 uid — the MQTT username
 
