@@ -166,6 +166,8 @@ import { renderElegooCamBanner } from './printers/elegoo/widget_camera.js';
 import { sdcpWireLive } from './printers/elegoo/sdcp.js';
 import { elgFanStep } from './printers/elegoo/widget_control.js';
 import { jobBar, jobBarFill } from './printers/job-bar.js';
+import { createPrintEvents } from './printers/print-events.js';
+import { createPrinterStatus, printProblem, jobName } from './printers/status.js';
 import { initReport, toggleReport, openReport, isReportOpen, reportDropFiles, reportDragState, syncReports, markTeamNotifsRead, refreshSquadCard, reportCall } from './report/index.js';
 import { initSupportTools } from './ai/support-tools.js';
 import { initScreenTools } from './ai/screen-tools.js';
@@ -1290,8 +1292,8 @@ import { initScreenTools } from './ai/screen-tools.js';
     window.electronAPI?.setContextMenuLabels?.({
       cut: t("ctxCut"), copy: t("ctxCopy"), paste: t("ctxPaste"), selectAll: t("ctxSelectAll"),
     });
-    // Same for the notification-area icon's menu (Windows / Linux, when that option is on).
-    window.electronAPI?.setTrayLabels?.({ open: t("trayOpen"), quit: t("trayQuit") });
+    // Same for the menu bar / notification-area icon's menu.
+    window.electronAPI?.setTrayLabels?.({ open: t("trayOpen"), quit: t("trayQuit"), printers: t("monTitle") });
   }
   // The search box serves several views — point its placeholder at what the
   // current view actually searches (printers vs materials).
@@ -27923,19 +27925,27 @@ import { initScreenTools } from './ai/screen-tools.js';
     });
   }
 
-  // ── Settings → Window → "Close to the notification area" (Windows / Linux) ──
-  // The main process owns and persists it (it must know at launch, before this page
-  // loads). macOS reports "unsupported": its window already hides on close.
-  const _closeToTrayCard = $("stgWindowCard"), _closeToTrayToggle = $("stgCloseToTray");
-  if (_closeToTrayCard && _closeToTrayToggle && window.electronAPI?.getCloseToTray) {
-    window.electronAPI.getCloseToTray().then(info => {
-      if (!info?.supported) return;
-      _closeToTrayCard.hidden = false;
-      _closeToTrayToggle.checked = !!info.enabled;
-    }).catch(() => {});
-    _closeToTrayToggle.addEventListener("change", () => {
-      try { window.electronAPI.setCloseToTray(_closeToTrayToggle.checked); } catch (_) {}
-    });
+  // ── Settings → "Always on": the menu bar icon, open at login, print notifications ──
+  // The main process owns and persists the three (it must know them at launch, before this
+  // page loads) and answers with what is really in force: the system may refuse a login item.
+  // On Windows / Linux the first one is "close to the notification area" (off by default);
+  // on a Mac the window already hides on close, so it only says whether the icon is there.
+  const _monitorToggles = { tray: $("stgCloseToTray"), login: $("stgOpenAtLogin"), notify: $("stgNotifyPrints") };
+  if ($("stgWindowCard") && window.electronAPI?.monitor) {
+    const show = info => {
+      if (!info) return;
+      const mac = info.platform === "darwin";
+      for (const [id, key] of [["stgTrayTitle", mac ? "stgMenuBarTitle" : "stgCloseToTrayTitle"], ["stgTraySub", mac ? "stgMenuBarSub" : "stgCloseToTraySub"]]) {
+        const el = $(id);
+        el.dataset.i18n = key; el.textContent = t(key);
+      }
+      for (const [name, el] of Object.entries(_monitorToggles)) el.checked = !!info[name];
+      $("stgWindowCard").hidden = false;
+    };
+    window.electronAPI.monitor.prefs().then(show).catch(() => {});
+    for (const [name, el] of Object.entries(_monitorToggles)) {
+      el.addEventListener("change", () => window.electronAPI.monitor.setPref(name, el.checked).then(show).catch(() => {}));
+    }
   }
 
   // ── Settings → About → "Check for updates now" button ───────────────
@@ -30202,18 +30212,95 @@ import { initScreenTools } from './ai/screen-tools.js';
   // Deliberately excludes idle/standby/cancelled/failed — those show no preview.
   const _DONE_STATES = new Set(["finished", "complete", "completed"]);
 
-  // Tiger Quests "prints finished at 100 %": a real printer whose job goes from
-  // running to done (demo printers don't count). Every brand reports job ticks here.
-  const _questJobActive = new Map();
-  function _questPrintEdges() {
+  /* What happened to the prints — finished, failed, stopped on a problem
+     (printers/print-events.js). Runs when a printer's data ARRIVES
+     (`ctx.onPrinterData`), never from a drawing callback: with the window closed no
+     frame runs, and a print that ends then must still be seen. */
+  const _printEvents = createPrintEvents();
+  function _readPrintEvents() {
+    const now = Date.now();
     for (const p of state.printers || []) {
-      if (p.demo === true) continue;
-      const j = _getPrinterJob(p), key = _printerKey(p);
-      if (!j) continue;
-      if (j.isDone && _questJobActive.get(key)) questBump("print100");   // done ≠ cancelled (_DONE_STATES)
-      _questJobActive.set(key, j.isActive);
+      const key = _printerKey(p);
+      const cancelled = !!brands.get(p.brand)?.userCancelled?.(p);
+      for (const ev of _printEvents.feed(key, _getPrinterJob(p), { now, cancelled })) {
+        console.log(`[print] ${ev.type} · ${p.brand}${p.demo === true ? " (demo)" : ""}${document.hidden ? " · window hidden" : ""}`);
+        if (ev.type === "done") _printDoneAt.set(key, now);
+        if (p.demo === true) continue;                       // a simulated print earns nothing and tells nobody
+        if (ev.type === "done") questBump("print100");       // done ≠ cancelled (_DONE_STATES)
+        _notifyPrint(p, ev);
+      }
     }
   }
+  /* A burst of messages is read once a second at most, the first one at once (after
+     the driver has finished with it). The trailing timer covers the rest of the burst
+     and the delays print-events.js waits for. */
+  const _PRINTER_DATA_MS = 1000;
+  let _printerDataAt = 0, _printerDataTimer = null;
+  function _onPrinterData() {
+    if (_printerDataTimer) return;
+    const wait = _printerDataAt + _PRINTER_DATA_MS - Date.now();
+    if (wait > 0) { _printerDataTimer = setTimeout(_readPrinterData, wait); return; }
+    _printerDataAt = Date.now();
+    queueMicrotask(_readPrinterData);
+  }
+  function _readPrinterData() {
+    clearTimeout(_printerDataTimer); _printerDataTimer = null;
+    _printerDataAt = Date.now();
+    try { _readPrintEvents(); } catch (e) { console.warn("[print] could not read the jobs:", e?.message); }
+    _pushMonitor();
+    if (_printEvents.pending()) _printerDataTimer = setTimeout(_readPrinterData, _PRINTER_DATA_MS * 2);
+  }
+  /* ── The menu bar panel and the print notifications (docs/MONITOR.md) ──────────
+     The main process owns the icon, the panel's window and the notifications; this page
+     holds the printers. It sends the snapshot of printers/status.js while the panel is
+     open, and answers the panel's few questions (a command, a camera picture). */
+  const _printDoneAt = new Map();   // printer key → ms its last print was seen to finish
+  const _printerStatus = createPrinterStatus({
+    printers: () => state.printers, key: p => _printerKey(p), name: p => p.printerName || printerModelName(p.brand, p.printerModelId),
+    model: p => printerModelName(p.brand, p.printerModelId), online: _isPrinterOnline, conn: _printerConn,
+    job: _getPrinterJob, unitLabel: _unitLabel, doneAt: key => _printDoneAt.get(key) || null,
+    onStop: key => _printEvents.stopSent(key, Date.now()),
+    fetchStill: async url => { const r = await window.camCapture?.fetchStill?.(url); return r?.ok ? r.dataUrl : null; },
+    ownCamera: p => !_camSourceId(p),
+    cameraInUse: p => (!!_activePrinter && _printerKey(_activePrinter) === _printerKey(p))
+      || _camPlaying.has(_printerKey(p)) || state.viewMode === "printer-cam",
+  });
+  let _monitorOpen = false, _monitorBusy = null;
+  function _pushMonitor() {
+    const api = window.electronAPI?.monitor;
+    if (!api) return;
+    // Said even with the panel closed: the main process keeps the computer from suspending Studio.
+    const busy = _printerStatus.printing();
+    if (busy !== _monitorBusy) { _monitorBusy = busy; api.printing(busy); }
+    if (_monitorOpen) api.snapshot(_printerStatus.snapshot());
+  }
+  window.electronAPI?.monitor?.onOpen(open => { _monitorOpen = open; if (open) _pushMonitor(); });
+  window.electronAPI?.monitor?.onAsk(async ({ what, key, action, on }) => {
+    if (what === "command") {
+      const sent = _printerStatus.command(key, action, on);
+      _onPrinterData();
+      return sent;
+    }
+    if (what === "still") return _printerStatus.still(key);
+    if (what === "still-stop") return _printerStatus.stopStill(key);
+    if (what === "show") {
+      const p = (state.printers || []).find(v => _printerKey(v) === key);
+      const shown = $("printerPanel")?.classList.contains("open") && _activePrinter && _printerKey(_activePrinter) === key;
+      if (p && !shown) openPrinterDetail(p.brand, p.id);   // it toggles: never close the one asked for
+    }
+    return null;
+  });
+  // One system notification per event; whether they are wanted at all is the main process's to know.
+  function _notifyPrint(p, ev) {
+    const job = ev.job, name = p.printerName || printerModelName(p.brand, p.printerModelId);
+    const v = { name, file: jobName(job.filename) || t("monNoFile"), pct: job.bar?.pct || job.pct || 0 };
+    const filament = ev.type === "problem" && printProblem(job, "run")?.kind === "filament";
+    const [title, body] = ev.type === "done" ? ["monNotifDoneTitle", "monNotifDoneBody"]
+      : ev.type === "failed" ? ["monNotifFailedTitle", "monNotifFailedBody"]
+      : ["monNotifPausedTitle", filament ? "monNotifFilamentBody" : "monNotifProblemBody"];
+    window.electronAPI?.monitor?.notify({ key: _printerKey(p), title: t(title, v), body: t(body, v) });
+  }
+
   // A printer's live connection, whatever its brand (a plugin brings its own).
   function _printerConn(p) {
     const pl = printerPlugin(p);
@@ -36073,8 +36160,8 @@ import { initScreenTools } from './ai/screen-tools.js';
       refreshRackMachines({ live: true });   // the Storage plan's bays follow the machines' reports (#186)
       if (state.viewMode === "printer-table") _patchTableJobs();
       else                                    _patchGridJobs();
-      _questPrintEdges();
     },
+    onPrinterData:         _onPrinterData,
     setupHoldToConfirm,
     creCamStart: ip => startCreCam(ip),
     creCamStop:  ip => stopCreCam(ip),   // per-IP: stop ONLY this printer's session

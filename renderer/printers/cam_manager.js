@@ -102,6 +102,20 @@ export function camRestart(key, url) {
   _pump(s).catch(() => {});
 }
 
+/** The newest frame of a stream as JPEG bytes, for a reader that is not an <img> (the menu bar
+    monitor). Starts the stream when nobody watches it; it then stops by itself GRACE_MS after
+    the last call, like a view that was left. */
+export async function camStill(key, url) {
+  let s = _streams.get(key);
+  if (!s?.running) { camStart(key, url); s = _streams.get(key); }
+  if (![...s.consumers].some(el => el?.isConnected)) {
+    clearTimeout(s.graceTimer);
+    s.graceTimer = setTimeout(() => camStop(key), GRACE_MS);
+  }
+  if (!s.lastFrame) return null;
+  try { return new Uint8Array(await (await fetch(s.lastFrame)).arrayBuffer()); } catch (_) { return null; }
+}
+
 export function camSubscribe(key, imgEl) {
   const s = _streams.get(key);
   if (!s) return;

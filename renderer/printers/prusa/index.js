@@ -435,6 +435,7 @@ export async function prusaCameraSnap(printer) {
 
 let _statusRaf = null, _gridRaf = null, _renderRaf = null;
 function notifyChange(conn, statusChanged = false) {
+  ctx.onPrinterData(conn.key);
   if (statusChanged) {
     if (!_statusRaf) _statusRaf = requestAnimationFrame(() => { _statusRaf = null; ctx.onPrinterGridChange(); });
     refreshOnlineUI(conn.key);
@@ -508,6 +509,12 @@ export function renderPrusaLogInner(p) {
 registerBrand("prusa", {
   controlJob: (p, a) => prusaJobControl(p, a === "stop" ? "stop" : a === "resume" ? "resume" : "pause"),
   getTempHtml: prusaGetTempHtml,
+  // What the menu bar monitor reads and may do (docs/MONITOR.md, printers/status.js).
+  getTemps: p => {
+    const x = _conns.get(prusaKey(p))?.data?.temps || {};
+    return { nozzles: [[x.nozzle, x.nozzleTarget]], bed: [x.bed, x.bedTarget], chamber: [x.chamber, x.chamberTarget] };
+  },
+  getStill: p => (prusaCameraMode(p) === "snap" ? prusaCameraSnap(p).then(dataUrl => (dataUrl ? { dataUrl } : null)) : null),
   getUnits: prusaGetUnits,
   getSlots: prusaGetSlots,
   meta, schema, helper,

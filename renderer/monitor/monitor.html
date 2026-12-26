@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tiger Studio</title>
+  <link rel="stylesheet" href="../css/00-base.css" />
+  <link rel="stylesheet" href="../css/40-printers.css" />
+  <link rel="stylesheet" href="../css/50-snapmaker.css" />
+  <link rel="stylesheet" href="../css/60-modals.css" />
+  <link rel="stylesheet" href="../css/70-detail-misc.css" />
+  <link rel="stylesheet" href="../printers/klipper/klipper.css" />
+  <link rel="stylesheet" href="../printers/octoprint/octoprint.css" />
+  <link rel="stylesheet" href="monitor.css" />
+</head>
+<body class="mon">
+  <main id="monRoot">
+    <section id="monList" class="mon-view">
+      <header class="mon-head">
+        <h1 class="mon-title" data-i18n="monTitle"></h1>
+        <span class="mon-sum" id="monSum"></span>
+      </header>
+      <div class="mon-rows" id="monRows"></div>
+      <p class="mon-empty" id="monEmpty" hidden></p>
+    </section>
+    <section id="monDetail" class="mon-view" hidden></section>
+  </main>
+  <footer class="mon-foot" id="monFoot">
+    <button type="button" class="mon-btn" id="monOpen"></button>
+    <button type="button" class="mon-btn mon-btn--quit" id="monQuit" data-i18n="trayQuit"></button>
+  </footer>
+  <script type="module" src="monitor.js"></script>
+</body>
+</html>

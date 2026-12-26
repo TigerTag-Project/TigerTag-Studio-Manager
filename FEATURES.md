@@ -416,7 +416,8 @@ Live integrations across seven brands, each with real-time temperatures, per-slo
 - Dark native window chrome (`nativeTheme.themeSource = 'dark'`) and shadow-less window edges (v1.4.13).
 - Launch splash screen shown instantly while the app assembles from cache (v1.8.24).
 - **Window state memory** — the window reopens at its last size, position and maximized / full-screen state (only on a display still connected); first launch opens maximized (v2.32.0).
-- **Close to the notification area** (Windows / Linux) — an opt-in setting (*Settings → Window*, off by default): the close button hides the window instead of quitting, like on macOS; a notification-area icon (Open / Quit) brings it back, and printers and cameras keep running meanwhile (v2.54.0).
+- **Menu bar monitor** — a click on the tiger in the macOS menu bar (Windows / Linux: the notification area, off by default) opens a small panel with every printer: a problem first, then what prints; state, progress, time left, temperatures, light, pause / resume and stop (held), and one printer in detail with its camera and filament slots. Prints are followed while the window is closed. *Settings → Always on* also has *Open at login* (off by default) and *Print notifications* (finished, failed, stopped on a problem) (`docs/MONITOR.md`).
+- **Close to the notification area** (Windows / Linux) — an opt-in setting (*Settings → Always on*, off by default): the close button hides the window instead of quitting, like on macOS; the notification-area icon opens the printers panel, its menu opens or quits Studio, and printers and cameras keep running meanwhile (v2.54.0).
 
 ## Appearance & theming
 

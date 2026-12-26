@@ -177,6 +177,7 @@ function _elegooBindPrintBtns(printer, conn) {
 }
 
 function elgNotifyChange(conn, statusChanged = false) {
+  ctx.onPrinterData(conn.key);
   // Always refresh the printer cards grid when connection status changes
   // (Online / Connecting / Offline badge). Independent of which printer is open.
   if (statusChanged && !_elgCardRaf) {
@@ -1708,6 +1709,17 @@ registerBrand('elegoo', {
     const c = _elegooConns.get(elegooKey(p));
     if (c) _elgPublish(c, a === 'pause' ? 1021 : a === 'resume' ? 1023 : 1022, {}); },
   getTempHtml:          elegooGetTempHtml,
+  // What the menu bar monitor reads and may do (docs/MONITOR.md, printers/status.js).
+  getTemps: p => {
+    const d = elegooGetConn(elegooKey(p))?.data || {};
+    return { nozzles: [[d.nozzleTemp, d.nozzleTarget]], bed: [d.bedTemp, d.bedTarget], chamber: d.chamberTemp != null ? [d.chamberTemp, d.chamberTarget] : null };
+  },
+  getLight: p => (sdcpIsPrinter(p) ? null : elegooGetConn(elegooKey(p))?.data?.ledOn ?? null),
+  setLight: (p, on) => { elegooSendCmd(elegooKey(p), 1029, { power: on ? 1 : 0 }); },
+  getStill: p => {
+    const url = elegooGetConn(elegooKey(p))?.data?.cameraUrl || (p.ip ? `http://${p.ip}:8080/?action=stream` : null);
+    return url ? { url } : null;
+  },
   getUnits:             elegooGetUnits,
   writeSlotFilament:    elegooWriteSlotFilament,
   getSlots:             elegooGetSlots,

@@ -1680,6 +1680,7 @@ let _acuGridRaf   = null;
 let _acuStatusRaf = null;
 
 function _acuNotify(conn, statusChanged = false) {
+  ctx.onPrinterData(conn.key);
   if (statusChanged) {
     if (!_acuStatusRaf) _acuStatusRaf = requestAnimationFrame(() => { _acuStatusRaf = null; ctx.onPrinterGridChange(); });
     return;
@@ -2458,6 +2459,21 @@ registerBrand("anycubic", {
      shows every machine at once, so a card has to say which one it means. */
   controlJob: (p, a) => { const c = acuGetConn(acuKey(p)); if (c) acuPrintControl(c, a); },
   getTempHtml:          acuGetTempHtml,
+  // What the menu bar monitor reads and may do (docs/MONITOR.md, printers/status.js).
+  getTemps: p => {
+    const d = acuGetConn(acuKey(p))?.data || {};
+    return { nozzles: [[d.nozzleCurrent, d.nozzleTarget]], bed: [d.bedCurrent, d.bedTarget] };
+  },
+  getLight: p => { const d = acuGetConn(acuKey(p))?.data; return d?.lightOn == null ? null : !!d.lightOn; },
+  setLight: (p, on) => acuLight(acuGetConn(acuKey(p)), on),
+  // Local network only: the cloud camera is a video call drawn by the main window.
+  getStill: p => {
+    if (_acuIsCloud(p)) return null;
+    acuConnect(p);
+    const b64 = acuGetConn(acuKey(p))?.data?.lastCamFrame;
+    return b64 ? { dataUrl: `data:image/jpeg;base64,${b64}` } : null;
+  },
+  stopStill: p => acuReleaseCamera(p),
   getUnits:             acuGetUnits,
   writeSlotFilament:    acuWriteSlotFilament,
   getSlots:             acuGetSlots,

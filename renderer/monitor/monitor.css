@@ -1,0 +1,128 @@
+/* renderer/monitor/monitor.css — the menu bar panel (docs/MONITOR.md). Everything it can
+   take from the app comes from the app's own stylesheets: tokens, icons, brand logos, the
+   filament squares (.pcs-slot), the job bar tones, the hold fill (.hold-progress). */
+
+/* Ink on a light filament square: dark in both themes, like the square itself. */
+html:has(body.mon) { --mon-ink: #14161c; }
+html:has(body.mon), body.mon { height: 100%; overflow: hidden; }
+body.mon {
+  display: flex; flex-direction: column;
+  margin: 0; background: var(--bg); color: var(--text);
+  user-select: none; -webkit-user-select: none; cursor: default;
+}
+#monRoot { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.mon-view { display: flow-root; }
+.mon-view[hidden] { display: none; }
+
+.mon-head { display: flex; align-items: center; gap: 10px; min-height: 28px; padding: 13px 14px 9px; }
+.mon-title {
+  margin: 0; min-width: 0; font-size: 15px; font-weight: 700;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mon-sum { margin-left: auto; flex-shrink: 0; font-size: 12px; color: var(--muted); }
+.mon-empty { margin: 0; padding: 26px 26px 34px; text-align: center; font-size: 13px; line-height: 1.45; color: var(--muted); }
+
+/* ── A printer's row ── */
+.mon-rows { display: flex; flex-direction: column; gap: 6px; padding: 0 10px; }
+.mon-row {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 7px; align-items: center;
+  padding: 9px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  cursor: pointer; transition: background .15s, border-color .15s;
+}
+.mon-row:hover { background: var(--surface-2); }
+.mon-row:focus-visible, .mon-key:focus-visible, .mon-btn:focus-visible, .mon-back:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.mon-row.is-problem { border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
+.mon-row.is-offline .pt-thumb-logo, .mon-row.is-offline .mon-id { opacity: .5; }
+.mon-row .pt-thumb-logo { width: 26px; height: 24px; }
+.mon-id { min-width: 0; }
+.mon-name { font-size: 14px; font-weight: 650; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mon-state { margin-top: 2px; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mon-tone-run  { color: var(--info-text); }
+.mon-tone-bad  { color: var(--danger-text); }
+.mon-tone-done { color: var(--success-text); }
+
+/* ── Keys: light, pause / resume, stop ── */
+.mon-keys { display: flex; gap: 5px; }
+.mon-key {
+  position: relative; display: grid; place-items: center; overflow: hidden;
+  width: 32px; height: 32px; padding: 0; border: 0; border-radius: 9px;
+  background: var(--surface-3); color: var(--muted); cursor: pointer; touch-action: none;
+}
+.mon-key[hidden] { display: none; }
+.mon-key .icon { position: relative; z-index: 1; }
+.mon-key--light.is-on { color: var(--favorite); }
+.mon-key--pause { background: color-mix(in srgb, var(--info) 14%, var(--surface)); color: var(--info-text); }
+.mon-key--stop  { background: color-mix(in srgb, var(--danger) 14%, var(--surface)); color: var(--danger-text); }
+.mon-key--pause .hold-progress { background: var(--info); }
+.mon-key:hover { filter: brightness(1.08); }
+.mon-key.is-holding { transform: scale(.96); }
+
+/* ── The job ── */
+.mon-job { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; }
+.mon-job[hidden] { display: none; }
+.mon-pct { min-width: 38px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mon-bar { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.mon-bar i { display: block; height: 100%; border-radius: 3px; background: var(--info); transition: width .4s ease; }
+.mon-bar i.is-bad { background: var(--danger); }
+.mon-bar i.is-done { background: var(--success); }
+.mon-left { text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mon-file { grid-column: 1 / 3; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mon-temps { display: flex; justify-content: flex-end; gap: 9px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.mon-temps span:not(.icon) { display: flex; align-items: center; gap: 3px; }
+.mon-temps .icon { color: var(--muted); }
+
+/* ── One printer ── */
+.mon-back {
+  display: grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; padding: 0;
+  border: 0; border-radius: 8px; background: var(--surface-2); color: var(--text); cursor: pointer;
+}
+.mon-back:hover { background: var(--surface-3); }
+.mon-head .pt-thumb-logo { flex-shrink: 0; width: 20px; height: 20px; }
+.mon-cam {
+  position: relative; height: 214px; margin: 0 10px 10px; overflow: hidden;
+  border-radius: var(--radius-sm); background: var(--media-bg);
+}
+.mon-cam[hidden] { display: none; }
+.mon-cam img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mon-cam img:not([src]) { visibility: hidden; }
+.mon-cam .pp-cam-loading-dots { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.mon-cam.is-live .pp-cam-loading-dots { display: none; }
+.mon-big { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin: 0 10px 10px; }
+.mon-big[hidden] { display: none; }
+.mon-big .mon-key { width: auto; height: 38px; }
+.mon-card { margin: 0 10px 10px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.mon-card[hidden] { display: none; }
+.mon-card .mon-pct { font-size: 20px; }
+.mon-card .mon-bar { height: 8px; }
+.mon-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 11px 0 0; }
+.mon-kv > div { min-width: 0; }
+.mon-kv dt { margin-bottom: 2px; font-size: 11px; color: var(--muted); }
+.mon-kv dd { margin: 0; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mon-kv .is-wide { grid-column: 1 / -1; }
+.mon-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 10px 10px; }
+.mon-tiles[hidden] { display: none; }
+.mon-tile {
+  display: flex; align-items: center; justify-content: center; gap: 6px; height: 40px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.mon-tile .icon { color: var(--muted); }
+.mon-tile small { font-size: 11px; font-weight: 600; color: var(--muted); }
+.mon-tile.is-active { border-color: color-mix(in srgb, var(--primary) 60%, transparent); }
+.mon-units { display: flex; flex-wrap: wrap; gap: 12px 18px; }
+.mon-unit-name { font-size: 11px; font-weight: 600; color: var(--muted); }
+.mon-slots { --pcs-size: 44px; display: flex; flex-wrap: wrap; gap: 7px; margin-top: 6px; }
+.mon-slots .pcs-slot::after { content: none; }
+
+/* ── Foot ── */
+.mon-foot { display: flex; gap: 8px; flex-shrink: 0; padding: 10px; }
+.mon-btn {
+  flex: 1; height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text); font: 600 13px/1 inherit; font-family: inherit; cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mon-btn:hover { background: var(--surface-2); }
+.mon-btn--quit { flex: 0 0 auto; color: var(--muted); }
+.mon-btn[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .mon-row, .mon-bar i { transition: none; } .mon-key.is-holding { transform: none; } }

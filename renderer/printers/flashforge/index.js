@@ -12,6 +12,8 @@ import { meta, schema, helper } from './settings.js';
 import { renderFfgJobCard, renderFfgTempCard, renderFfgFilamentCard, renderFfgStatusCard } from './cards.js';
 import { schemaWidget } from '../modal-helpers.js';
 import { ffgMuxStopAll } from './cam_mux.js';
+import { camStill } from '../cam_manager.js';
+import { ffgCamBaseUrl } from './widget_camera.js';
 import { ffgModelIdFromMachineModel } from './probe.js';
 import {
   c5fwIsCreator5, c5fwLatest, c5fwEnsureLatest, c5fwAssetFor, c5fwStatus, c5fwLabel, C5FW_INSTALL_URL,
@@ -789,6 +791,7 @@ let _ffgGridRaf   = null; // data updates  → onGridJobsChange
 let _ffgStatusRaf = null; // status changes → onPrinterGridChange (separate to avoid coalescing with data RAF)
 let _ffgRenderStatusFlag = false;
 function ffgNotifyChange(conn, statusChanged = false) {
+  ctx.onPrinterData(conn.key);
   if (statusChanged) {
     if (!_ffgStatusRaf) _ffgStatusRaf = requestAnimationFrame(() => { _ffgStatusRaf = null; ctx.onPrinterGridChange(); });
     return;
@@ -1692,6 +1695,20 @@ registerBrand('flashforge', {
      shows every machine at once, so a card has to say which one it means. */
   controlJob: (p, a) => ffgJobControl(p, a === 'stop' ? 'cancel' : a === 'resume' ? 'continue' : 'pause'),
   getTempHtml:          ffgGetTempHtml,
+  // What the menu bar monitor reads and may do (docs/MONITOR.md, printers/status.js).
+  getTemps: p => {
+    const d = _ffgConns.get(ffgKey(p))?.data || {}, x = d.temps || {};
+    return {
+      nozzles: d.toolChanger && Array.isArray(d.filaments)
+        ? d.filaments.filter(f => f.slotKind === "tool").map(f => [f.nozzleTemp, f.nozzleTarget, `T${f.slotId}`, !!f.isActive])
+        : [[x.e1_temp, x.e1_target]],
+      bed: [x.bed_temp, x.bed_target], chamber: x.chamber_temp > 0 ? [x.chamber_temp, x.chamber_target] : null,
+    };
+  },
+  getLight: p => { const v = _ffgConns.get(ffgKey(p))?.data?.lightStatus; return v ? String(v).toLowerCase() === "open" : null; },
+  setLight: (p, on) => ffgSetLight(p, on),
+  // One client at a time: the picture comes from the stream the app already shares.
+  getStill: p => { const url = ffgCamBaseUrl(p); return url ? camStill(ffgKey(p), url).then(jpeg => (jpeg ? { jpeg } : null)) : null; },
   getUnits:             ffgGetUnits,
   writeSlotFilament:    ffgWriteSlotFilament,
   getSlots:             ffgGetSlots,
