@@ -5816,7 +5816,7 @@ let _ffmpegBin = null;
       emailCode:  `${api}/v1/user-service/user/sendemail/code`,
       // China only — the phone-number platform. Note the host: the web domain,
       // under /api, not the api. subdomain.
-      smsCode:    'https://bambulab.cn/api/v1/user-service/user/sendsmscode',
+      smsCode:    'https://api.bambulab.cn/v1/user-service/user/sendsmscode',
       tfaLogin:   `https://bambulab.${tld}/api/sign-in/tfa`,
       bind:       `${api}/v1/iot-service/api/user/bind`,
       // NOT /v1/user-service/my/preference — that one 404s with a NON-JSON body.
