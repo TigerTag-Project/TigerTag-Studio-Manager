@@ -30222,7 +30222,8 @@ import { initScreenTools } from './ai/screen-tools.js';
      cost at the product's price. Where the amount comes from:
        Klipper plugin             print_stats.filament_used (mm)
        Snapmaker                  the same total, split by the tool head that was
-                                  active: each part goes to its head's bay
+                                  active: each part goes to its head's bay; the
+                                  split outlives a network cut or a restart
        Creality                   usedMaterialLength (mm)
        Bambu Lab (LAN)            the plate's planned grams per filament (.3mf),
                                   times the progress reached
@@ -30254,6 +30255,9 @@ import { initScreenTools } from './ai/screen-tools.js';
       if (p.demo === true) continue;
       const key = _printerKey(p), j = _getPrinterJob(p);
       if (!j) continue;                       // offline: keep what was read, decide when it answers again
+      // Just back, its state not said yet: it would read as idle and end a job that still runs.
+      const d = printerPlugin(p) ? null : _printerConn(p)?.data;
+      if (d && (p.brand === "creality" ? d.state : d.printState) == null) continue;
       // A paused Creality leaves its "printing" state: paused is not over.
       if (j.isActive || (j.paused && !j.isDone)) {
         const parts = _printUsage(p);
