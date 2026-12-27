@@ -1714,6 +1714,10 @@
   "monNotifPausedTitle": "{{name}} sana ihtiyaç duyuyor",
   "monNotifFilamentBody": "{{file}}: filament %{{pct}} noktasında bitti.",
   "monNotifProblemBody": "{{file}}: %{{pct}} noktasında bir sorun var. Bir göz at.",
+  "monDemo": "Demo modu",
+  "monDemoInfo": "Meşgul görünmekle çok meşgul on uydurma yazıcı. Seninkiler ne gösterilir ne de rahatsız edilir.",
+  "monShown": "Gösterilen yazıcılar",
+  "monNoneShown": "Tüm yazıcılar gizli. Dişliden birini geri getir.",
   "monRunning": {
     "one": "{{n}} yazdırıyor",
     "other": "{{n}} yazdırıyor"

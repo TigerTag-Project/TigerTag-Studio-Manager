@@ -1709,6 +1709,10 @@
   "monNotifPausedTitle": "{{name}} 需要你",
   "monNotifFilamentBody": "{{file}}：耗材在 {{pct}}% 时用完。",
   "monNotifProblemBody": "{{file}}：在 {{pct}}% 时出了问题，去看一眼。",
+  "monDemo": "演示模式",
+  "monDemoInfo": "十台虚构的打印机，正忙着装忙。你自己的打印机不会显示，也不会被打扰。",
+  "monShown": "显示的打印机",
+  "monNoneShown": "所有打印机都已隐藏。点齿轮图标，让它们回来一台。",
   "monRunning": {
     "one": "{{n}} 台打印中",
     "other": "{{n}} 台打印中"

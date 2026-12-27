@@ -17,12 +17,28 @@
     <section id="monList" class="mon-view">
       <header class="mon-head">
         <h1 class="mon-title" data-i18n="monTitle"></h1>
+        <span class="mon-demo" id="monDemoTag" data-i18n="demoTag" hidden></span>
         <span class="mon-sum" id="monSum"></span>
+        <button type="button" class="mon-back" id="monGear" data-i18n-aria="settingsTitle"><span class="icon icon-settings icon-16" aria-hidden="true"></span></button>
       </header>
       <div class="mon-rows" id="monRows"></div>
       <p class="mon-empty" id="monEmpty" hidden></p>
     </section>
     <section id="monDetail" class="mon-view" hidden></section>
+    <section id="monSettings" class="mon-view" hidden>
+      <header class="mon-head">
+        <button type="button" class="mon-back" id="monSetBack" data-i18n-aria="printerAddBack"><span class="icon icon-chevron-l icon-14" aria-hidden="true"></span></button>
+        <h1 class="mon-title" data-i18n="settingsTitle"></h1>
+      </header>
+      <div class="mon-rows">
+        <label class="mon-set">
+          <span class="mon-id"><span class="mon-name" data-i18n="monDemo"></span><span class="mon-set-sub" data-i18n="monDemoInfo"></span></span>
+          <span class="eac-toggle"><input type="checkbox" role="switch" id="monDemo" /><span class="eac-toggle-track"><span class="eac-toggle-thumb"></span></span></span>
+        </label>
+      </div>
+      <h2 class="mon-set-head"><span data-i18n="monShown"></span><span id="monShownCount"></span></h2>
+      <div class="mon-rows" id="monPick"></div>
+    </section>
   </main>
   <footer class="mon-foot" id="monFoot">
     <button type="button" class="mon-btn" id="monOpen"></button>

@@ -1714,6 +1714,10 @@
   "monNotifPausedTitle": "{{name}} ha bisogno di te",
   "monNotifFilamentBody": "{{file}}: filamento finito al {{pct}}%.",
   "monNotifProblemBody": "{{file}}: un problema al {{pct}}%. Dai un'occhiata.",
+  "monDemo": "Modalità demo",
+  "monDemoInfo": "Dieci stampanti inventate, molto impegnate a sembrare impegnate. Le tue non vengono né mostrate né disturbate.",
+  "monShown": "Stampanti mostrate",
+  "monNoneShown": "Tutte le stampanti sono nascoste. Falne tornare una con l'ingranaggio.",
   "monRunning": {
     "one": "{{n}} in stampa",
     "other": "{{n}} in stampa"

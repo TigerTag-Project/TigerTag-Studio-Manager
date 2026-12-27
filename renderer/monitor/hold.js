@@ -4,7 +4,7 @@
  * cannot import it, with one rule added because a new snapshot lands every second:
  *
  *   the order fires only when the hold REACHES ITS END on the very button it began on, still
- *   in the document, still shown, and still meaning the same thing (`data-action`).
+ *   in the document, still shown and possible, and still meaning the same thing (`data-action`).
  *
  * Letting go never fires anything: whatever was redrawn meanwhile, a release only cancels.
  */
@@ -20,14 +20,14 @@ export function holdToConfirm(btn, msFor, onConfirm) {
 
   function start(e) {
     if (e.type === "pointerdown" && e.button !== 0) return;
-    if (_held) return;
+    if (_held || btn.disabled) return;
     const ms = msFor(btn), action = btn.dataset.action;
     btn.classList.add("is-holding");
     paint("width 0s", "0%");
     fill.offsetWidth;   // reflow: the fill starts from zero
     paint(`width ${ms}ms linear`, "100%");
     const timer = setTimeout(() => {
-      const sure = btn.isConnected && !btn.hidden && btn.dataset.action === action;
+      const sure = btn.isConnected && !btn.hidden && !btn.disabled && btn.dataset.action === action;
       end();
       if (!sure) return paint("width 0s", "0%");
       paint("width 0s", "100%");

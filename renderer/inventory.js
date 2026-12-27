@@ -30258,7 +30258,13 @@ import { initScreenTools } from './ai/screen-tools.js';
   const _printerStatus = createPrinterStatus({
     printers: () => state.printers, key: p => _printerKey(p), name: p => p.printerName || printerModelName(p.brand, p.printerModelId),
     model: p => printerModelName(p.brand, p.printerModelId), online: _isPrinterOnline, conn: _printerConn,
-    job: _getPrinterJob, unitLabel: _unitLabel, doneAt: key => _printDoneAt.get(key) || null,
+    job: _getPrinterJob, unitLabel: _unitLabel, units: p => _unitsWithLinks(p, _printerUnitsLive(p)),
+    spool: ({ row }) => ({
+      name: _spoolLinkName(row) || null, color: row?.colorHex || null,
+      grams: row?.weightAvailable != null ? Math.round(Number(row.weightAvailable) || 0) : null,
+      image: row?.imgUrl ? resolvedImg(cdnImg(row.imgUrl, 128)) : null,
+    }),
+    doneAt: key => _printDoneAt.get(key) || null,
     onStop: key => _printEvents.stopSent(key, Date.now()),
     fetchStill: async url => { const r = await window.camCapture?.fetchStill?.(url); return r?.ok ? r.dataUrl : null; },
     ownCamera: p => !_camSourceId(p),

@@ -13,7 +13,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const WIDTH = 400;
+const WIDTH = 560;
 const CLOSED_KEEP_MS = 60_000;   // the hidden panel is destroyed after this: nothing left at rest
 const ASK_TIMEOUT_MS = 8_000;
 const LOGIN_FLAG = '--at-login';

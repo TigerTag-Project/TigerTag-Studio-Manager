@@ -1714,6 +1714,10 @@
   "monNotifPausedTitle": "{{name}} needs you",
   "monNotifFilamentBody": "{{file}}: out of filament at {{pct}}%.",
   "monNotifProblemBody": "{{file}}: stopped on a problem at {{pct}}%. Go take a look.",
+  "monDemo": "Demo mode",
+  "monDemoInfo": "Ten made-up printers, very busy looking busy. Yours are neither shown nor disturbed.",
+  "monShown": "Printers shown",
+  "monNoneShown": "Every printer is hidden. Bring one back with the gear.",
   "monRunning": {
     "one": "{{n}} printing",
     "other": "{{n}} printing"

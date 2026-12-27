@@ -6,15 +6,34 @@
  * A snapshot lands every second while something prints, so nothing is ever rebuilt: each
  * row and each key is one element for life, patched where it differs. The row and the detail
  * read the SAME snapshot, through the same functions.
+ *
+ * The gear opens the panel's own two choices, kept on this computer: the printers shown here,
+ * and the demo mode (demo.js), whose printers replace the real ones and take the orders.
  */
 import { holdToConfirm, holding, cancelHold } from "./hold.js";
+import { demoSnapshot, demoCommand, demoReset } from "./demo.js";
 
 const api = window.monitorAPI;
 const $ = id => document.getElementById(id);
 const HOLD_MS = { pause: 1200, resume: 1200, stop: 1500 };
 const STILL_MS = 1000, STILL_GIVE_UP_MS = 15_000;
 
-let snap = null, openKey = null;
+let snap = null, openKey = null;   // what is drawn: the shown printers, or the demo's
+let real = null, inSettings = false, demoTimer = null;
+const KEEP = { hidden: "tigertag.monitor.hidden", demo: "tigertag.monitor.demo" };
+const kept = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } };
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+const hiddenKeys = new Set([kept(KEEP.hidden)].flat().filter(Boolean));   // hidden, not shown: a new printer appears by itself
+let demo = kept(KEEP.demo) === true;
+const order = (key, action, on) => {
+  if (!demo) return api.command(key, action, on);
+  demoCommand(key, action, on);
+  refresh();
+};
+function refresh() {
+  snap = demo ? demoSnapshot() : real && { ...real, printers: real.printers.filter(p => !hiddenKeys.has(p.key)) };
+  draw();
+}
 const rows = new Map();   // key → the row's parts
 
 // ── Texts: the app's own locale files (English until they are read) ──────────
@@ -30,6 +49,7 @@ async function setLang(l) {
   lang = loc[want] ? want : "en";
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-aria]").forEach(el => attr(el, "aria-label", t(el.dataset.i18nAria)));
   draw();
 }
 function t(key, params = {}) {
@@ -50,7 +70,7 @@ function duration(sec) {
 // ── What a printer's state reads like ────────────────────────────────────────
 function stateText(p) {
   if (p.problem?.kind === "filament") return t("monPausedFilament");
-  if (p.problem?.kind === "attention") return p.problem.code ? `${t("monPausedProblem")} (${p.problem.code})` : t("monPausedProblem");
+  if (p.problem?.kind === "attention") return p.problem.code ? `${t("monPausedProblem")} (${String(p.problem.code).replace(/-/g, "\u2011")})` : t("monPausedProblem");
   switch (p.state) {
     case "connecting": return t("snapStatusConnecting");
     case "offline":    return t("snapStatusOffline");
@@ -63,8 +83,11 @@ function stateText(p) {
     default:           return t("snapState_ready");
   }
 }
-const stateTone = p => (p.problem ? "bad" : p.group === "printing" ? "run" : p.state === "done" ? "done" : "");
-const barTone = p => (p.problem ? "is-bad" : p.state === "done" ? "is-done" : "");
+// The colour of the state's word and of the progress line, as on a Tiger Touch: blue prints,
+// amber paused, green done, red a problem or a silent printer, grey still being reached.
+const tone = p => (p.problem || p.state === "failed" || p.state === "offline" ? "bad"
+  : p.state === "paused" ? "wait" : p.group === "printing" ? "run"
+  : p.state === "done" ? "done" : p.state === "connecting" ? "off" : "idle");
 const nozzle = p => { const n = p.temps?.nozzles || []; return n.find(x => x.active) || n[0] || null; };
 
 // ── Small DOM helpers: write only what differs ───────────────────────────────
@@ -73,25 +96,26 @@ const icon = (name, size) => `<span class="icon icon-${name} icon-${size}" aria-
 const text = (e, v) => { if (e.textContent !== v) e.textContent = v; };
 const cls = (e, v) => { if (e.className !== v) e.className = v; };
 const show = (e, on) => { if (e.hidden === on) e.hidden = !on; };
+const able = (e, on) => { if (e.disabled === on) e.disabled = !on; };
 const attr = (e, k, v) => { if (e.getAttribute(k) !== v) e.setAttribute(k, v); };
 
 /* The three keys of a printer. One set in its row, one in its detail; each key lives as long
-   as its owner. A key whose order is no longer possible, or no longer the same, drops the
-   hold in progress on it. */
+   as its owner and is always drawn, dimmed while its order is not possible. A key whose order
+   is no longer possible, or no longer the same, drops the hold in progress on it. */
 function makeKeys(box, keyOf, iconSize) {
   const light = el("button", "mon-key mon-key--light", icon("bulb", iconSize + 2));
   const pause = el("button", "mon-key mon-key--pause", `<span class="hold-progress"></span>${icon("pause", iconSize)}`);
   const stop  = el("button", "mon-key mon-key--stop", `<span class="hold-progress"></span>${icon("stop", iconSize)}`);
-  for (const b of [light, pause, stop]) { b.type = "button"; b.hidden = true; box.append(b); }
-  light.addEventListener("click", e => { e.stopPropagation(); api.command(keyOf(), "light", !light.classList.contains("is-on")); });
+  for (const b of [light, pause, stop]) { b.type = "button"; b.disabled = true; box.append(b); }
+  light.addEventListener("click", e => { e.stopPropagation(); order(keyOf(), "light", !light.classList.contains("is-on")); });
   light.addEventListener("keydown", e => e.stopPropagation());
   stop.dataset.action = "stop";
   // The printer is named when the hold ENDS, but the row it belongs to never changes hands.
-  for (const b of [pause, stop]) holdToConfirm(b, x => HOLD_MS[x.dataset.action], action => api.command(keyOf(), action));
+  for (const b of [pause, stop]) holdToConfirm(b, x => HOLD_MS[x.dataset.action], action => order(keyOf(), action));
   return { light, pause, stop };
 }
 function patchKeys(k, p) {
-  show(k.light, p.can.light);
+  able(k.light, p.can.light);
   k.light.classList.toggle("is-on", p.light === true);
   attr(k.light, "aria-pressed", String(p.light === true));
   attr(k.light, "aria-label", t(p.light ? "creLedOnTip" : "creLedOffTip"));
@@ -103,11 +127,11 @@ function patchKeys(k, p) {
     cls(k.pause.querySelector(".icon"), `icon icon-${action === "resume" ? "play" : "pause"} ${k.pause.querySelector(".icon").className.match(/icon-\d+/)[0]}`);
   }
   attr(k.pause, "aria-label", `${t(action === "resume" ? "creResume" : "crePause")}. ${t("holdToConfirmTip", { s: HOLD_MS[action] / 1000 })}`);
-  show(k.pause, canPP);
+  able(k.pause, canPP);
 
   if (!p.can.stop) cancelHold(k.stop);
   attr(k.stop, "aria-label", `${t("monStop")}. ${t("holdToConfirmTip", { s: HOLD_MS.stop / 1000 })}`);
-  show(k.stop, p.can.stop);
+  able(k.stop, p.can.stop);
 }
 
 function makeJob(box) {
@@ -116,47 +140,46 @@ function makeJob(box) {
   return { box: e, pct: e.children[0], fill: e.querySelector("i"), left: e.children[2] };
 }
 function patchJob(j, p, left) {
-  text(j.pct, t("monPct", { n: p.job.pct }));
-  const w = `${p.job.pct}%`;
+  const pct = p.job?.pct || 0;
+  text(j.pct, p.online ? t("monPct", { n: pct }) : "--");
+  const w = `${pct}%`;
   if (j.fill.style.width !== w) j.fill.style.width = w;
-  cls(j.fill, barTone(p));
+  cls(j.fill, `mon-tone-${tone(p)}`);
   text(j.left, left);
 }
 
 // ── The list ─────────────────────────────────────────────────────────────────
+/* A row is the Tiger Touch's list row (Tiger-Touch, firmware/main/ui/ui_cards.c, build_row):
+   the logo in its disc, the name over the state, the progress in the middle, the nozzle over
+   the bed, then the three keys. Every part is always there, so the columns line up. */
 function makeRow(key) {
-  const r = { key, box: el("div", "mon-row", `<span class="pt-thumb-logo" aria-hidden="true"></span><div class="mon-id"><div class="mon-name"></div><div class="mon-state"></div></div><div class="mon-keys"></div>`) };
+  const r = { key, box: el("div", "mon-row", `<span class="mon-disc" aria-hidden="true"><span class="pt-thumb-logo"></span></span><div class="mon-id"><div class="mon-name"></div><div class="mon-state"></div></div><div class="mon-prog"><span class="mon-pct"></span><span class="mon-left"></span><div class="mon-bar"><i></i></div><span class="mon-file"></span></div><div class="mon-temps"><span>${icon("nozzle", 16)}<b></b></span><span>${icon("bed", 16)}<b></b></span></div><div class="mon-keys"></div>`) };
   r.box.tabIndex = 0;
   r.box.setAttribute("role", "button");
-  [r.logo, r.id, r.keysBox] = r.box.children;
-  [r.name, r.state] = r.id.children;
-  r.keys = makeKeys(r.keysBox, () => key, 14);
-  r.job = makeJob(r.box);
-  r.file = el("span", "mon-file");
-  r.temps = el("span", "mon-temps", `<span>${icon("nozzle", 13)}<b></b></span><span>${icon("bed", 13)}<b></b></span>`);
-  r.temps.querySelectorAll("b").forEach(b => { b.style.fontWeight = "inherit"; });
-  r.job.box.append(r.file, r.temps);
-  r.box.addEventListener("click", () => openPrinter(key));
+  const [disc, id, prog, temps, keys] = r.box.children;
+  r.logo = disc.firstElementChild;
+  [r.name, r.state] = id.children;
+  r.job = { pct: prog.children[0], left: prog.children[1], fill: prog.querySelector("i") };
+  r.file = prog.children[3];
+  [r.nozzle, r.bed] = temps.querySelectorAll("b");
+  r.keys = makeKeys(keys, () => key, 16);
+  // A dimmed key is not a way into the printer: the finger was aiming at the key.
+  r.box.addEventListener("click", e => { if (!e.target.closest(".mon-keys")) openPrinter(key); });
   r.box.addEventListener("keydown", e => { if (e.target === r.box && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openPrinter(key); } });
   rows.set(key, r);
   return r;
 }
 function patchRow(r, p) {
-  cls(r.box, `mon-row is-${p.group}`);
   attr(r.logo, "data-brand", p.brand);
   text(r.name, p.name);
   text(r.state, stateText(p));
-  cls(r.state, `mon-state${stateTone(p) ? ` mon-tone-${stateTone(p)}` : ""}`);
+  cls(r.state, `mon-state mon-tone-${tone(p)}`);
   patchKeys(r.keys, p);
-  const job = p.job && p.state !== "done";
-  show(r.job.box, !!job);
-  if (!job) return;
-  patchJob(r.job, p, p.job.remainSec ? duration(p.job.remainSec) : "");
-  text(r.file, p.job.file || "");
-  const [n, b] = r.temps.children, nz = nozzle(p), bed = p.temps?.bed;
-  show(n, !!nz); show(b, !!bed);
-  if (nz) text(n.lastElementChild, `${nz.current}°`);
-  if (bed) text(b.lastElementChild, `${bed.current}°`);
+  patchJob(r.job, p, p.job?.remainSec ? duration(p.job.remainSec) : "");
+  text(r.file, p.job?.file || "");
+  const deg = x => (x ? `${x.current}°` : "--");
+  text(r.nozzle, deg(nozzle(p)));
+  text(r.bed, deg(p.temps?.bed));
 }
 
 /* The order (a problem first, then what prints) moves rows, so it waits while the pointer is
@@ -186,9 +209,11 @@ function draw() {
   const n = snap.printers.filter(p => p.job && p.can && p.group !== "done" && p.state !== "failed").length;
   text($("monSum"), n ? t("monRunning", { n }) : "");
   show($("monEmpty"), !snap.printers.length);
-  text($("monEmpty"), t("monEmpty"));
+  text($("monEmpty"), t(real?.printers.length ? "monNoneShown" : "monEmpty"));
+  show($("monDemoTag"), demo);
   drawDetail();
-  text($("monOpen"), t(openKey ? "monOpenPrinter" : "trayOpen"));
+  drawSettings();
+  text($("monOpen"), t(openKey && !demo ? "monOpenPrinter" : "trayOpen"));
   show($("monQuit"), !openKey);
   fit();
 }
@@ -204,7 +229,7 @@ function openPrinter(key) {
   const cam = el("div", "mon-cam", `<img alt=""><span class="pp-cam-loading-dots"><span></span><span></span><span></span></span>`);
   const big = el("div", "mon-big"), card = el("div", "mon-card"), tiles = el("div", "mon-tiles"), units = el("div", "mon-card");
   D = { key, back: head.children[0], logo: head.children[1], name: head.children[2], state: head.children[3], cam, img: cam.querySelector("img"),
-        big, card, tiles, units, keys: makeKeys(big, () => key, 14), job: makeJob(card), sigs: {} };
+        big, card, tiles, units, keys: makeKeys(big, () => key, 16), job: makeJob(card), sigs: {} };
   D.kv = el("dl", "mon-kv", `<div class="is-wide"><dt></dt><dd></dd></div><div><dt></dt><dd></dd></div><div><dt></dt><dd></dd></div><div><dt></dt><dd></dd></div>`);
   card.append(D.kv);
   cam.hidden = true;
@@ -235,7 +260,7 @@ function drawDetail() {
   attr(D.logo, "data-brand", p.brand);
   text(D.name, p.name);
   text(D.state, stateText(p));
-  cls(D.state, `mon-sum${stateTone(p) ? ` mon-tone-${stateTone(p)}` : ""}`);
+  cls(D.state, `mon-sum mon-tone-${tone(p)}`);
   patchKeys(D.keys, p);
   show(D.big, p.can.light || p.can.pause || p.can.resume || p.can.stop);
   if (!p.camera && !D.cam.hidden) stopStill();
@@ -263,12 +288,76 @@ function drawDetail() {
 // A block with no key in it may be redrawn whole, when what it says has changed.
 function html(e, name, h) { if (D.sigs[name] !== h) { D.sigs[name] = h; e.innerHTML = h; } }
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-// The app's filament square: empty = outline, set but not loaded = a ring, loaded = filled.
+/* The app's filament square: empty = outline, set but not loaded = a ring, loaded = filled.
+   A bay holding a spool of the inventory shows that spool, as the printer's side card does:
+   its picture, or a dot of its colour over what the machine reads. */
 function slot(s) {
   const color = /^#[0-9a-f]{6}/i.test(s.color || "") ? s.color.slice(0, 7) : null;
   const kind = !color ? " is-empty" : s.loaded ? "" : " is-unmounted";
   const ink = color && 0.299 * parseInt(color.slice(1, 3), 16) + 0.587 * parseInt(color.slice(3, 5), 16) + 0.114 * parseInt(color.slice(5, 7), 16) < 140;
-  return `<span class="pcs-slot${kind}" role="img" aria-label="${esc([s.label, s.material].filter(Boolean).join(" "))}" style="${color ? `--pcs-color:${color};--pcs-ink:var(${ink ? "--on-dark" : "--mon-ink"})` : ""}"><span class="pcs-slot-txt">${kind ? "" : esc(s.material || "—")}</span></span>`;
+  const sp = s.spool, dot = /^#[0-9a-f]{6}/i.test(sp?.color || "") ? sp.color.slice(0, 7) : null;
+  const mark = !sp ? "" : sp.image ? `<img class="pcs-slot-photo" src="${esc(sp.image)}" alt="" draggable="false">`
+    : dot ? `<span class="pcs-slot-linkdot" style="--pcs-linkdot:${dot}"></span>` : "";
+  const says = [s.label, sp?.name || s.material, sp?.name && sp.grams != null ? `${sp.grams} g` : ""].filter(Boolean).join(" ");
+  return `<span class="pcs-slot${kind}${sp?.image ? " has-photo" : ""}" role="img" aria-label="${esc(says)}" style="${color ? `--pcs-color:${color};--pcs-ink:var(${ink ? "--on-dark" : "--mon-ink"})` : ""}">${mark}<span class="pcs-slot-txt">${kind ? "" : esc(s.material || "—")}</span></span>`;
+}
+
+// ── The panel's settings: the printers shown, the demo mode ───────────────────
+const picks = new Map();   // key → a printer's line
+function drawSettings() {
+  if (!inSettings) return;
+  $("monDemo").checked = demo;
+  const all = real?.printers || [], box = $("monPick");
+  text($("monShownCount"), all.length ? `${all.filter(p => !hiddenKeys.has(p.key)).length} / ${all.length}` : "");
+  for (const [key, r] of picks) if (!all.some(p => p.key === key)) { r.box.remove(); picks.delete(key); }
+  // In the order they came in: a line never moves under the finger that is choosing.
+  for (const p of all) {
+    let r = picks.get(p.key);
+    if (!r) {
+      const line = el("label", "mon-set", `<span class="mon-disc" aria-hidden="true"><span class="pt-thumb-logo"></span></span><span class="mon-id"><span class="mon-name"></span><span class="mon-state"></span></span><span class="eac-toggle"><input type="checkbox" role="switch" /><span class="eac-toggle-track"><span class="eac-toggle-thumb"></span></span></span>`);
+      r = { box: line, logo: line.querySelector(".pt-thumb-logo"), name: line.querySelector(".mon-name"), state: line.querySelector(".mon-state"), input: line.querySelector("input") };
+      r.input.addEventListener("change", () => {
+        if (r.input.checked) hiddenKeys.delete(p.key); else hiddenKeys.add(p.key);
+        keep(KEEP.hidden, [...hiddenKeys]);
+        refresh();
+      });
+      picks.set(p.key, r);
+      box.append(line);
+    }
+    attr(r.logo, "data-brand", p.brand);
+    text(r.name, p.name);
+    text(r.state, stateText(p));
+    cls(r.state, `mon-state mon-tone-${tone(p)}`);
+    r.input.checked = !hiddenKeys.has(p.key);
+  }
+}
+function openSettings() {
+  if (holding()) return;
+  inSettings = true;
+  show($("monList"), false); show($("monSettings"), true);
+  draw();
+  $("monRoot").scrollTop = 0;
+  $("monSetBack").focus({ preventScroll: true });
+}
+function closeSettings() {
+  inSettings = false;
+  show($("monSettings"), false); show($("monList"), true);
+  draw();
+  $("monGear").focus({ preventScroll: true });
+}
+$("monGear").addEventListener("click", openSettings);
+$("monSetBack").addEventListener("click", closeSettings);
+$("monDemo").addEventListener("change", e => {
+  demo = e.target.checked;
+  keep(KEEP.demo, demo);
+  demoReset();
+  runDemo(true);
+  refresh();
+});
+/** The made-up prints move on their own, only while the panel is looked at. */
+function runDemo(on) {
+  clearInterval(demoTimer);
+  demoTimer = on && demo ? setInterval(refresh, 1000) : null;
 }
 
 // ── Camera: one picture a second, asked for only while it is looked at ───────
@@ -296,19 +385,22 @@ function stopStill() {
 // ── The window ───────────────────────────────────────────────────────────────
 let lastH = 0;
 function fit() {
-  const view = openKey ? $("monDetail") : $("monList");
+  const view = $(openKey ? "monDetail" : inSettings ? "monSettings" : "monList");
   const h = Math.ceil(view.getBoundingClientRect().height + $("monFoot").getBoundingClientRect().height);
   if (h !== lastH) { lastH = h; api.height(h); }
 }
-$("monOpen").addEventListener("click", () => api.openStudio(openKey));
+$("monOpen").addEventListener("click", () => api.openStudio(demo ? null : openKey));
 $("monQuit").addEventListener("click", () => api.quit());
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
-  if (holding()) cancelHold(); else if (openKey) closePrinter(); else api.hide();
+  if (holding()) cancelHold(); else if (openKey) closePrinter(); else if (inSettings) closeSettings(); else api.hide();
 });
 
-api.onSnapshot(s => { snap = s; draw(); });
-api.onShown(on => { if (on) startStill(); else { cancelHold(); pointerIn = false; stopStill(); } });
+api.onSnapshot(s => {
+  real = s;
+  if (!demo) refresh(); else if (inSettings) drawSettings();
+});
+api.onShown(on => { runDemo(on); if (on) { startStill(); if (demo) refresh(); } else { cancelHold(); pointerIn = false; stopStill(); } });
 api.onLook(l => { document.documentElement.dataset.theme = l.theme; if (l.lang !== lang) setLang(l.lang); });
 
 const q = new URLSearchParams(location.search);

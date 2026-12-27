@@ -1714,6 +1714,10 @@
   "monNotifPausedTitle": "{{name}} heeft je nodig",
   "monNotifFilamentBody": "{{file}}: filament op bij {{pct}}%.",
   "monNotifProblemBody": "{{file}}: een probleem bij {{pct}}%. Ga even kijken.",
+  "monDemo": "Demomodus",
+  "monDemoInfo": "Tien verzonnen printers, druk bezig met druk lijken. Die van jou worden niet getoond en niet gestoord.",
+  "monShown": "Getoonde printers",
+  "monNoneShown": "Alle printers zijn verborgen. Haal er een terug met het tandwiel.",
   "monRunning": {
     "one": "{{n}} aan het printen",
     "other": "{{n}} aan het printen"

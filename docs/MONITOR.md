@@ -12,7 +12,7 @@ and print tracking that goes on while Studio's window is closed.
 | `renderer/inventory.js` (`_onPrinterData`, `_pushMonitor`, `_notifyPrint`) | feeds both when a printer's data arrives; words the notifications |
 | `main.js` (`_syncTray`) | the icon, its menu, the settings file `tray-prefs.json` |
 | `services/monitor.js` | the panel's window, the relay, notifications, open at login, the block on suspension |
-| `renderer/monitor/` | the panel's page: `monitor.js` draws, `hold.js` is the press-and-hold, `monitor-preload.js` the bridge |
+| `renderer/monitor/` | the panel's page: `monitor.js` draws, `hold.js` is the press-and-hold, `demo.js` the made-up printers, `monitor-preload.js` the bridge |
 
 ## Tracking is not drawing
 
@@ -39,14 +39,39 @@ complete / idle, so its failures are not told apart.
     job:     { file, pct, remainSec, layer, layers, doneAt } | null
     temps:   { nozzles: [{ current, target, label, active }], bed, chamber } | null
     light:   true | false | null (none, or not known yet)
-    units:   [{ label, slots: [{ label, material, color, loaded }] }]
+    units:   [{ label, slots: [{ label, material, color, loaded,
+               spool: { name, color, grams, image } | null }] }]   (the inventory spool linked to the bay)
     camera:  true when a still picture can be asked for
     can:     { light, pause, resume, stop }
 }] }
 ```
 
 It carries **no** address, serial number, account, token or access code; keep it so: a later bridge
-is meant to send this very object. The list and the detail read the same snapshot. It is sent only while the panel is open.
+is meant to send this very object, minus `spool.image`, which is a picture this computer can load
+(its cached file, or the product image's address).
+A bay with a linked spool is drawn as on the printer's side card: the spool's picture, or a dot of its
+colour on the machine's own square when it has none. The list and the detail read the same snapshot. It is sent only while the panel is open.
+
+## The list
+
+A row is the Tiger Touch's list row (Tiger-Touch, `firmware/main/ui/ui_cards.c`, `build_row`), in the
+app's tokens: the maker's logo in one ink on a disc, the name over the state, the progress (figure, time
+left, line, file), the nozzle over the bed, then light, pause / resume and stop. Every part is always
+drawn: `--` when the printer does not answer, a key dimmed (`disabled`) while its order is not possible.
+The state's word and the line share one colour: blue prints, amber paused, green done, red a problem,
+a failure or a silent printer, grey connecting. Within a group, the next print to end is on top.
+Rows are 50 px high and the panel 560 px wide, so about ten printers show without scrolling.
+
+## The gear: printers shown, demo mode
+
+Both choices are the panel's own, kept on this computer in its `localStorage`; the snapshot is not changed by them.
+
+- **Printers shown** (`tigertag.monitor.hidden`: the keys of the hidden ones, so a new printer appears by
+  itself). It only hides the row: the printer is still tracked and still notifies.
+- **Demo mode** (`tigertag.monitor.demo`): the Tiger Touch's ten made-up printers (`demo.js`, after its
+  `firmware/main/demo_mode.c`) replace the real ones, one per cent every 20 s, with a "Demo" tag. Their
+  orders stay in the panel: nothing is sent to the main window. Real printers go on being tracked.
+  Not to be confused with Studio's Demo printers (`docs/DEMO-MODE.md`), which are records of the account.
 
 ## Commands
 
@@ -55,7 +80,7 @@ checked against the printer's state at that moment, not the picture the user was
 Creality pause is a toggle). A read-only Bambu Lab (cloud) offers the light alone.
 
 Pause / resume and Stop are held (1.2 s, 1.5 s). Rows and keys are never rebuilt: a snapshot patches them
-in place, so a hold goes on through it. Releasing only ever cancels; a key that is hidden or changes
+in place, so a hold goes on through it. Releasing only ever cancels; a key that is dimmed or changes
 meaning during a hold drops it. The list is not re-ordered while the pointer is over it.
 
 ## What a brand provides

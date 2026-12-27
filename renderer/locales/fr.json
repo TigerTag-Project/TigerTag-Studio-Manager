@@ -1714,6 +1714,10 @@
   "monNotifPausedTitle": "{{name}} a besoin de toi",
   "monNotifFilamentBody": "{{file}} : plus de filament à {{pct}} %.",
   "monNotifProblemBody": "{{file}} : un problème à {{pct}} %. Va jeter un œil.",
+  "monDemo": "Mode démo",
+  "monDemoInfo": "Dix imprimantes inventées, très occupées à faire semblant. Les tiennes ne sont ni affichées ni dérangées.",
+  "monShown": "Imprimantes affichées",
+  "monNoneShown": "Toutes tes imprimantes sont masquées. Fais-en revenir une avec l'engrenage.",
   "monRunning": {
     "one": "{{n}} en cours",
     "other": "{{n}} en cours"

@@ -5,7 +5,7 @@
  * Read by the menu bar panel (renderer/monitor/), and meant to be what a later bridge
  * sends too: nothing outside this file needs to know a brand. The snapshot carries NO
  * address, serial number, account, token or access code, only what a person would read on the
- * printer's screen. Reference: docs/MONITOR.md.
+ * printer's screen, and the inventory spool linked to a bay. Reference: docs/MONITOR.md.
  *
  * Commands are the four safe ones: light, pause, resume, stop. No heating, no moving.
  * Each is checked against the printer's state NOW, not against the picture the caller was
@@ -95,24 +95,29 @@ export function createPrinterStatus(host) {
   }
 
   function units(p) {
-    return (ask(p, "getUnits") || []).map(u => ({
+    return (host.units(p) || []).map(u => ({
       label: host.unitLabel(u),
       slots: (u.slots || []).map(s => ({
         label: s.label || "", material: s.empty ? "" : s.material || "",
         color: !s.empty && s.color ? s.color : null, loaded: s.loaded !== false,
+        spool: s.link ? host.spool(s.link) : null,   // the inventory spool the user put in it
       })),
     })).filter(u => u.slots.length);
   }
 
   const find = key => (host.printers() || []).find(p => host.key(p) === key) || null;
 
-  /** { v, at, printers: [...] }: a problem first, then what prints, then the rest. */
+  // To the minute, so that two prints ending together do not swap places every second.
+  const left = s => (s.job?.remainSec ? Math.ceil(s.job.remainSec / 60) : 1e9);
+
+  /** { v, at, printers: [...] }: a problem first, then what prints (the next to end on top, as
+      on a Tiger Touch), then the rest. */
   function snapshot() {
     const list = (host.printers() || []).map(one);
     return {
       v: STATUS_VERSION, at: Date.now(),
       printers: list.map((s, i) => [s, i])
-        .sort((a, b) => GROUPS.indexOf(a[0].group) - GROUPS.indexOf(b[0].group) || a[1] - b[1])
+        .sort((a, b) => GROUPS.indexOf(a[0].group) - GROUPS.indexOf(b[0].group) || left(a[0]) - left(b[0]) || a[1] - b[1])
         .map(([s]) => s),
     };
   }

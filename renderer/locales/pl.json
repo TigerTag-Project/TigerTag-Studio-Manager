@@ -1724,6 +1724,10 @@
   "monNotifPausedTitle": "{{name}} cię potrzebuje",
   "monNotifFilamentBody": "{{file}}: brak filamentu przy {{pct}}%.",
   "monNotifProblemBody": "{{file}}: problem przy {{pct}}%. Zajrzyj tam.",
+  "monDemo": "Tryb demo",
+  "monDemoInfo": "Dziesięć wymyślonych drukarek, bardzo zajętych udawaniem zajętych. Twoich nie widać i nikt im nie przeszkadza.",
+  "monShown": "Widoczne drukarki",
+  "monNoneShown": "Wszystkie drukarki są ukryte. Przywróć jedną za pomocą koła zębatego.",
   "monRunning": {
     "one": "{{n}} drukuje",
     "few": "{{n}} drukują",

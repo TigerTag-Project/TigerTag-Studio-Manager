@@ -1714,6 +1714,10 @@
   "monNotifPausedTitle": "{{name}} te necesita",
   "monNotifFilamentBody": "{{file}}: sin filamento al {{pct}} %.",
   "monNotifProblemBody": "{{file}}: un problema al {{pct}} %. Échale un vistazo.",
+  "monDemo": "Modo demo",
+  "monDemoInfo": "Diez impresoras inventadas, muy ocupadas en parecer ocupadas. Las tuyas ni se muestran ni se molestan.",
+  "monShown": "Impresoras visibles",
+  "monNoneShown": "Todas las impresoras están ocultas. Recupera una con el engranaje.",
   "monRunning": {
     "one": "{{n}} imprimiendo",
     "other": "{{n}} imprimiendo"

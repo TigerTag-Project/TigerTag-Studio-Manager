@@ -1714,6 +1714,10 @@
   "monNotifPausedTitle": "{{name}} braucht dich",
   "monNotifFilamentBody": "{{file}}: kein Filament mehr bei {{pct}} %.",
   "monNotifProblemBody": "{{file}}: ein Problem bei {{pct}} %. Schau mal nach.",
+  "monDemo": "Demo-Modus",
+  "monDemoInfo": "Zehn erfundene Drucker, schwer damit beschäftigt, beschäftigt zu wirken. Deine werden weder angezeigt noch gestört.",
+  "monShown": "Angezeigte Drucker",
+  "monNoneShown": "Alle Drucker sind ausgeblendet. Hol einen über das Zahnrad zurück.",
   "monRunning": {
     "one": "{{n}} druckt",
     "other": "{{n}} drucken"
