@@ -30220,7 +30220,9 @@ import { initScreenTools } from './ai/screen-tools.js';
      stops (finished, cancelled, failed) that amount is taken off the spool
      linked to the bay (#186) and written in the spool's `printLog`, with what it
      cost at the product's price. Where the amount comes from:
-       Klipper plugin, Snapmaker  print_stats.filament_used (mm)
+       Klipper plugin             print_stats.filament_used (mm)
+       Snapmaker                  the same total, split by the tool head that was
+                                  active: each part goes to its head's bay
        Creality                   usedMaterialLength (mm)
        Bambu Lab (LAN)            the plate's planned grams per filament (.3mf),
                                   times the progress reached
@@ -30230,17 +30232,20 @@ import { initScreenTools } from './ai/screen-tools.js';
   const PRINT_LOG_MAX = 30;                 // entries kept on a spool
   const PRINT_DEDUP_MS = 15 * 60e3;         // same printer + file within this = the same job (two computers)
   const _usageRun = new Map();              // printerKey → { parts, file, pct }
+  /* null = the machine doesn't say; [] = it says nothing was used yet. The two
+     differ: at the start of a job the last job's figure can still be there for a
+     moment, and the zero that follows must erase it. */
   function _printUsage(p) {
+    const ofMm = mm => mm == null || !Number.isFinite(+mm) ? null : +mm > 0 ? [{ mm: +mm }] : [];
     const pl = printerPlugin(p);
-    if (pl) { const mm = Number(pl.job?.(p)?.usedMm); return mm > 0 ? [{ mm }] : null; }
+    if (pl) return ofMm(pl.job?.(p)?.usedMm);
     const d = _printerConn(p)?.data;
     if (!d) return null;
-    if (p.brand === "snapmaker") return d.filamentUsedMm > 0 ? [{ mm: d.filamentUsedMm }] : null;
-    if (p.brand === "creality")  return d.usedMaterialLength > 0 ? [{ mm: d.usedMaterialLength }] : null;
+    if (p.brand === "snapmaker") return brands.get("snapmaker")?.getPrintUsage?.(p) ?? null;
+    if (p.brand === "creality")  return ofMm(d.usedMaterialLength);
     if (p.brand === "bambulab" && d.plateFilaments?.length) {
       const f = Math.min(1, Math.max(0, (Number(d.progress) || 0) / 100));
-      const parts = d.plateFilaments.map(x => ({ g: x.g * f, color: x.color, type: x.type })).filter(x => x.g > 0);
-      return parts.length ? parts : null;
+      return d.plateFilaments.map(x => ({ g: x.g * f, color: x.color, type: x.type })).filter(x => x.g > 0);
     }
     return null;
   }
@@ -30249,7 +30254,8 @@ import { initScreenTools } from './ai/screen-tools.js';
       if (p.demo === true) continue;
       const key = _printerKey(p), j = _getPrinterJob(p);
       if (!j) continue;                       // offline: keep what was read, decide when it answers again
-      if (j.isActive) {
+      // A paused Creality leaves its "printing" state: paused is not over.
+      if (j.isActive || (j.paused && !j.isDone)) {
         const parts = _printUsage(p);
         if (parts) _usageRun.set(key, { parts, file: j.filename || "", pct: j.pct });
         else if (!_usageRun.has(key)) _usageRun.set(key, null);
@@ -30261,8 +30267,8 @@ import { initScreenTools } from './ai/screen-tools.js';
       /* A finished job may report its final figure only with the "done" state
          (the last ticks of a print are often missed). */
       const last = j.isDone ? _printUsage(p) : null;
-      const parts = last || run?.parts;
-      if (parts) _chargePrint(p, parts, run?.file || j.filename || "").catch(e => reportError("print-usage", e));
+      const parts = last?.length ? last : run?.parts;
+      if (parts?.length) _chargePrint(p, parts, run?.file || j.filename || "").catch(e => reportError("print-usage", e));
     }
   }
   // grams of filament in `mm` of this spool's filament (density + diameter), or null.
@@ -30273,26 +30279,30 @@ import { initScreenTools } from './ai/screen-tools.js';
     return (mm / 10) * Math.PI * (dMm / 20) ** 2 * rho;   // cm × cm² × g/cm³
   }
   /* The machine's bays: the spools linked to them (one entry per physical
-     spool) and how many bays hold filament, linked or not. */
+     spool), how many bays hold filament, linked or not, and the spool of each
+     tool head for the machines that count per head (Snapmaker). */
   function _linkedSpoolsOf(p) {
-    const rows = [], seen = new Set();
+    const rows = [], seen = new Set(), heads = new Map();
     let filled = 0;
     for (const u of _printerUnits(p)) for (const s of u.slots || []) {
       const row = s.link?.row;
       if (row || _bayHolds(s)) filled++;
+      if (row && s.hw?.extruder != null) heads.set(Number(s.hw.extruder), row);
       if (!row || seen.has(row.spoolId)) continue;
       seen.add(row.spoolId); const tw = _twinRowOf(row); if (tw) seen.add(tw.spoolId);
       rows.push(row);
     }
-    return { rows, filled };
+    return { rows, filled, heads };
   }
-  /* Which linked spool an amount was. An amount without a colour (a Moonraker
+  /* Which linked spool an amount was. An amount with its tool head: the spool of
+     that head's bay, or none when it is not linked. An amount without a colour (a Moonraker
      total) only when one bay holds filament and its spool is linked; a planned
      filament (Bambu Lab) to the linked spool of the nearest colour, the same
      material first, and none when no linked colour is close: an unlinked spool
      of the AMS printed it. */
   const PART_COLOR_MAX = 100;   // RGB distance; the machine's colour is the one Studio sent it
-  function _spoolForPart(part, { rows, filled }) {
+  function _spoolForPart(part, { rows, filled, heads }) {
+    if (part.head != null) return heads.get(part.head) || null;
     if (!part.color) return rows.length === 1 && filled <= 1 ? rows[0] : null;
     const want = _hexRgb(part.color);
     if (!want) return null;

@@ -3617,10 +3617,11 @@ function _bblParseObjects(found, plateIdx) {
   const xml = found['metadata/slice_info.config']?.toString('utf8');
   if (!xml) return null;
   const want = String(Number(plateIdx) || '');
-  let plateXml = null, plateNo = null, m;
+  let plateXml = null, plateNo = null, plates = 0, m;
   const plateRe = /<plate>([\s\S]*?)<\/plate>/g;
   while ((m = plateRe.exec(xml))) {
     const idx = (m[1].match(/<metadata\s+key="index"\s+value="(\d+)"/) || [])[1];
+    plates++;
     if (!plateXml || (want && idx === want)) { plateXml = m[1]; plateNo = idx; if (want && idx === want) break; }
   }
   if (!plateXml) return null;
@@ -3635,9 +3636,12 @@ function _bblParseObjects(found, plateIdx) {
   }
   // The plate's filaments with the grams the slicer planned for each (`used_g`):
   // what a finished print took off its spools (print consumption, inventory.js).
+  // None when the file isn't the printed plate's (the last plate's file can linger,
+  // PROTOCOL.md §11) or holds several plates and the printed one is unknown.
   const filaments = [];
+  const plateSure = want ? plateNo === want : plates === 1;
   const filRe = /<filament\b([^>]*?)\/?>/g;
-  while ((m = filRe.exec(plateXml)) && filaments.length < 32) {
+  while (plateSure && (m = filRe.exec(plateXml)) && filaments.length < 32) {
     const a = {};
     m[1].replace(/([\w:-]+)="([^"]*)"/g, (_, k, v) => { a[k] = v; return ''; });
     const g = Number(a.used_g);
@@ -3671,7 +3675,7 @@ ipcMain.handle('bambulab:fetch-thumbnail', async (_evt, { ip, accessCode, fileHi
     };
     // 1) Direct hit by exact name. Try every plausible filename variant against
     //    every candidate dir (/model first — that's the actively-printing slice).
-    let zipBuf = null;
+    let zipBuf = null, sameName = true;
     for (const name of _bblCandidateNames(fileHint)) {
       for (const dir of _BBL_3MF_DIRS) {
         try { zipBuf = await dl(`${dir}/${name}`); } catch { zipBuf = null; }
@@ -3691,7 +3695,7 @@ ipcMain.handle('bambulab:fetch-thumbnail', async (_evt, { ip, accessCode, fileHi
         try { (await client.list(d)).forEach(f => { if (/\.3mf$/i.test(f.name)) paths.push(dir + '/' + f.name); }); } catch {}
       }
       const pick = target ? paths.find(p => { const f = norm(p); return f === target || f.includes(target) || target.includes(f); }) : null;
-      if (pick) { try { zipBuf = await dl(pick); } catch { zipBuf = null; } }
+      if (pick) { sameName = norm(pick) === target; try { zipBuf = await dl(pick); } catch { zipBuf = null; } }
     }
     if (!zipBuf || !zipBuf.length) return { ok: false, error: 'no .3mf found on printer' };
     const png = await _bblExtractPlatePng(zipBuf, plateIdx);
@@ -3699,7 +3703,8 @@ ipcMain.handle('bambulab:fetch-thumbnail', async (_evt, { ip, accessCode, fileHi
     const objs = wantObjects ? await _bblExtractObjects(zipBuf, plateIdx) : null;
     if (!png && !objs) return { ok: false, error: 'no plate thumbnail in .3mf' };
     return { ok: true, dataUri: png ? `data:image/png;base64,${png.toString('base64')}` : null,
-             ...(objs ? { objects: objs.objects, pick: objs.pick, filaments: objs.filaments } : {}) };
+             ...(objs ? { objects: objs.objects, pick: objs.pick,
+                         filaments: sameName ? objs.filaments : [] } : {}) };   // a look-alike name is good enough for a picture, not for grams
   } catch (e) {
     return { ok: false, error: e?.message || String(e) };
   } finally {

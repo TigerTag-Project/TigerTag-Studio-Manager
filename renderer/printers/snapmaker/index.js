@@ -499,7 +499,7 @@ function snapMergeStatus(conn, status) {
     if (typeof ps.state === "string")          d.printState = ps.state;
     if (typeof ps.filename === "string")       d.printFilename = ps.filename;
     if (typeof ps.print_duration === "number") d.printDuration = ps.print_duration;
-    if (typeof ps.filament_used === "number")  d.filamentUsedMm = ps.filament_used;   // mm extruded this job
+    if (typeof ps.filament_used === "number")  snapCountFilament(d, ps.filament_used);
     // Layer counters live under `print_stats.info` — Moonraker schema.
     if (ps.info && typeof ps.info === "object") {
       if (typeof ps.info.current_layer === "number") d.currentLayer = ps.info.current_layer;
@@ -518,6 +518,40 @@ function snapMergeStatus(conn, status) {
   if (vsd && typeof vsd === "object" && typeof vsd.progress === "number" && !d.progress) {
     d.progress = vsd.progress;
   }
+}
+
+/* ── What each tool head extruded ─────────────────────────────────────────
+   `print_stats.filament_used` is one total for the four heads. Each step of it
+   goes to the head that is active (`toolhead.extruder`), so a print's filament
+   can be taken off the right spools. What was already extruded when Studio
+   started listening has no known head: kept apart in `usedBeforeMm`. */
+const snapToolIndex = name => {
+  const m = /^extruder(\d*)$/.exec(name || "");
+  return m ? Number(m[1] || 0) : null;
+};
+function snapCountFilament(d, mm) {
+  const first = d.filamentUsedMm == null;
+  let step = mm - (d.filamentUsedMm || 0);
+  // A new job starts again from zero. A small step back is only a retraction.
+  if (first || mm < d.filamentUsedMm / 2) { d.usedByTool = {}; d.usedBeforeMm = 0; step = mm; }
+  d.filamentUsedMm = mm;
+  const tool = first ? null : snapToolIndex(d.activeExtruder);
+  if (tool == null) d.usedBeforeMm += step;
+  else d.usedByTool[tool] = (d.usedByTool[tool] || 0) + step;
+}
+/* The current job's filament: [{ mm, head }], `head` 0-3, absent when unknown.
+   null = the machine has not said. A file sliced for ONE filament needs no
+   guess: all of it is the head that prints. */
+export function snapGetPrintUsage(printer) {
+  const d = _snapConns.get(snapKey(printer))?.data;
+  if (!d || d.filamentUsedMm == null) return null;
+  const parts = Object.entries(d.usedByTool || {}).map(([head, mm]) => ({ mm, head: Number(head) })).filter(x => x.mm > 0);
+  if (d.usedBeforeMm > 0) {
+    const head = parts.length ? parts[0].head : snapToolIndex(d.activeExtruder);
+    if (d.plannedFilaments === 1 && parts.length <= 1 && head != null) return [{ mm: d.filamentUsedMm, head }];
+    parts.push({ mm: d.usedBeforeMm });
+  }
+  return parts;
 }
 
 // ── rAF-coalesced re-renders ──────────────────────────────────────────────
@@ -1307,6 +1341,7 @@ async function snapFetchMetadata(conn, relFilename) {
   if (!relFilename || !conn.ip) return;
   if (conn.data._lastMetaFile === relFilename) return;
   conn.data._lastMetaFile = relFilename;
+  conn.data.plannedFilaments = null;
   const url = `http://${conn.ip}:7125/server/files/metadata?filename=${encodeURIComponent(relFilename)}`;
   try {
     const res = await fetch(url, { method: "GET" });
@@ -1316,6 +1351,9 @@ async function snapFetchMetadata(conn, relFilename) {
     if (!meta || typeof meta !== "object") return;
     conn.data.printPreviewUrl = snapThumbUrl(conn.ip, relFilename, meta) || null;
     conn.data.printEstimated  = (typeof meta.estimated_time === "number") ? meta.estimated_time : null;
+    // How many filaments the slicer planned: one entry per head, 0 when unused.
+    const planned = Array.isArray(meta.filament_weight) ? meta.filament_weight.filter(g => g > 0).length : 0;
+    conn.data.plannedFilaments = planned || null;
     snapNotifyChange(conn);
   } catch (_) {
     // Network failure is non-fatal — the card falls back to the
@@ -1894,6 +1932,7 @@ registerBrand('snapmaker', {
   controlJob: (p, a) => { const c = snapGetConn(snapKey(p)); if (c) snapPrintControl(c, a); },
   getTempHtml:          snapGetTempHtml,
   getUnits:             snapGetUnits,
+  getPrintUsage:        snapGetPrintUsage,
   writeSlotFilament:    snapWriteSlotFilament,
   getSlots:             snapGetSlots,
   meta, schema, helper,

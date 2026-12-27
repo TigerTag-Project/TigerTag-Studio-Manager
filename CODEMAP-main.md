@@ -117,7 +117,7 @@ L4536-4596   App lifecycle (whenReady, window-all-closed, activate)
 
 Registers `services/demo` (`demo:faces`, `demo:allocate`, `demo:sync`, `demo:state`, `demo:set`) with the detected ffmpeg; stops every face on `will-quit`. The simulator itself lives in `services/demo/` — see `docs/DEMO-MODE.md`.
 
-## Bambu Lab — MQTT + JPEG-TCP/RTSP cameras (L4844-5211)
+## Bambu Lab — MQTT + JPEG-TCP/RTSP cameras (L4844-5400)
 
 | L | What | Anchors / IPC |
 |---|---|---|

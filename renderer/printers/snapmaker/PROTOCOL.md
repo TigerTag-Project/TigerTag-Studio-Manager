@@ -471,6 +471,7 @@ En cas d'erreur G-Code :
 |-------------|-------------|------|-------|
 | `result.status.print_stats.state` | `printState` | string | Voir §7 |
 | `result.status.print_stats.filename` | `filename` | string | Relatif au dossier gcodes |
+| `result.status.print_stats.filament_used` | `filamentUsedMm`, `usedByTool` | float | mm extruded by this job, all heads together; each step is counted on the active head (`toolhead.extruder`: `extruder` = slot 1 … `extruder3` = slot 4), read by `snapGetPrintUsage` |
 | `result.status.print_stats.print_duration` | `printDuration` | float | Secondes |
 | `result.status.print_stats.total_duration` | `totalDuration` | float | Secondes |
 | `result.status.print_stats.estimated_time` | `estimatedTime` | float | Secondes (si présent) |
