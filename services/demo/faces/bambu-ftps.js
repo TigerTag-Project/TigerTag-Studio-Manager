@@ -8,7 +8,9 @@
  * /model, /cache, /, /data, /data/Metadata by name, else LIST and match, then pull
  * `Metadata/plate_N.png` out of it. So every library print exists here as
  * `<id>.gcode.3mf` (in /model and /cache, like a real printer keeps the live slice
- * and the older ones) — a ZIP whose `Metadata/plate_1.png` is the print's thumbnail.
+ * and the older ones) — a ZIP whose `Metadata/plate_1.png` is the print's thumbnail
+ * and whose `Metadata/slice_info.config` lists the plate's objects and the grams the
+ * slicer planned for each filament (`used_g`, what the print consumption reads).
  *
  * Iso quirks kept on purpose: PASV answers host 0.0.0.0 (the real firmware does;
  * clients rewrite it to the control host), data connections are TLS (PROT P).
@@ -86,19 +88,32 @@ function pickImage() {
   }
   return png(W, H, px);
 }
-const sliceInfo = () => '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n  <plate>\n    <metadata key="index" value="1"/>\n'
+/* What the slicer planned for each filament of a print: about 0.01 g a second (a
+   25 min cube: 15 g), shared out like the print's colour bands (print.json slotStarts).
+   `colors` = the machine's spools for the running print, else the declared ones. */
+const GRAMS_PER_SEC = 0.01, GRAMS_PER_M = 2.98;   // PLA, 1.75 mm
+function plannedFilaments(print, colors = []) {
+  const starts = print.slotStarts?.length ? print.slotStarts : [0];
+  return (print.slots || []).map((s, i) => {
+    const share = Math.max(0, (starts[i + 1] ?? 1) - (starts[i] ?? 1));
+    return { id: i + 1, type: colors[i]?.material || s.material, color: colors[i]?.color || s.color,
+             g: +(print.durationReal * GRAMS_PER_SEC * share).toFixed(2) };
+  }).filter(f => f.g > 0);
+}
+const sliceInfo = filaments => '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n  <plate>\n    <metadata key="index" value="1"/>\n'
+  + filaments.map(f => `    <filament id="${f.id}" type="${f.type}" color="${String(f.color).toUpperCase()}" used_m="${(f.g / GRAMS_PER_M).toFixed(2)}" used_g="${f.g.toFixed(2)}" />\n`).join('')
   + DEMO_OBJECTS.map(o => `    <object identify_id="${o.id}" name="${o.name}" skipped="false" />\n`).join('')
   + '  </plate>\n</config>\n';
 
-/** The .3mf of a library print: its plate thumbnail and its objects, as Bambu Studio lays it out. */
-function threeMf(library, print) {
+/** The .3mf of a library print: its plate thumbnail, filaments and objects, as Bambu Studio lays it out. */
+function threeMf(library, print, colors) {
   const png = library.thumbnail(print.id);
   const entries = [
     { name: '[Content_Types].xml', data: Buffer.from('<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="png" ContentType="image/png"/><Default Extension="gcode" ContentType="text/x.gcode"/></Types>\n') },
     { name: 'Metadata/plate_1.gcode', data: Buffer.from(`; demo print ${print.id}\nG28\n`) },
   ];
   if (png) entries.push({ name: 'Metadata/plate_1.png', data: png });
-  entries.push({ name: 'Metadata/slice_info.config', data: Buffer.from(sliceInfo()) });
+  entries.push({ name: 'Metadata/slice_info.config', data: Buffer.from(sliceInfo(plannedFilaments(print, colors))) });
   entries.push({ name: 'Metadata/pick_1.png', data: pickImage() });
   return zip(entries);
 }
@@ -108,14 +123,15 @@ const ls = (date, size, name) => `-rw-r--r--    1 0        0        ${String(siz
 
 /**
  * Serve the FTPS of one demo Bambu on `host` (port 990, shared router).
+ * `spoolsOf(printId)` → [{ material, color }] the machine prints that job with, or null.
  * Resolves with close(); rejects if port 990 cannot be bound at all.
  */
-async function startBambuFtps({ host, library, accessCode, keys }) {
+async function startBambuFtps({ host, library, accessCode, keys, spoolsOf = () => null }) {
   const fileFor = path => {
     const m = String(path || '').match(/^\/?(?:(model|cache|data|data\/Metadata)\/)?([^/]+)\.gcode\.3mf$/) ||
               String(path || '').match(/^\/?(?:(model|cache|data|data\/Metadata)\/)?([^/]+)\.3mf$/);
     const print = m && library.get(m[2]);
-    return print ? threeMf(library, print) : null;
+    return print ? threeMf(library, print, spoolsOf(print.id) || []) : null;
   };
   const sessions = new Set();
 
@@ -199,4 +215,4 @@ async function startBambuFtps({ host, library, accessCode, keys }) {
   return () => { unroute(); for (const s of sessions) s.destroy(); };
 }
 
-module.exports = { startBambuFtps };
+module.exports = { startBambuFtps, plannedFilaments };

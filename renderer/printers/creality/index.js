@@ -177,7 +177,7 @@ export function creConnect(printer) {
       bedTemp:       null,  bedTarget:    null,
       chamberTemp:   null,  // boxTemp or chamberTemp field
       chamberTarget: null,  // optimistic: printer rarely reports a chamber setpoint
-      state:         0,     // 0=idle, 1=printing, 2=finished
+      state:         null,  // null=not said yet, 0=idle, 1=printing, 2=finished
       deviceState:   null,
       feedState:     null,
       printProgress: 0,     // 0-100

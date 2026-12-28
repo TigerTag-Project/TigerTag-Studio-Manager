@@ -265,7 +265,7 @@ What each face must publish (keys the drivers parse) and accept (commands):
 - **Snapmaker** — `SET_PRINT_FILAMENT_CONFIG CONFIG_EXTRUDER= VENDOR= FILAMENT_TYPE= FILAMENT_SUBTYPE= FILAMENT_COLOR_RGBA=` is kept per head and read back in `print_task_config` (vendor and sub-type included; an unknown extruder → 400). Moonraker objects (`print_stats`, `display_status`, `extruder`…`extruder3`, `heater_bed`, `toolhead`, `fan`, `fan_generic cavity_fan`, `led cavity_led`, `print_task_config{filament_color_rgba[4], filament_type…}`) via `printer.objects.subscribe` + `notify_status_update`; `printer.gcode.script`; `server.webcams.list` empty → still camera.
 - **Prusa** — `/api/v1/status{printer{state, temp_*, target_*, fan_*, speed, flow}, job{id, progress, time_remaining, time_printing}}`, `/api/v1/info`, `/api/version`, `/api/v1/job{file{display_name, refs.thumbnail, meta}}`; `PUT …/pause|resume`, `DELETE /api/v1/job/{id}`.
 - **Anycubic** — topic `…/printer/public/{modelId}/{deviceId}/{family}/report` (as a real printer; the TigerSpool listens there), messages `{type, action, state, data}`: `print` (`progress`, `remain_time` min, `curr_layer`, `total_layers`, temps, `settings`), `multiColorBox` (`slots[{index, type, color:[r,g,b], status}]`), `tempature`, `fan`, `light`; accepts `print` pause / resume / stop, `light/control`, `axis/move`, `fan/setSpeed`, box `setInfo`.
-- **Bambu Lab** — `device/{serial}/report` → `print{gcode_state, mc_percent, mc_remaining_time (min), layer_num, total_layer_num, subtask_name, nozzle_temper / bed_temper / chamber_temper (+ targets; or the packed `device.*` form), ams.ams[{tray[{tray_color "RRGGBBAA", tray_type, state}]}], vt_tray, lights_report, spd_lvl, fan speeds (0–15)}` plus `info.module[]` (AMS type); accepts `print.command` pause / resume / stop, `gcode_line`, `system.ledctrl`, `print_speed`, `ams_filament_setting`. Thumbnails over FTPS `:990` are optional (the job card falls back to the model picture).
+- **Bambu Lab** — `device/{serial}/report` → `print{gcode_state, mc_percent, mc_remaining_time (min), layer_num, total_layer_num, subtask_name, nozzle_temper / bed_temper / chamber_temper (+ targets; or the packed `device.*` form), ams.ams[{tray[{tray_color "RRGGBBAA", tray_type, state}]}], vt_tray, lights_report, spd_lvl, fan speeds (0–15)}` plus `info.module[]` (AMS type); accepts `print.command` pause / resume / stop, `gcode_line`, `system.ledctrl`, `print_speed`, `ams_filament_setting`. Partial messages like the real machines: a P1 / A1 report carries only the fields that changed, an X1 / H2 one repeats the whole object. A print cancelled by the user reads `FAILED`, and its `print_error` (50348044) comes in the next message. FTPS `:990` gives the thumbnail and the grams planned per filament.
 
 ### 4.2 Difficulty → order
 
@@ -353,13 +353,15 @@ computer's IPv4 addresses (`addresses.servable`); clients are not filtered.
    in front of an `aedes` broker carrying the brands' plain JSON.
    - **Bambu Lab** — a P1S + AMS (serial `01P…`, model id 3): MQTT :8883 (`bblp` +
      access code, refused otherwise), `get_version` → module list (`ams/0`), `pushall`
-     → full `push_status`, a delta every second, commands (pause / resume / stop,
+     → full `push_status`, every second only what changed (the whole object on a model with the RTSPS camera), commands (pause / resume / stop,
      `gcode_line`, `ledctrl`, `print_speed`, `ams_filament_setting`) echoed in the next
      push; camera :6000 — 80-byte auth in, `[16-byte header + JPEG]` frames out (the
-     P1 / A1 transport; the X1 / H2 RTSPS one is not simulated); file server FTPS :990
+     P1 / A1 transport; the X1 / H2 one is RTSPS :322, `bambu-rtsp.js`); file server FTPS :990
      (`bambu-ftps.js`): implicit TLS, `bblp` + access code, PASV answering `0.0.0.0` and
      no EPSV like the firmware, every library print as `/model|/cache/<id>.gcode.3mf` — a
-     ZIP with `Metadata/plate_1.png` — so the job card shows the real thumbnail. Port 990
+     ZIP with `Metadata/plate_1.png` (the job card's thumbnail) and `slice_info.config`
+     (type, colour and `used_g` of each filament: what a print takes off the linked
+     spools; a demo printer itself never charges one). Port 990
      goes through a shared raw-TCP router (`routeLowPortTcp`); one per host.
    - **Anycubic** — a Kobra 3 V2 + ACE Pro (`acuModelId` 20027): MQTT :9883 over TLS
      1.2 only, `{type, action, state, data}` both ways (getInfo / query answered,

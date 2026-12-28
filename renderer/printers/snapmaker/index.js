@@ -230,6 +230,7 @@ function snapOpenSocket(conn) {
     // Stay "connecting" — we only flip to "connected" once the first real
     // frame (subscribe/query response) comes back (see message handler).
     conn.lastError = null;
+    conn.countCut = true;   // the next filament figure comes after a silence
     // Subscribe to all the printer objects we care about. The 4 extruder
     // names match the Snapmaker U1 4-tool firmware naming convention.
     sendLogged({
@@ -420,6 +421,7 @@ function snapMergeStatus(conn, status) {
   // Filament info — `print_task_config` carries arrays of length 4.
   const cfg = status.print_task_config;
   if (cfg && typeof cfg === "object") {
+    if (Array.isArray(cfg.extruder_map_table)) d.extruderMap = cfg.extruder_map_table.slice(0, 8);
     const colors  = Array.isArray(cfg.filament_color_rgba) ? cfg.filament_color_rgba : null;
     const vendors = Array.isArray(cfg.filament_vendor)     ? cfg.filament_vendor     : null;
     const types   = Array.isArray(cfg.filament_type)       ? cfg.filament_type       : null;
@@ -499,6 +501,8 @@ function snapMergeStatus(conn, status) {
     if (typeof ps.state === "string")          d.printState = ps.state;
     if (typeof ps.filename === "string")       d.printFilename = ps.filename;
     if (typeof ps.print_duration === "number") d.printDuration = ps.print_duration;
+    if (typeof ps.total_duration === "number") d.totalDuration = ps.total_duration;
+    if (typeof ps.filament_used === "number")  snapCountFilament(conn, ps.filament_used);
     // Layer counters live under `print_stats.info` — Moonraker schema.
     if (ps.info && typeof ps.info === "object") {
       if (typeof ps.info.current_layer === "number") d.currentLayer = ps.info.current_layer;
@@ -517,6 +521,106 @@ function snapMergeStatus(conn, status) {
   if (vsd && typeof vsd === "object" && typeof vsd.progress === "number" && !d.progress) {
     d.progress = vsd.progress;
   }
+}
+
+/* ── What each tool head extruded ─────────────────────────────────────────
+   `print_stats.filament_used` is one total for the four heads. Each step of it
+   goes to the head that is active (`toolhead.extruder`), so a print's filament
+   can be taken off the right spools.
+   The count outlives the connection: a printer that drops off the network, or
+   Studio restarted during a print, finds it again (localStorage, one entry per
+   printer: its current job). What was extruded during a silence was seen by
+   nobody: `unseen` when it is small and the same head was active before and
+   after, else `unknown`; `snapGetPrintUsage` settles both. */
+const SNAP_COUNT_KEY = "tigertag.printCount";
+const SNAP_COUNT_SAVE_MS = 10_000;
+const SNAP_UNSEEN_MAX_MM = 1000;       // about 3 g: more than that may hide a head change
+const SNAP_SAME_JOB_MS = 120_000;      // two readings of a job's start time, at most this apart
+const snapToolIndex = name => {
+  const m = /^extruder(\d*)$/.exec(name || "");
+  return m ? Number(m[1] || 0) : null;
+};
+function snapLoadCounts() {
+  try { return JSON.parse(localStorage.getItem(SNAP_COUNT_KEY)) || {}; } catch { return {}; }
+}
+function snapSaveCount(key, c) {
+  c.savedAt = Date.now();
+  try { localStorage.setItem(SNAP_COUNT_KEY, JSON.stringify({ ...snapLoadCounts(), [key]: c })); } catch { /* storage full: memory only */ }
+}
+/* Is the job read after a silence the one counted before it? Same file, not
+   less filament than before (a small step back is a retraction), and the same
+   start when both readings are of a running job. */
+function snapSameJob(c, mm, file, startedAt) {
+  return !!c && c.file === file && mm >= c.mm - 50
+    && !(c.startedAt && startedAt && Math.abs(c.startedAt - startedAt) > SNAP_SAME_JOB_MS);
+}
+function snapCountFilament(conn, mm) {
+  const d = conn.data, file = d.printFilename || "", tool = snapToolIndex(d.activeExtruder);
+  const running = d.printState === "printing" || d.printState === "paused";
+  const startedAt = running && d.totalDuration > 0 ? Date.now() - d.totalDuration * 1000 : null;
+  const cut = conn.countCut || !d.count;
+  if (cut && (d.printFilename == null || d.printState == null)) return;   // not the full answer yet
+  conn.countCut = false;
+  let c = d.count || snapLoadCounts()[conn.key] || null;
+  const fresh = cut ? !snapSameJob(c, mm, file, startedAt) : mm < c.mm / 2;   // a new job starts again from zero
+  if (fresh) c = { byTool: {}, unseen: {}, unknown: 0, mm: 0, tool: null, plan: null, map: null };
+  const step = mm - c.mm, toolWas = c.tool;
+  if (tool == null || (cut && fresh)) c.unknown += step;
+  else if (!cut) c.byTool[tool] = (c.byTool[tool] || 0) + step;
+  else if (toolWas === tool && step <= SNAP_UNSEEN_MAX_MM) c.unseen[tool] = (c.unseen[tool] || 0) + step;
+  else c.unknown += step;
+  Object.assign(c, { mm, tool, file, startedAt: startedAt || c.startedAt || null });
+  if (running && d.extruderMap) c.map = d.extruderMap;
+  if (d.plan?.file === snapFilenameRel(file)) c.plan = d.plan.mm;
+  d.count = c;
+  if (cut || fresh || tool !== toolWas || Date.now() - (c.savedAt || 0) > SNAP_COUNT_SAVE_MS) snapSaveCount(conn.key, c);
+}
+/* What the slicer planned for each head: { head: mm }, or null. The file counts
+   per FILAMENT; the machine's own table says which head prints each one. Left
+   aside when it does not fit what was seen (a head that printed but is not in
+   it: the machine went on with another spool). */
+function snapPlanByHead(c) {
+  if (!c.plan || !c.map) return null;
+  const by = {};
+  for (let i = 0; i < c.plan.length; i++) {
+    if (!(c.plan[i] > 0)) continue;
+    const head = Number(c.map[i]);
+    if (!Number.isInteger(head) || head < 0 || head > 3) return null;
+    by[head] = (by[head] || 0) + c.plan[i];
+  }
+  return Object.keys(by).length && Object.entries(c.byTool).every(([h, mm]) => mm < 50 || by[h]) ? by : null;
+}
+/* The current job's filament: [{ mm, head }], `head` 0-3, absent when unknown.
+   null = the machine has not said. What nobody saw being printed goes:
+     - to the one head at work, when the file was sliced for ONE filament;
+     - when the job is complete, to the heads still short of their plan;
+     - else to the head active before and after the silence, or to no head. */
+export function snapGetPrintUsage(printer) {
+  const d = _snapConns.get(snapKey(printer))?.data, c = d?.count;
+  if (!c) return null;
+  const by = { ...c.byTool };
+  const add = (head, mm) => { by[head] = (by[head] || 0) + mm; };
+  const unseen = Object.values(c.unseen).reduce((a, b) => a + b, 0);
+  let lost = c.unknown + unseen;
+  if (lost > 0) {
+    const seen = Object.keys(by).filter(h => by[h] > 0);
+    const single = c.plan?.filter(mm => mm > 0).length === 1 && seen.length <= 1 ? (seen[0] ?? c.tool) : null;
+    const plan = d.printState === "complete" ? snapPlanByHead(c) : null;
+    if (single != null) { add(single, lost); lost = 0; }
+    else if (plan) {
+      const short = Object.entries(plan).map(([h, mm]) => [h, Math.max(0, mm - (by[h] || 0))]);
+      const parts = short.some(([, mm]) => mm > 0) ? short : Object.entries(plan);
+      const sum = parts.reduce((a, [, mm]) => a + mm, 0);
+      for (const [h, mm] of parts) add(h, lost * mm / sum);
+      lost = 0;
+    } else {
+      for (const [h, mm] of Object.entries(c.unseen)) add(h, mm);
+      lost = c.unknown;
+    }
+  }
+  const parts = Object.entries(by).map(([head, mm]) => ({ mm, head: Number(head) })).filter(x => x.mm > 0);
+  if (lost > 0) parts.push({ mm: lost });
+  return parts;
 }
 
 // ── rAF-coalesced re-renders ──────────────────────────────────────────────
@@ -1307,6 +1411,7 @@ async function snapFetchMetadata(conn, relFilename) {
   if (!relFilename || !conn.ip) return;
   if (conn.data._lastMetaFile === relFilename) return;
   conn.data._lastMetaFile = relFilename;
+  conn.data.plan = null;
   const url = `http://${conn.ip}:7125/server/files/metadata?filename=${encodeURIComponent(relFilename)}`;
   try {
     const res = await fetch(url, { method: "GET" });
@@ -1316,6 +1421,12 @@ async function snapFetchMetadata(conn, relFilename) {
     if (!meta || typeof meta !== "object") return;
     conn.data.printPreviewUrl = snapThumbUrl(conn.ip, relFilename, meta) || null;
     conn.data.printEstimated  = (typeof meta.estimated_time === "number") ? meta.estimated_time : null;
+    // What the slicer planned, in mm per filament, 0 when unused (snapPlanByHead).
+    if (Array.isArray(meta.filament_used_mm)) {
+      conn.data.plan = { file: relFilename, mm: meta.filament_used_mm.map(Number) };
+      const c = conn.data.count;
+      if (c && snapFilenameRel(c.file) === relFilename) { c.plan = conn.data.plan.mm; snapSaveCount(conn.key, c); }
+    }
     snapNotifyChange(conn);
   } catch (_) {
     // Network failure is non-fatal — the card falls back to the
@@ -1915,6 +2026,7 @@ registerBrand('snapmaker', {
     return { url: `http://${c.ip}:7125/server/files/camera/monitor.jpg` };
   },
   getUnits:             snapGetUnits,
+  getPrintUsage:        snapGetPrintUsage,
   writeSlotFilament:    snapWriteSlotFilament,
   getSlots:             snapGetSlots,
   meta, schema, helper,

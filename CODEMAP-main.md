@@ -115,11 +115,11 @@ The menu bar / notification-area icon is `_syncTray` (prefs `_readTrayPrefs`, wa
 
 ## Camera captures — photo/video from printer camera sources, filed per printer under Pictures/Tiger Studio/Captures (cam:* IPC) (L4699-4891)
 
-## Demo mode — printer simulator (L4892-4900)
+## Demo mode — printer simulator (L5342-5352)
 
 Registers `services/demo` (`demo:faces`, `demo:allocate`, `demo:sync`, `demo:state`, `demo:set`) with the detected ffmpeg; stops every face on `will-quit`. The simulator itself lives in `services/demo/` — see `docs/DEMO-MODE.md`.
 
-## Bambu Lab — MQTT + JPEG-TCP/RTSP cameras (L4901-5268)
+## Bambu Lab — MQTT + JPEG-TCP/RTSP cameras (L5353-5853)
 
 | L | What | Anchors / IPC |
 |---|---|---|
@@ -128,7 +128,7 @@ Registers `services/demo` (`demo:faces`, `demo:allocate`, `demo:sync`, `demo:sta
 | 3944-4061 | RTSP camera via ffmpeg, port 322 (`bambulab:cam-start-rtsp` / `cam-stop-rtsp`) — low-latency flags, pictures passed through as decoded (no fps resampling); the spawn is guarded (it throws synchronously on a bad CPU type) | — |
 | 4286-4353 | Prusa Buddy3D camera — plain RTSP `rtsp://<camera-ip>/live` via the same ffmpeg pipeline, 15 fps (`prusa:cam-start-rtsp` / `prusa:cam-stop-rtsp`, frames on `prusa:cam-frame`) | — |
 
-## Bambu Lab cloud — REST + shared cloud MQTT (L5269-6158)
+## Bambu Lab cloud — REST + shared cloud MQTT (L5854-6274)
 
 | L | What | Anchors / IPC |
 |---|---|---|
@@ -136,7 +136,7 @@ Registers `services/demo` (`demo:faces`, `demo:allocate`, `demo:sync`, `demo:sta
 | 4155-4278 | Auth: `cloud-send-code`, `cloud-login` (code / password, `verifyCode` + `tfa` branches), `cloud-tfa` (token arrives in a COOKIE), `cloud-uid` (token is NOT a JWT), `cloud-bind` (machines + their LAN access codes), `cloud-device-version` | — |
 | 4279-4500 | ONE cloud-MQTT client per ACCOUNT: `cloud-connect` (us→eu fallback), `cloud-subscribe` (+ `pushall`), `cloud-publish`, `cloud-unsubscribe`, `cloud-disconnect`. Telemetry is emitted on the LAN `bambulab:message` channel — same payload, same parser | `_bblCloudOpen`, `_bblCloudPushAll` |
 
-## Anycubic LAN — MQTT, provisioning, FLV camera (L5961-6590)
+## Anycubic LAN — MQTT, provisioning, FLV camera (L6275-6599)
 
 | L | What | Anchors / IPC |
 |---|---|---|

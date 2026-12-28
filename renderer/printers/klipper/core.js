@@ -255,7 +255,7 @@ function queryObjects(conn) {
   const f = conn.features;
   const o = {
     webhooks: ["state", "state_message"],
-    print_stats: ["state", "filename", "print_duration", "info", "message"],
+    print_stats: ["state", "filename", "print_duration", "filament_used", "info", "message"],
     display_status: ["progress"],
     virtual_sdcard: ["progress", "is_active"],
     heater_bed: ["temperature", "target"],
@@ -343,6 +343,7 @@ function merge(conn, s) {
   d.printState = STATE[ps.state] || ps.state || "idle";
   d.printFilename = ps.filename || null;
   d.printDuration = num(ps.print_duration) ?? 0;
+  d.filamentUsedMm = num(ps.filament_used);   // mm extruded this job
   d.currentLayer = num(ps.info?.current_layer);
   d.totalLayer = num(ps.info?.total_layer);
   const fileProg = num(s.virtual_sdcard?.progress), dispProg = num(s.display_status?.progress);

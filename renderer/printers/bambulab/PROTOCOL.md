@@ -942,6 +942,7 @@ metadata/plate_N.png   (plateau N)
 - **Fallback fuzzy** seulement si le hit direct échoue : lister les dossiers candidats, comparer le basename sans extension **en normalisant espaces↔underscores**.
 - **Ne JAMAIS prendre un `.3mf` au hasard** si rien ne correspond — une mauvaise miniature (autre modèle) est pire que pas de miniature. Retourner « introuvable ».
 - **Edge-case multi-plateaux (bambuddy #1204)** : sur des plateaux consécutifs d'un même modèle, `subtask_name` peut traîner et pointer vers le `.3mf` du plateau précédent encore résident. Pour être infaillible, vérifier après download que le plateau embarqué (`slice_info` dans le `.3mf`) == `plate_idx` parsé du `gcode_file`, et re-télécharger avec le suffixe de plateau corrigé sinon. *(Non implémenté ici : on se contente d'extraire `plate_{plate_idx}.png` du `.3mf` trouvé — suffisant pour une miniature ; à ajouter si un cas réel de mauvais plateau apparaît.)*
+- **Planned grams (`plateFilaments`, print consumption)**: `used_g` / `type` / `color` of each `<filament>` of the plate in `slice_info.config`, from the same download. Only when the file has the job's exact name and its plate is the printed one (`plate_idx`, else the number in `gcode_file`; unknown: only a single-plate file). `_bblForgetPlate` drops them, with `skipPlate`, as soon as a new job starts or `subtask_name` changes: a failed read means "unknown", never the last print's grams.
 
 ```js
 const DIRS = ['/model', '/cache', '', '/data', '/data/Metadata'];

@@ -226,6 +226,8 @@ export function bambuConnect(printer, { skipCam = false } = {}) {
       printPreviewUrl: null,   // current print's model preview (data-URI), fetched via FTPS
       skippedObjects: [],      // identify_id of the objects the printer skipped (print.s_obj)
       skipPlate: null,         // { key, list: [{ id, name }], pick } read from the .3mf (LAN only)
+      plateFilaments: null,    // [{ g, type, color }] planned for this job, read from the same .3mf (LAN only)
+      jobName: null,           // last `subtask_name` pushed: tells a new job from the running one
     },
   };
   _bambuConns.set(key, conn);
@@ -830,6 +832,16 @@ function _bblFetchCloudCover(conn) {
   })().catch(() => {});
 }
 
+/* What was read from the previous job's .3mf says nothing about this one: dropped
+   as soon as a new job starts, so a failed read leaves "unknown", never the last
+   print's grams or objects. The preview stays until the new one replaces it. */
+function _bblForgetPlate(conn) {
+  conn.data.plateFilaments = null;
+  conn.data.skipPlate = null;
+  conn._thumbKey = null;                       // read again, even under the same name (sliced again)
+  conn._plateJob = (conn._plateJob || 0) + 1;  // a read still in flight belongs to the old job
+}
+
 function _bblFetchThumbnail(conn, rawFile, plateIdx) {
   if (!window.bambulab?.fetchThumbnail || !conn?.ip || !conn?.password || !rawFile) return;
   const key = `${rawFile}|${plateIdx ?? ""}`;
@@ -838,14 +850,17 @@ function _bblFetchThumbnail(conn, rawFile, plateIdx) {
   const now = Date.now();
   if (conn._thumbTryKey === key && now - (conn._thumbTryAt || 0) < 10000) return; // retry throttle
   conn._thumbTryKey = key; conn._thumbTryAt = now; conn._thumbInFlight = true;
+  const job = conn._plateJob;
   // `objects: true` asks the same download for the plate's objects too (skip objects, §5.7).
   window.bambulab.fetchThumbnail({ ip: conn.ip, accessCode: conn.password, fileHint: rawFile, plateIdx, objects: true })
     .then((res) => {
       conn._thumbInFlight = false;
+      if (conn._plateJob !== job) { conn._thumbTryAt = 0; return; }   // another job started meanwhile
       if (res?.ok && (res.dataUri || res.objects)) {
         conn._thumbKey = key;
         if (res.dataUri) conn.data.printPreviewUrl = res.dataUri;
         conn.data.skipPlate = res.objects?.length ? { key, list: res.objects, pick: res.pick || null } : null;
+        conn.data.plateFilaments = res.filaments?.length ? res.filaments : null;   // planned grams per filament
         _bblNotify(conn);
       }
     })
@@ -859,7 +874,12 @@ function _bblMerge(conn, msg) {
 
   // State
   const st = _normState(p);
+  const jobStarts = st != null && _BBL_ACTIVE.has(st) && !_BBL_ACTIVE.has(d.printState);
   if (st != null) d.printState = st;
+  // A new job: the machine starts one, or names another (the start can be missed while offline).
+  const jobRenamed = !!p.subtask_name && !!d.jobName && p.subtask_name !== d.jobName;
+  if (p.subtask_name) d.jobName = p.subtask_name;
+  if (jobStarts || jobRenamed) _bblForgetPlate(conn);
 
   // Problems and the stage (errors.js). A push may omit them: only what is there replaces.
   if (p.print_error != null) d.printError = Number(p.print_error) || 0;
@@ -887,24 +907,32 @@ function _bblMerge(conn, msg) {
      the printer is named after the job: `TigerPod_Mini_A1.3mf`. Hinting with the
      former made the thumbnail lookup search for `plate_1.3mf`, which exists
      nowhere, so no preview was ever found; and it put `plate_1.gcode` on the
-     card where Bambu's own app shows the project's name. */
-  const fn = p.subtask_name || p.gcode_file || p.project_file
+     card where Bambu's own app shows the project's name.
+     Remembered on the connection: a P1 / A1 sends only what changed (PROTOCOL.md
+     §17.6), so the name comes once and a later `gcode_file` alone must not replace it. */
+  if (p.subtask_name != null) conn._subtask = p.subtask_name;
+  const fn = conn._subtask || p.gcode_file || p.project_file
            || p.project_name || p.filename || p.task_name || p.ipcam?.file_name;
   if (fn) {
+    conn._jobFile = fn;
     try { d.printFilename = decodeURIComponent(String(fn).split("/").pop()); }
     catch { d.printFilename = String(fn).split("/").pop(); }
   }
   // Plate index (which plate_N.png to pull from the .3mf).
-  const plate = p.plate_idx ?? p.plate_index ?? p.cur_plate;
+  const plate = p.plate_idx ?? p.plate_index ?? p.cur_plate
+              ?? (String(p.gcode_file || "").match(/plate_(\d+)\.gcode$/i) || [])[1];
   if (plate != null && Number.isFinite(+plate)) d.plateIdx = +plate;
+  else if (p.gcode_file && p.gcode_file !== conn._gcodeFile) d.plateIdx = null;   // another file, its plate not said
+  if (p.gcode_file) conn._gcodeFile = p.gcode_file;
 
   // Model preview (FTPS → .3mf): fetch once per file while a job is active OR
   // finished — the finished plate keeps showing "what just printed" (the .3mf
   // stays in /model until the next job). Only drop it once the printer goes back
   // to idle (plate cleared) or the job failed/errored. The table + side card
-  // read conn.data.printPreviewUrl.
-  if (fn && (_BBL_ACTIVE.has(d.printState) || d.printState === "finished")) {
-    if (!conn.cloud) _bblFetchThumbnail(conn, fn, d.plateIdx);
+  // read conn.data.printPreviewUrl. Asked on every message, named or not: a read
+  // that failed is tried again (throttled in _bblFetchThumbnail).
+  if (conn._jobFile && (_BBL_ACTIVE.has(d.printState) || d.printState === "finished")) {
+    if (!conn.cloud) _bblFetchThumbnail(conn, conn._jobFile, d.plateIdx);
   } else if (d.printState === "idle" || d.printState === "failed" || d.printState === "error") {
     /* A LAN printer loses its preview when it goes quiet: the .3mf it was read
        from stays only until the next job, so keeping the image would eventually
