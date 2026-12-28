@@ -6,6 +6,7 @@ Tiger Studio Manager is the Electron desktop companion to the TigerTag ecosystem
 
 ## Inventory & spools
 
+- **Spool pictures** — a filament without a photo is shown as a photo-like spool in its exact colours (bicolour, tricolour, gradient, rainbow, silk, matt, glitter included), on the empty spool it is linked to: cardboard, plastic, a clear MasterSpool with the filament showing through, or the bare coil when it has none; its TigerTag shows too, glued on the flange or held inside a MasterSpool (v2.66.1).
 - **Refill tag** — refill spools (`info1`) wear a green Refill pill on cards, thumbnails, the spool detail and the catalogue product card (v2.37.0); the catalogue grid and list show it before the card opens, and badges sit in the same corners on every illustration (v2.52.0).
 - Real-time Firestore sync of the inventory — table view + grid view, column sort, full-text search (v1.0+).
 - **Colours | Series view** — Inventory, Catalogue and Favorites (grid and list) group products by brand and series under full-width headings; the inventory sort gains "Series" (v2.63.0).

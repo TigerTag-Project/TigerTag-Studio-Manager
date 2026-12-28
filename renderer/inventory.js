@@ -171,6 +171,7 @@ import { createPrinterStatus, printProblem, jobName } from './printers/status.js
 import { initReport, toggleReport, openReport, isReportOpen, reportDropFiles, reportDragState, syncReports, markTeamNotifsRead, refreshSquadCard, reportCall } from './report/index.js';
 import { initSupportTools } from './ai/support-tools.js';
 import { initScreenTools } from './ai/screen-tools.js';
+import { isSpoolArt, spoolArtKey, spoolArtUrl, spoolArtCached } from './spool-art.js';
 
   const API_BASE         = "https://cdn.tigertag.io";
   // True only inside the Electron app. In a browser, renderer/web-bridge.js
@@ -11728,7 +11729,10 @@ import { initScreenTools } from './ai/screen-tools.js';
       const url = img.dataset.imgSrc;
       if (!img.isConnected || !url) continue;
       _imgInflight.add(img);
-      img.src = url;
+      img.loading = "eager";   // this queue decides when: a lazy image hidden meanwhile would never load, and keep its slot
+      if (!isSpoolArt(url)) { img.src = url; continue; }
+      // A drawn spool (spool-art.js): the same queue, its blob: URL once it is made.
+      spoolArtUrl(url).then(u => { if (img.dataset.imgSrc === url) img.src = u; }, () => img.dispatchEvent(new Event("error")));
     }
   }
   function _imgDone(img) {
@@ -11868,15 +11872,15 @@ import { initScreenTools } from './ai/screen-tools.js';
   // it asks for the rung that covers the photo as it is now: the photo already
   // on screen when the card re-renders, else the card's inner width (its padding
   // is not photo), else 300 px when nothing has been laid out yet.
-  function _panelImg(url, panelId) {
-    if (!url) return null;
+  function _panelImg(url, panelId) { return url ? resolvedImg(cdnImg(url, _panelPx(panelId))) : null; }
+  function _panelPx(panelId) {
     const box = $(panelId);
     let w = box?.querySelector(".panel-img")?.getBoundingClientRect().width || 0;
     if (!w && box?.clientWidth) {
       const cs = getComputedStyle(box);
       w = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     }
-    return resolvedImg(cdnImg(url, w || 300));
+    return w || 300;
   }
   const _CDN_IMG_RE = /^https?:\/\/cdn\.tigertag\.io\/img\b/i;
   // `sizeOrPx` is a slot width in CSS px (the rung is derived from it and this
@@ -11898,6 +11902,49 @@ import { initScreenTools } from './ai/screen-tools.js';
   function resolvedImg(url) {
     if (!url) return null;
     return state.imgCache.has(url) ? state.imgCache.get(url) : url;
+  }
+
+  /* ── A spool without a photo is drawn (spool-art.js, docs/SPOOL-ART.md) ──
+     Its real colours on the empty spool it is linked to, by that spool's type alone:
+     a MasterSpool is the clear one, then cardboard, plastic, or the bare coil when it
+     has none. A product (catalogue, favourites, lists) has no such link: a refill is a
+     bare coil, the rest is shown on the clear spool. */
+  const SPOOL_ART_PLASTIC = { gst3d_anthracite: "3a3d42", sovb3d_red: "b81f22", fiberlogy_grey: "d6d8da", amolen_clear: "e4e6e8",
+    creality_clear: "e4e6e8", esun_clear: "e4e6e8", extrudr_clear: "e4e6e8", giantarm_transparent: "e4e6e8" };   // the others are black
+  const SPOOL_ART_SILK = [92, 126, 134, 226], SPOOL_ART_MATT = [247, 123, 132, 173, 232, 238];   // Silk, Pearl, Satin, Metal · Matt, Wood, Fiber, Stone, Marble, Carbon
+  const SPOOL_ART_FLECK = { 64: "glitter", 232: "specks", 173: "specks", 123: "specks" };        // Glitter · Marble, Stone, Wood
+  const _spoolArtIsProduct = row => !("containerId" in row) || String(row.spoolId || "").startsWith("PRODUCT_");
+  function _spoolArtKind(row) {
+    if (!row.containerId) return [row.isRefill || !_spoolArtIsProduct(row) ? "refill" : "clear"];
+    const c = containerFind(row.containerId);
+    if (_isMasterspool(c)) return ["clear"];
+    if (_isNoContainer(c) || row.containerId === "custom_no_masterspool") return ["refill"];
+    if (_containerKind(c) === CONTAINER_KIND.CARDBOARD || row.containerId === "custom_cardboard") return ["cardboard"];
+    return ["plastic", SPOOL_ART_PLASTIC[row.containerId]];
+  }
+  // Its TigerTag shows when it has one: never on a chipless spool nor on a product.
+  const _spoolArtHasTag = row => !row.isCloud && !_spoolArtIsProduct(row);
+  function _spoolArt(row, size) {
+    if (!row) return null;
+    const hex = c => { const m = /^#?([0-9a-f]{6})/i.exec(String(c || "").trim()); return m ? m[1] : null; };
+    const ids = [row.aspect1Id, row.aspect2Id].map(Number), is = id => ids.includes(id);
+    const rainbow = is(ASPECT_ID.RAINBOW), slots = is(ASPECT_ID.TRICOLOR) || rainbow ? 3 : is(ASPECT_ID.BICOLOR) ? 2 : 1;
+    let colors = (row.colorList || []).map(hex).filter(Boolean);   // same order of trust as colorBg()
+    if (!colors.length) colors = [row.colorHex, row.colorHex2, row.colorHex3].slice(0, slots).map(hex).filter(Boolean);
+    if (!colors.length && rainbow) colors = ["ff3b30", "ff9500", "ffd60a", "34c759", "0a84ff", "8e44ec"];
+    if (!colors.length) return null;
+    const [kind, plastic] = _spoolArtKind(row);
+    return spoolArtKey({ kind, plastic, colors, tag: _spoolArtHasTag(row), spread: rainbow || row.colorType === "gradient" ? "run" : "turn",
+      finish: SPOOL_ART_SILK.some(is) ? "silk" : SPOOL_ART_MATT.some(is) ? "matt" : "plain",
+      fleck: SPOOL_ART_FLECK[ids.find(id => SPOOL_ART_FLECK[id])],
+    }, size === GRID_CARD_IMG ? 256 / (window.devicePixelRatio || 1) : size);
+  }
+  // The picture of a row at a slot's size: its photo, else its drawn spool.
+  function _rowPicture(row, size) { return (row?.imgUrl && resolvedImg(cdnImg(row.imgUrl, size))) || _spoolArt(row, size); }
+  // …as an <img> attribute: a drawn spool not made yet goes through the lazy queue (_imgAttach).
+  function _srcAttr(url) {
+    const at = isSpoolArt(url) ? spoolArtCached(url) : url;
+    return at ? `src="${esc(at)}"` : `data-img-src="${esc(url)}"`;
   }
 
   // Twin + backup as round badges stacked top-left of a thumbnail/illustration
@@ -11940,7 +11987,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     return `<span class="tag-diy${extraClass ? " " + extraClass : ""}">TigerTag</span>`;
   }
   function thumbHTML(row, size = 28, { badges = true, backup = false } = {}) {
-    const src = row.imgUrl ? resolvedImg(cdnImg(row.imgUrl, size)) : null;
+    const src = _rowPicture(row, size);
     // Group header thumbs pass badges:false — a group line represents many
     // spools, so per-spool overlays (twin "linked", TD, pending-chip) are
     // meaningless there.
@@ -11954,16 +12001,16 @@ import { initScreenTools } from './ai/screen-tools.js';
     // map was persisted), fall back ONCE to the remote rendition of the same
     // size. No fallback when src already IS that URL (avoids an error loop).
     const remote = row.imgUrl ? cdnImg(row.imgUrl, size) : null;
-    const fb = (src && remote && src !== remote)
+    const fb = (src && remote && src !== remote && !isSpoolArt(src))
       ? ` data-remote="${esc(remote)}" onerror="if(this.dataset.remote){this.src=this.dataset.remote;this.removeAttribute('data-remote')}"`
       : "";
     const inner = src
-      ? `<img class="thumb" src="${esc(src)}" width="${size}" height="${size}" loading="lazy"${fb} />`
+      ? `<img class="thumb" ${_srcAttr(src)} width="${size}" height="${size}" loading="lazy"${fb} />`
       : `<span class="thumb-color" style="width:${size}px;height:${size}px;background:${colorBg(row)}"><img src="${logoSrc(colorBg(row))}" /></span>`;
     const shopBadge = badges ? _productBadgesHTML(row, { compact: true }) : "";
     // --spool-bg: the spool colour, painted round the photo as a frame (CSS).
     // data-zoom: the sharper rendition the hover preview shows (_wireThumbZoom).
-    const zoom = row.imgUrl ? ` data-zoom="${esc(resolvedImg(cdnImg(row.imgUrl, THUMB_ZOOM_PX)))}"` : "";
+    const zoomed = _rowPicture(row, THUMB_ZOOM_PX), zoom = zoomed ? ` data-zoom="${esc(zoomed)}"` : "";
     return `<span class="thumb-wrap" style="--spool-bg:${colorBg(row)}"${zoom}>${inner}${overlay}${tdBadge}${chipBadge}${shopBadge}</span>`;
   }
 
@@ -11987,7 +12034,12 @@ import { initScreenTools } from './ai/screen-tools.js';
       document.body.appendChild(_thumbZoomEl);
     }
     const img = _thumbZoomEl.firstChild;
-    if (img.getAttribute("src") !== wrap.dataset.zoom) img.src = wrap.dataset.zoom;
+    const zoom = wrap.dataset.zoom;
+    if (isSpoolArt(zoom)) {
+      const ready = spoolArtCached(zoom);
+      if (ready) img.src = ready;
+      else { img.removeAttribute("src"); spoolArtUrl(zoom).then(u => { if (_thumbZoomFor === wrap) img.src = u; }, () => {}); }
+    } else if (img.getAttribute("src") !== zoom) img.src = zoom;
     // A container photo (container picker, Spool details) is shown whole on the
     // card surface; a spool thumbnail fills its spool-colour frame.
     const whole = wrap.matches(".cp-item img, .cc-body img");
@@ -13316,6 +13368,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       state.selected === r.spoolId ? 1 : 0,
       r.deleted ? 1 : 0,
       r.imgUrl || "",
+      r.containerId || "",                // the spool a filament without a photo is drawn on
       r.weightAvailable ?? "",
       r.capacity ?? "",
       _displayProduct(r)?.buyPriceHt ?? "",   // price column (friend-view → friend's price)
@@ -13351,7 +13404,7 @@ import { initScreenTools } from './ai/screen-tools.js';
   // is NOT an RFID chip) and drop the weight bar; `footerHTML` replaces the weight
   // slot (used to show the product price instead of a gram count).
   function _gridCardInnerHTML(r, opts = {}) {
-    const _resolvedCard = r.imgUrl ? resolvedImg(cdnImg(r.imgUrl, GRID_CARD_IMG)) : null;
+    const _resolvedCard = _rowPicture(r, GRID_CARD_IMG);
     // Colour-square base layer (logo watermark included), product image stacked
     // on top so a broken/slow image gracefully falls back to the colour square.
     const imgHtml = `<div class="card-img-color-placeholder" style="background:${colorBg(r)}"><img src="${logoSrc(colorBg(r))}" />${
@@ -13420,7 +13473,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       const logoImg = placeholder.querySelector(":scope > img:not(.card-img--overlay)");
       if (logoImg && logoImg.getAttribute("src") !== newLogo) logoImg.setAttribute("src", newLogo);
       let overlay = placeholder.querySelector(".card-img--overlay");
-      const _resolved = r.imgUrl ? resolvedImg(cdnImg(r.imgUrl, GRID_CARD_IMG)) : null;
+      const _resolved = _rowPicture(r, GRID_CARD_IMG);
       if (_resolved) {
         if (!overlay) {
           overlay = document.createElement("img");
@@ -14136,7 +14189,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       g.rep.colorHex || "", g.rep.colorHex2 || "", g.rep.colorHex3 || "",
       (g.rep.colorList || []).join(","), g.rep.colorType || "",
       g.rep.material || "", g.rep.brand || "", g.rep.colorName || "",
-      g.rep.imgUrl || "", g.rep.isPlus ? 1 : 0, g.rep.isCloud ? 1 : 0, g.rep.rfidBackup ? 1 : 0,
+      g.rep.imgUrl || "", g.rep.containerId || "", g.rep.isPlus ? 1 : 0, g.rep.isCloud ? 1 : 0, g.rep.rfidBackup ? 1 : 0,
     ].join("|");
   }
 
@@ -18994,9 +19047,9 @@ import { initScreenTools } from './ai/screen-tools.js';
   // `badges`: the top-left badges of the inventory thumbnails (here, Refill).
   function _catThumbHTML(r, size = 50, { fill = false, badges = false, extra = "" } = {}) {
     const bg  = colorBg(r);
-    const src = r.imgUrl ? resolvedImg(cdnImg(r.imgUrl, size)) : null;
+    const src = _rowPicture(r, size);
     // data-zoom: the hover preview, as on the inventory table (_showThumbZoom).
-    const zoom = r.imgUrl ? ` data-zoom="${esc(resolvedImg(cdnImg(r.imgUrl, THUMB_ZOOM_PX)))}"` : "";
+    const zoomed = _rowPicture(r, THUMB_ZOOM_PX), zoom = zoomed ? ` data-zoom="${esc(zoomed)}"` : "";
     const dims = fill ? "" : `width:${size}px;height:${size}px;`;
     return `<span class="cv-thumb${fill ? " cv-thumb--fill" : ""}" style="${dims}background:${bg};--spool-bg:${bg}"${zoom}>`
          + `<img class="cv-thumb-logo" src="${logoSrc(bg)}" alt="" />`
@@ -19671,14 +19724,15 @@ import { initScreenTools } from './ai/screen-tools.js';
   // A small illustration (product photo, else colour swatch) for a product record.
   function _productThumbHTML(p) {
     const l = p.label || {};
-    const img = resolvedImg(cdnImg(l.imgUrl, 64));
     // The product's real swatch (bi / tri-colour included) when its material
     // snapshot is there — the same colorBg() as every other spool surface —
     // else the label's single colour.
     let bg = l.colorHex || "var(--surface-2)";
-    if (p.cloudSeed) { try { bg = colorBg(normalizeRow("PRODUCT_" + (p.id || ""), p.cloudSeed)); } catch (_) {} }
+    let seen = l;
+    if (p.cloudSeed) { try { seen = normalizeRow("PRODUCT_" + (p.id || ""), p.cloudSeed); bg = colorBg(seen); } catch (_) {} }
+    const img = resolvedImg(cdnImg(l.imgUrl, 64)) || _spoolArt(seen, 64);
     return img
-      ? `<span class="pv-thumb pv-thumb--photo" style="--spool-bg:${esc(bg)}"><img src="${esc(img)}" alt="" loading="lazy" onerror="this.parentNode.classList.replace('pv-thumb--photo','pv-thumb--swatch');this.remove()" /></span>`
+      ? `<span class="pv-thumb pv-thumb--photo" style="--spool-bg:${esc(bg)}"><img ${_srcAttr(img)} alt="" loading="lazy" onerror="this.parentNode.classList.replace('pv-thumb--photo','pv-thumb--swatch');this.remove()" /></span>`
       : `<span class="pv-thumb pv-thumb--swatch" style="--spool-bg:${esc(bg)}"></span>`;
   }
 
@@ -25006,14 +25060,14 @@ import { initScreenTools } from './ai/screen-tools.js';
   function _productHeroParts(r, p, panelId = "productCardBody", { overlays = null } = {}) {
     // Illustration — real photo, else the colour placeholder with the RFID logo.
     const imgUrl = r.imgUrl || p.label?.imgUrl || "";
-    const _img = imgUrl ? _panelImg(imgUrl, panelId) : null;
+    const _img = _panelImg(imgUrl, panelId) || _spoolArt(r, _panelPx(panelId));
     const onerr = `this.outerHTML='<div class=\\'panel-img-color-placeholder\\'style=\\'background:${colorBg(r)}\\'><img src=\\'${logoSrc(colorBg(r))}\\'class=\\'panel-img-logo\\'></div>'`;
     // Refill top-left, like every illustration (see `buildPanelHTML`).
     const refill = overlays ?? (r.isRefill
       ? `<div class="panel-img-badge panel-img-badge--tl panel-img-badge-group"><span class="panel-img-badge-item panel-img-icon-badge panel-img-refill-badge"><span class="icon icon-recycle icon-11" aria-hidden="true"></span><span class="refill-txt">Refill</span></span></div>`
       : "");
     const imgSection = _img
-      ? `<div class="panel-img-wrap" style="background:${colorBg(r)}"><img class="panel-img" src="${esc(_img)}" onerror="${esc(onerr)}" />${refill}</div>`
+      ? `<div class="panel-img-wrap" style="background:${colorBg(r)}"><img class="panel-img" ${_srcAttr(_img)} onerror="${esc(onerr)}" />${refill}</div>`
       : `<div class="panel-img-wrap"><div class="panel-img-color-placeholder" style="background:${colorBg(r)}"><img src="${logoSrc(colorBg(r))}" class="panel-img-logo" /></div>${refill}</div>`;
     // Identity — Brand · Series · Material on line 1, colour name on line 2.
     const brand = (r.brand && r.brand !== "-") ? r.brand : "";
@@ -26602,12 +26656,12 @@ import { initScreenTools } from './ai/screen-tools.js';
         </button>
       </div>` : "";
     let imgSection = "";
-    const _resolvedPanel = r.imgUrl ? _panelImg(r.imgUrl, "detailPanel") : null;
+    const _resolvedPanel = _panelImg(r.imgUrl, "detailPanel") || _spoolArt(r, _panelPx("detailPanel"));
     const onerrorScript = canEditImg
       ? `this.closest('.panel-img-wrap').classList.add('img-broken');this.outerHTML='<div class=\\'panel-img-color-placeholder\\'style=\\'background:${colorBg(r)}\\'><img src=\\'${logoSrc(colorBg(r))}\\'class=\\'panel-img-logo\\'></div>'`
       : `this.outerHTML='<div class=\\'panel-img-color-placeholder\\'style=\\'background:${colorBg(r)}\\'><img src=\\'${logoSrc(colorBg(r))}\\'class=\\'panel-img-logo\\'></div>'`;
     if (_resolvedPanel) {
-      imgSection = `<div class="panel-img-wrap" style="background:${colorBg(r)}">${overlays}<img class="panel-img" src="${esc(_resolvedPanel)}" onerror="${esc(onerrorScript)}" />${customImgBar}</div>`;
+      imgSection = `<div class="panel-img-wrap" style="background:${colorBg(r)}">${overlays}<img class="panel-img" ${_srcAttr(_resolvedPanel)} onerror="${esc(onerrorScript)}" />${customImgBar}</div>`;
     } else {
       imgSection = `<div class="panel-img-wrap">${overlays}<div class="panel-img-color-placeholder" style="background:${colorBg(r)}"><img src="${logoSrc(colorBg(r))}" class="panel-img-logo" /></div>${customImgBar}</div>`;
     }
@@ -30842,9 +30896,9 @@ import { initScreenTools } from './ai/screen-tools.js';
          MACHINE holds — the two facts are not the same one. */
       /* `ctx.photo` (the slot windows, and the storage plan in its picture
          view): the linked spool's picture fills the bay, as in a rack slot. */
-      const photo = ctx?.photo && lrow?.imgUrl ? resolvedImg(cdnImg(lrow.imgUrl, 64)) : "";
+      const photo = ctx?.photo && lrow ? _rowPicture(lrow, 64) : "";
       const ldot = photo
-        ? `<img class="pcs-slot-photo" src="${esc(photo)}" loading="lazy" alt=""${ctx?.drag ? ` draggable="true" data-bay-drag="1"` : ` draggable="false"`}>`
+        ? `<img class="pcs-slot-photo" ${_srcAttr(photo)} loading="lazy" alt=""${ctx?.drag ? ` draggable="true" data-bay-drag="1"` : ` draggable="false"`}>`
         : lrow?.colorHex
         ? `<span class="pcs-slot-linkdot" style="--pcs-linkdot:${esc(lrow.colorHex)}"></span>` : "";
       const retry = ctx?.drag && lrow && _bayOutOfStep(ctx.printer, ctx.unitId, si, s, lrow)
@@ -31378,8 +31432,9 @@ import { initScreenTools } from './ai/screen-tools.js';
           const sq = configured ? ` style="--pcs-color:${esc(s.color)}"` : "";
           // The spool linked here, as its picture (its colour dot when it has none).
           const lrow = s.link?.row;
-          const dot = lrow?.imgUrl
-            ? `<img class="pcs-slot-photo" src="${esc(resolvedImg(cdnImg(lrow.imgUrl, 64)))}" loading="lazy" alt="" draggable="false">`
+          const pic = lrow ? _rowPicture(lrow, 64) : null;
+          const dot = pic
+            ? `<img class="pcs-slot-photo" ${_srcAttr(pic)} loading="lazy" alt="" draggable="false">`
             : lrow?.colorHex ? `<span class="pcs-slot-linkdot" style="--pcs-linkdot:${esc(lrow.colorHex)}"></span>` : "";
           return `<button type="button" class="rp-menu-item spool-menu-bay${isHere ? " is-current" : ""}${s.link && !isHere ? " is-taken" : ""}" role="menuitem"
                           data-unit="${esc(unitId)}" data-slot="${i}">
@@ -36433,8 +36488,9 @@ import { initScreenTools } from './ai/screen-tools.js';
     const row = at.slot?.link?.row;
     const mark = `<i class="slot-bay" hidden data-printer-key="${esc(_printerKey(printer))}" data-unit-id="${esc(at.unitId)}" data-slot-index="${at.slotIndex}"${row?.spoolId ? ` data-spool-id="${esc(row.spoolId)}"` : ""}></i>`;
     // The picture is the spool itself: grab it to take the spool out of the bay.
-    return mark + (row?.imgUrl
-      ? `<img class="pcs-slot-photo" src="${esc(resolvedImg(cdnImg(row.imgUrl, 128)))}" loading="lazy" alt="" draggable="true" data-bay-drag="1"
+    const pic = row ? _rowPicture(row, 128) : null;
+    return mark + (pic
+      ? `<img class="pcs-slot-photo" ${_srcAttr(pic)} loading="lazy" alt="" draggable="true" data-bay-drag="1"
              data-spool-id="${esc(row.spoolId)}" data-printer-key="${esc(_printerKey(printer))}" data-unit-id="${esc(at.unitId)}" data-slot-index="${at.slotIndex}">` : "")
       + (_bayOutOfStep(printer, at.unitId, at.slotIndex, at.slot, row) ? _bayRetryHtml(printer, at.unitId, at.slotIndex) : "");
   };
@@ -40804,13 +40860,13 @@ import { initScreenTools } from './ai/screen-tools.js';
   // what is left. Same treatment for spools with or without an image.
   function slotPhotoInnerHTML(row) {
     const base = `<div class="rp-fill rp-fill--full" style="background:${colorBg(row)}"></div>`;
-    const src = row.imgUrl ? resolvedImg(cdnImg(row.imgUrl, 128)) : null;
+    const src = _rowPicture(row, 128);
     const gauge = _spoolGaugeHtml(row);
     if (!src) return base + gauge;
-    const fb = (row.imgUrl && src !== row.imgUrl)
+    const fb = (row.imgUrl && src !== row.imgUrl && !isSpoolArt(src))
       ? ` data-remote="${esc(row.imgUrl)}" onerror="if(this.dataset.remote){this.src=this.dataset.remote;this.removeAttribute('data-remote')}"`
       : "";
-    return `${base}<img class="rp-photo" src="${esc(src)}" loading="lazy" alt=""${fb} />${gauge}`;
+    return `${base}<img class="rp-photo" ${_srcAttr(src)} loading="lazy" alt=""${fb} />${gauge}`;
   }
   /* ── Depth spacing — a personal view preference ─────────────────────────
      How far the rows behind are pushed up and sideways. It changes how the
@@ -42963,8 +43019,9 @@ import { initScreenTools } from './ai/screen-tools.js';
     // (cached URL no longer reachable, offline, etc.) — the tooltip then
     // reflows into the single-column layout without a broken-image icon.
     // Framed in the spool's own colour, as the picture view's rack slots are.
-    const matImgHtml = row.imgUrl
-      ? `<span class="rht-mat-frame" style="background:${bg}"><img class="rht-mat-img" src="${esc(row.imgUrl)}" alt="" onerror="this.parentElement.remove()"/></span>`
+    const pic = row.imgUrl || _spoolArt(row, 128);
+    const matImgHtml = pic
+      ? `<span class="rht-mat-frame" style="background:${bg}"><img class="rht-mat-img" ${_srcAttr(pic)} alt="" onerror="this.parentElement.remove()"/></span>`
       : "";
     return `
       <div class="rht-row">
@@ -43111,7 +43168,7 @@ import { initScreenTools } from './ai/screen-tools.js';
         r.weightAvailable ?? "", r.capacity ?? "",
         r.colorHex || "", r.colorHex2 || "", r.colorHex3 || "",
         (r.colorList || []).join(","), r.colorType || "",
-        r.imgUrl || "", r.isPlus ? 1 : 0, r.rfidBackup ? 1 : 0,
+        r.imgUrl || "", r.containerId || "", r.isPlus ? 1 : 0, r.rfidBackup ? 1 : 0,
         r.hasTwinPair ? 1 : 0, r.twinUid || "",
         r.material || "", r.brand || "", r.colorName || "", r.uid || "",
       ].join(","))
