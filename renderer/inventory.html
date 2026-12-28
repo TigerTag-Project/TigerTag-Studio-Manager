@@ -1626,6 +1626,14 @@
             <input type="text" id="rackSubtitleInput" maxlength="30" data-i18n-placeholder="rackSubtitlePlaceholder" placeholder="Details, location, contents…" />
           </span>
         </label>
+        <div class="rec-field">
+          <span class="rec-field-label" id="rackColorLabel" data-i18n="rackColor">Colour</span>
+          <!-- the preset colours are added by inventory.js (RACK_COLORS) -->
+          <div class="eac-swatches idm-swatches" id="rackColorSwatches" role="radiogroup" aria-labelledby="rackColorLabel">
+            <button type="button" role="radio" class="eac-swatch eac-swatch-custom" data-rack-color="custom" data-i18n-aria="themeColor_custom" aria-label="Custom"><span class="icon icon-palette icon-16"></span></button>
+            <button type="button" role="radio" class="eac-swatch eac-swatch--none" data-rack-color="none" data-i18n-aria="rackColorNone" aria-label="No colour"><span class="icon icon-close icon-12"></span></button>
+          </div>
+        </div>
       </div>
 
       <!-- 2 — Layout: the two dimensions side by side -->

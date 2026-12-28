@@ -1289,6 +1289,8 @@
   "rackSecPreview": "Önizleme",
   "rackLevelsShort": "Katlar",
   "rackSubtitleOpt": "Açıklama (isteğe bağlı)",
+  "rackColor": "Renk",
+  "rackColorNone": "Renk yok",
   "rackPreviewDims": "{{l}} kat × {{p}} yuva",
   "rackPreviewDimsDeep": "{{l}} kat × {{p}} yuva × {{d}} derinlik",
   "rackName": "Ad",

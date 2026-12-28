@@ -458,6 +458,8 @@ users/
                                    nothing. Written only when at least one name is set.
                                    Shown slot = row name + column name ("PLA3", "B7F",
                                    a dash where they would run together: "B7-3")
+        color       string?   — "#rrggbb", the colour that tints the rack's card. Studio picks one
+                                   at random when it creates a rack; missing = a plain card
         createdAt   timestamp
         lastUpdate  timestamp
         plan        map?      — { x, y, z, view? }: where the rack stands on the storage
