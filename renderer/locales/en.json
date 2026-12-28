@@ -1289,6 +1289,8 @@
   "rackSecPreview": "Preview",
   "rackLevelsShort": "Levels",
   "rackSubtitleOpt": "Description (optional)",
+  "rackColor": "Colour",
+  "rackColorNone": "No colour",
   "rackPreviewDims": "{{l}} levels × {{p}} slots",
   "rackPreviewDimsDeep": "{{l}} levels × {{p}} slots × {{d}} deep",
   "rackName": "Name",

@@ -297,7 +297,7 @@ The Colours | Series selector: `gridGroupColors`, `gridGroupSeries`, its aria-la
 `bblErrTitle` (the banner under the job), `bblErrCode` (`{{code}}`: the banner and the board's job widget), `bblErrWiki` (the link), `bblErrMod_ams` / `bblErrMod_toolhead` / `bblErrMod_mc` / `bblErrMod_mainboard` / `bblErrMod_camera` (the module an HMS code names).
 
 ### Rack row and column names (renderer/inventory.js `_renderRackLabelInputs`, #286)
-`rackLabelsToggle` (the disclosure under the rack's dimensions), `rackLabelsHint`, `rackLevelLabels`, `rackPositionLabels` (the two field labels), `rackLabelsDuplicate` (Save refused: two rows or two columns show the same name).
+`rackColor`, `rackColorNone` (the rack's colour in its side card; the presets are named by `themeColor_*`), `rackLabelsToggle` (the disclosure under the rack's dimensions), `rackLabelsHint`, `rackLevelLabels`, `rackPositionLabels` (the two field labels), `rackLabelsDuplicate` (Save refused: two rows or two columns show the same name).
 
 ### Link a past donation (renderer/inventory.js `_claimSupport`)
 `supportClaimToggle`, `supportClaimPh`, `supportClaimBtn`, `supportClaimBusy`; the answers to `claimSupport`'s status: `supportClaimOk` (`granted`: Gold), `supportClaimLinked` (`linked`: tied to the account, linked donations under 5 in all — no amount, no badge), `supportClaimNotFound`, `supportClaimTaken`, `supportClaimError` (anything else).

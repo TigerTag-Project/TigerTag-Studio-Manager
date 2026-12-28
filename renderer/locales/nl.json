@@ -1289,6 +1289,8 @@
   "rackSecPreview": "Voorbeeld",
   "rackLevelsShort": "Niveaus",
   "rackSubtitleOpt": "Beschrijving (optioneel)",
+  "rackColor": "Kleur",
+  "rackColorNone": "Geen kleur",
   "rackPreviewDims": "{{l}} niveaus × {{p}} plekken",
   "rackPreviewDimsDeep": "{{l}} niveaus × {{p}} plekken × {{d}} diep",
   "rackName": "Naam",

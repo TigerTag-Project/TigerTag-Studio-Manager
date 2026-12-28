@@ -1299,6 +1299,8 @@
   "rackSecPreview": "Предпросмотр",
   "rackLevelsShort": "Уровни",
   "rackSubtitleOpt": "Описание (необязательно)",
+  "rackColor": "Цвет",
+  "rackColorNone": "Без цвета",
   "rackPreviewDims": "{{l}} уровней × {{p}} слотов",
   "rackPreviewDimsDeep": "{{l}} уровней × {{p}} слотов × {{d}} в глубину",
   "rackName": "Название",

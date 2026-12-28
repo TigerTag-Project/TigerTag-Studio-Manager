@@ -40339,7 +40339,22 @@ import { initScreenTools } from './ai/screen-tools.js';
      would let the slot change shape the first time it refreshed. */
 
 
-  async function createRack({ name, subtitle, level, position, depth, levelLabels, positionLabels }) {
+  /* A rack's colour (`color`, "#rrggbb") tints its card, so shelves are told
+     apart at a glance. Racks made before it have none and keep the plain card. */
+  const RACK_COLORS = Object.entries(ACCOUNT_COLORS).filter(([k]) => k !== "slate").map(([name, [hex]]) => ({ name, hex }));
+  function rackColorOf(rack) {
+    return /^#[0-9a-f]{6}$/i.test(rack?.color || "") ? rack.color.toLowerCase() : null;
+  }
+  // A colour for a new rack: at random among those the fewest racks wear.
+  function randomRackColor() {
+    const used = hex => (state.racks || []).filter(r => rackColorOf(r) === hex).length;
+    const least = Math.min(...RACK_COLORS.map(c => used(c.hex)));
+    const free = RACK_COLORS.filter(c => used(c.hex) === least);
+    return free[Math.floor(Math.random() * free.length)].hex;
+  }
+
+  // `color`: "#rrggbb", null for a plain card; left out, one is picked.
+  async function createRack({ name, subtitle, level, position, depth, levelLabels, positionLabels, color = randomRackColor() }) {
     const user = fbAuth().currentUser;
     if (!user) { console.warn("[createRack] no user"); return null; }
     const ts = firebase.firestore.FieldValue.serverTimestamp();
@@ -40360,6 +40375,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     // Row / column names only when the user gave some (rackSlotLabel).
     if (Array.isArray(levelLabels)) payload.levelLabels = levelLabels;
     if (Array.isArray(positionLabels)) payload.positionLabels = positionLabels;
+    if (color) payload.color = color;
     console.log(`[createRack] writing to users/${user.uid}/racks/`, payload);
     const doc = await fbDb().collection("users").doc(user.uid)
       .collection("racks").add(payload);
@@ -43049,7 +43065,7 @@ import { initScreenTools } from './ai/screen-tools.js';
   let _lastRackViewSig = "";
   function _rackViewSig() {
     const racks = state.racks.map(r =>
-      `${r.id}:${r.name || ""}:${r.subtitle || ""}:${r.level || 0}x${r.position || 0}x${rackDepthOf(r)}:${(r.lockedSlots || []).join(",")}:${_rackLabelsSig(r)}`
+      `${r.id}:${r.name || ""}:${r.subtitle || ""}:${r.level || 0}x${r.position || 0}x${rackDepthOf(r)}:${(r.lockedSlots || []).join(",")}:${_rackLabelsSig(r)}:${rackColorOf(r) || ""}`
     ).join("|");
     const spools = state.rows
       .filter(r => !r.deleted)
@@ -43087,13 +43103,13 @@ import { initScreenTools } from './ai/screen-tools.js';
   // constant), we relocate just the affected pucks in place instead.
   let _lastRackSnapshot = null;
   function _rackStructureSig() {
-    // Includes the name AND subtitle, and the row / column names: none touches
+    // Includes the name AND subtitle, the row / column names and the colour: none touches
     // any slot, so the in-place slot patch would otherwise succeed as a no-op and
     // skip the rebuild — the new value only appeared after leaving + re-entering
     // the view.
     return state.racks.map(r =>
       `${r.id}:${r.name || ""}:${r.subtitle || ""}:${r.level || 0}x${r.position || 0}x${rackDepthOf(r)}:${(r.lockedSlots || []).join(",")}`
-      + `:${_rackLabelsSig(r)}`
+      + `:${_rackLabelsSig(r)}:${rackColorOf(r) || ""}`
     ).join("|")
     // Plan editing adds grips and a grid to every card while changing not one
     // slot — without it here the slot patcher would report "nothing to do" and
@@ -43690,7 +43706,8 @@ import { initScreenTools } from './ai/screen-tools.js';
          wide as its longest name. */
       const named = [...(r.levelLabels || []), ...(r.positionLabels || [])].some(x => typeof x === "string" && x.trim());
       const lblCh = Math.max(1, ...Array.from({ length: r.level }, (_, lv) => rackLevelLabel(r, lv).length));
-      return `<div class="rp-rack${rDepth > 1 ? " rp-rack--deep" : ""}${named ? " rp-rack--named" : ""}${_rackSel.has(r.id) ? " is-plan-selected" : ""}" data-rack-id="${esc(r.id)}" style="--depth:${rDepth};--lbl:${lblCh}">${planGrips}
+      const color = rackColorOf(r);
+      return `<div class="rp-rack${color ? " rp-rack--color" : ""}${rDepth > 1 ? " rp-rack--deep" : ""}${named ? " rp-rack--named" : ""}${_rackSel.has(r.id) ? " is-plan-selected" : ""}" data-rack-id="${esc(r.id)}" style="--depth:${rDepth};--lbl:${lblCh}${color ? `;--rack:${color}` : ""}">${planGrips}
         <div class="rp-rack-head">
           <div class="rp-rack-info">
             <div class="rp-rack-name">
@@ -44793,6 +44810,7 @@ import { initScreenTools } from './ai/screen-tools.js';
     $("rackLevelInput").value = rack?.level || 5;
     $("rackPositionInput").value = rack?.position || 8;
     $("rackDepthInput").value = rackDepthOf(rack);
+    _recSetColor(rack ? rackColorOf(rack) : randomRackColor());
     _recLabels.level = Array.isArray(rack?.levelLabels) ? rack.levelLabels.map(x => typeof x === "string" ? x : "") : [];
     _recLabels.position = Array.isArray(rack?.positionLabels) ? rack.positionLabels.map(x => typeof x === "string" ? x : "") : [];
     _recLabelsSetOpen([..._recLabels.level, ..._recLabels.position].some(x => x.trim()));
@@ -44896,6 +44914,38 @@ import { initScreenTools } from './ai/screen-tools.js';
     lbl.textContent = t("rackSlots") || "slots";
     renderRackPreview(lv, ps, dp);
     _renderRackLabelInputs(lv, ps);
+  }
+
+  /* The rack's colour: the panel's working copy, null = none. The preview wears
+     it at once; Save writes it. */
+  let _recColor = null;
+  function _recSetColor(hex) {
+    _recColor = hex;
+    const box = $("rackColorSwatches");
+    const preset = RACK_COLORS.some(c => c.hex === hex);
+    box?.querySelectorAll(".eac-swatch").forEach(b => {
+      const on = b.dataset.rackColor === "custom" ? !!hex && !preset : b.dataset.rackColor === (hex || "none");
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-checked", String(on));
+    });
+    const prev = document.querySelector("#rackEditPanel .rec-preview");
+    prev?.classList.toggle("rec-preview--color", !!hex);
+    if (hex) prev?.style.setProperty("--rack", hex); else prev?.style.removeProperty("--rack");
+  }
+  {
+    const box = $("rackColorSwatches");
+    // The presets go before "custom" and "none", which are in the page.
+    box?.insertAdjacentHTML("afterbegin", RACK_COLORS.map(c =>
+      `<button type="button" role="radio" class="eac-swatch" data-rack-color="${c.hex}" data-color="${c.name}" style="--sw:${c.hex}" data-i18n-aria="themeColor_${c.name}" aria-label="${esc(t(`themeColor_${c.name}`))}"></button>`).join(""));
+    box?.addEventListener("click", e => {
+      const b = e.target.closest("[data-rack-color]");
+      if (!b) return;
+      const v = b.dataset.rackColor;
+      if (v !== "custom") { _recSetColor(v === "none" ? null : v); return; }
+      const from = _recColor || randomRackColor();
+      _recSetColor(from);
+      openColorPop(b, from, { label: t("themeColor_custom"), onInput: _recSetColor });
+    });
   }
 
   /* Row / column names (#286). `_recLabels` is the panel's working copy: it
@@ -45100,9 +45150,10 @@ import { initScreenTools } from './ai/screen-tools.js';
         await updateRack(_editingRackId, {
           name, subtitle, level, position, depth,
           levelLabels: levelLabels || del, positionLabels: positionLabels || del,
+          color: _recColor || del,
         });
       } else {
-        await createRack({ name, subtitle, level, position, depth, levelLabels, positionLabels });
+        await createRack({ name, subtitle, level, position, depth, levelLabels, positionLabels, color: _recColor });
       }
       closeRackEditModal();
     } catch (e) {

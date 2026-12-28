@@ -1284,6 +1284,8 @@
   "rackSecPreview": "预览",
   "rackLevelsShort": "层数",
   "rackSubtitleOpt": "描述（可选）",
+  "rackColor": "颜色",
+  "rackColorNone": "无颜色",
   "rackPreviewDims": "{{l}} 层 × {{p}} 格",
   "rackPreviewDimsDeep": "{{l}} 层 × 每层 {{p}} 位 × 纵深 {{d}}",
   "rackName": "名称",

@@ -50,6 +50,15 @@
     min-width: 220px;          /* room for the head row even with very narrow racks */
     flex: 0 0 auto;
   }
+  /* A rack's own colour (`--rack`, set inline): a tint fading across the card and
+     a line of it, mixed into the theme's surface so text reads in both themes. */
+  .rp-rack--color, .rec-preview--color {
+    --rack-tint: linear-gradient(135deg,
+      color-mix(in srgb, var(--rack) 24%, var(--surface-2)),
+      color-mix(in srgb, var(--rack) 9%, var(--surface-2)));
+    --rack-line: color-mix(in srgb, var(--rack) 60%, var(--border));
+  }
+  .rp-rack.rp-rack--color { background: var(--rack-tint); border-color: var(--rack-line); }
   .rp-rack-head {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
   }
