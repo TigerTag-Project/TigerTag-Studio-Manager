@@ -907,10 +907,14 @@ function _bblMerge(conn, msg) {
      the printer is named after the job: `TigerPod_Mini_A1.3mf`. Hinting with the
      former made the thumbnail lookup search for `plate_1.3mf`, which exists
      nowhere, so no preview was ever found; and it put `plate_1.gcode` on the
-     card where Bambu's own app shows the project's name. */
-  const fn = p.subtask_name || p.gcode_file || p.project_file
+     card where Bambu's own app shows the project's name.
+     Remembered on the connection: a P1 / A1 sends only what changed (PROTOCOL.md
+     §17.6), so the name comes once and a later `gcode_file` alone must not replace it. */
+  if (p.subtask_name != null) conn._subtask = p.subtask_name;
+  const fn = conn._subtask || p.gcode_file || p.project_file
            || p.project_name || p.filename || p.task_name || p.ipcam?.file_name;
   if (fn) {
+    conn._jobFile = fn;
     try { d.printFilename = decodeURIComponent(String(fn).split("/").pop()); }
     catch { d.printFilename = String(fn).split("/").pop(); }
   }
@@ -918,14 +922,17 @@ function _bblMerge(conn, msg) {
   const plate = p.plate_idx ?? p.plate_index ?? p.cur_plate
               ?? (String(p.gcode_file || "").match(/plate_(\d+)\.gcode$/i) || [])[1];
   if (plate != null && Number.isFinite(+plate)) d.plateIdx = +plate;
+  else if (p.gcode_file && p.gcode_file !== conn._gcodeFile) d.plateIdx = null;   // another file, its plate not said
+  if (p.gcode_file) conn._gcodeFile = p.gcode_file;
 
   // Model preview (FTPS → .3mf): fetch once per file while a job is active OR
   // finished — the finished plate keeps showing "what just printed" (the .3mf
   // stays in /model until the next job). Only drop it once the printer goes back
   // to idle (plate cleared) or the job failed/errored. The table + side card
-  // read conn.data.printPreviewUrl.
-  if (fn && (_BBL_ACTIVE.has(d.printState) || d.printState === "finished")) {
-    if (!conn.cloud) _bblFetchThumbnail(conn, fn, d.plateIdx);
+  // read conn.data.printPreviewUrl. Asked on every message, named or not: a read
+  // that failed is tried again (throttled in _bblFetchThumbnail).
+  if (conn._jobFile && (_BBL_ACTIVE.has(d.printState) || d.printState === "finished")) {
+    if (!conn.cloud) _bblFetchThumbnail(conn, conn._jobFile, d.plateIdx);
   } else if (d.printState === "idle" || d.printState === "failed" || d.printState === "error") {
     /* A LAN printer loses its preview when it goes quiet: the .3mf it was read
        from stays only until the next job, so keeping the image would eventually

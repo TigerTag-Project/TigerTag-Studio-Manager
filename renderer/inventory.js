@@ -30388,7 +30388,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       const doc = snap.data();
       const log = Array.isArray(doc.printLog) ? doc.printLog : [];
       if (log.some(e => e.printerKey === entry.printerKey && e.file === entry.file && Math.abs(e.at - entry.at) < PRINT_DEDUP_MS)) return null;
-      const w = Math.max(0, Math.round((Number(doc.weight_available) || 0) - g));
+      const w = Math.max(0, Math.round(Number(doc.weight_available) || 0) - Math.round(g));
       const patch = { weight_available: w, printLog: [entry, ...log].slice(0, PRINT_LOG_MAX), updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
       tx.update(ref, patch);
       if (twinRef) tx.update(twinRef, patch);

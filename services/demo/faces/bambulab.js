@@ -6,7 +6,8 @@
  *   mqtts :8883  an MQTT broker (aedes) behind TLS — the driver checks no
  *                certificate, so the demo one serves. User "bblp" + the access
  *                code. device/{serial}/request in, device/{serial}/report out:
- *                push_status JSON (full on pushall, then every second), the
+ *                push_status JSON — full on pushall, then every second: only what
+ *                changed on a P1 / A1, the whole object on the other models — the
  *                get_version module list (AMS type), commands → engine.
  *   tls   :6000  the camera of the P1 / A1 family: an 80-byte auth packet in, then
  *                JPEG frames, each behind a 16-byte header (payload size, LE).
@@ -31,7 +32,10 @@ const SPEED = { 1: 50, 2: 100, 3: 124, 4: 166 };
 const speedLvl = pct => (pct < 75 ? 1 : pct < 112 ? 2 : pct < 145 ? 3 : 4);
 const fan15 = pct => String(Math.round(Math.max(0, Math.min(100, pct)) * 15 / 100));
 const rgbaHex = c => `${String(c || '').replace(/^#/, '').slice(0, 6).toUpperCase()}FF`;
-const STATE = { idle: 'IDLE', heating: 'PREPARE', leveling: 'PREPARE', printing: 'RUNNING', paused: 'PAUSE', complete: 'FINISH', cancelled: 'IDLE', error: 'FAILED' };
+const STATE = { idle: 'IDLE', heating: 'PREPARE', leveling: 'PREPARE', printing: 'RUNNING', paused: 'PAUSE', complete: 'FINISH', cancelled: 'FAILED', error: 'FAILED' };
+// A print the user cancelled reads FAILED until the next one, with this print_error (0300_400C)
+// in the message after the state's (renderer/printers/print-events.js counts on that order).
+const USER_CANCEL = 50348044;
 
 // New-firmware temperature: current in the low 16 bits, target in the high 16.
 const packed = h => ((Math.max(0, Math.round(h.target)) & 0xFFFF) << 16) | (Math.max(0, Math.round(h.cur)) & 0xFFFF);
@@ -71,12 +75,13 @@ function deviceBlock(m) {
 const SERIAL_PREFIX = { 1: '030', 2: '039', 3: '01P', 4: '01S', 5: '00M', 6: '03W', 10: '22E' };
 
 function report(m, extra, full) {
-  const n = m.nozzles()[m.activeTool] || m.nozzles()[0], bed = m.heaters.bed, ch = m.heaters.chamber, active = m.print && m.phase !== 'idle';
+  const n = m.nozzles()[m.activeTool] || m.nozzles()[0], bed = m.heaters.bed, ch = m.heaters.chamber, cancelled = extra.cancelled && !m.isBusy && m.phase !== 'complete',
+    active = m.print && (m.phase !== 'idle' || cancelled);
   if (!active) extra.skipped.length = 0;   // skipped objects belong to one print
   const fault = !!m.fault && m.phase === 'paused';   // demo:set {command:'fault'}: stopped on a filament runout
   return { print: {
     command: 'push_status', msg: full ? 0 : 1, sequence_id: '0',
-    gcode_state: STATE[m.phase] || 'IDLE',
+    gcode_state: cancelled ? 'FAILED' : STATE[m.phase] || 'IDLE',
     mc_percent: active ? Math.round(m.progress * 100) : 0,
     mc_remaining_time: active ? Math.round(m.remainingSec / 60) : 0,
     layer_num: active ? m.layer : 0, total_layer_num: active ? m.print.layersTotal : 0,
@@ -87,7 +92,7 @@ function report(m, extra, full) {
     cooling_fan_speed: fan15(m.fan), big_fan1_speed: fan15(extra.aux), big_fan2_speed: fan15(extra.chamberFan),
     spd_lvl: speedLvl(m.speedPct), spd_mag: m.speedPct,
     s_obj: extra.skipped.slice(),
-    print_error: fault ? 0x07008006 : 0,
+    print_error: fault ? 0x07008006 : cancelled && extra.cancelSaid ? USER_CANCEL : 0,
     hms: fault ? [{ attr: 0x07002000, code: 0x00020001 }] : [],
     stg_cur: fault ? 6 : m.phase === 'paused' ? 16 : 0,
     lights_report: [{ node: 'chamber_light', mode: m.light ? 'on' : 'off' }],
@@ -99,6 +104,15 @@ function report(m, extra, full) {
   } };
 }
 
+/* What changed since the last push, as a P1 / A1 sends it (PROTOCOL.md §17.6): whole
+   top-level fields, never a part of one. Null when nothing did: the printer stays quiet. */
+function delta(prev, next) {
+  const print = {};
+  for (const [k, v] of Object.entries(next.print)) if (JSON.stringify(v) !== JSON.stringify(prev.print[k])) print[k] = v;
+  delete print.msg;
+  return Object.keys(print).length ? { print: { command: 'push_status', msg: 1, sequence_id: '0', ...print } } : null;
+}
+
 async function start({ machine: m, address, library, record, model, ffmpegPath }) {
   // "host" → the printer's own ports (MQTT 8883, camera 6000). "host:port" → MQTT
   // on that port, for several Bambu printers behind one address (clients that
@@ -106,12 +120,23 @@ async function start({ machine: m, address, library, record, model, ffmpegPath }
   const [host, mqttPort = '8883'] = String(address).split(':');
   const customPort = String(address).includes(':');
   const serial = String(record.serialNumber || ''), code = String(record.password || '');
-  const extra = { aux: 0, chamberFan: 0, ext: { material: 'PLA', color: '#00AE42', info: {} }, trays: [], skipped: [] };
+  const extra = { aux: 0, chamberFan: 0, ext: { material: 'PLA', color: '#00AE42', info: {} }, trays: [], skipped: [], cancelled: false, cancelSaid: false };
   const mode = { relative: false };
   const closers = [];
 
   const broker = await Aedes.createBroker();
   const pub = obj => broker.publish({ topic: `device/${serial}/report`, payload: Buffer.from(JSON.stringify(obj)), qos: 0, retain: false }, () => {});
+  const sendsDeltas = model?.camera_transport !== 'rtsp';   // the P1 / A1 family
+  let last = null;
+  const push = full => {
+    const now = report(m, extra, full), out = full || !last || !sendsDeltas ? now : delta(last, now);
+    last = now;
+    if (out) pub(out);
+    extra.cancelSaid = extra.cancelled;   // the reason follows the state, one push later
+  };
+  const onPhase = p => { if (p === 'cancelled') extra.cancelled = true; else if (p !== 'idle') extra.cancelled = extra.cancelSaid = false; };
+  m.on('phase', onPhase);
+  closers.push(() => m.removeListener('phase', onPhase));
   broker.authenticate = (_c, user, pw, cb) => cb(null, user === 'bblp' && String(pw || '') === code);
   broker.on('publish', (pkt, client) => {
     if (!client || pkt.topic !== `device/${serial}/request`) return;
@@ -122,8 +147,8 @@ async function start({ machine: m, address, library, record, model, ffmpegPath }
         ...(m.slots.length ? [{ name: 'ams/0', sw_ver: '00.00.06.49' }] : []),
       ] } });
     }
-    if (msg.pushing?.command === 'pushall') return pub(report(m, extra, true));
-    if (msg.system?.command === 'ledctrl') { m.setLight(msg.system.led_mode === 'on'); return pub(report(m, extra)); }
+    if (msg.pushing?.command === 'pushall') return push(true);
+    if (msg.system?.command === 'ledctrl') { m.setLight(msg.system.led_mode === 'on'); return push(); }
     const p = msg.print;
     if (!p) return;
     switch (p.command) {
@@ -156,12 +181,12 @@ async function start({ machine: m, address, library, record, model, ffmpegPath }
       }
       default: return;
     }
-    pub(report(m, extra));   // the new state right away, like the printer's next push
+    push();   // the new state right away, like the printer's next push
   });
   const mqttServer = tls.createServer(tlsKeys(), broker.handle);
   await listen(mqttServer, host, Number(mqttPort));
   closers.push(() => { mqttServer.close(); broker.close(); });
-  const pushT = setInterval(() => pub(report(m, extra)), 1000);
+  const pushT = setInterval(() => push(), 1000);
   closers.push(() => clearInterval(pushT));
 
   // ── Camera, port 6000: auth packet in, [16-byte header + JPEG] out ─────────
@@ -200,7 +225,8 @@ async function start({ machine: m, address, library, record, model, ffmpegPath }
   // ── File server, FTPS :990 — where clients fetch the print's thumbnail ─────
   // One per host (the port is fixed): the printer on the host's own ports has it.
   if (!customPort) {
-    try { closers.push(await startBambuFtps({ host, library, accessCode: code, keys: tlsKeys() })); }
+    try { closers.push(await startBambuFtps({ host, library, accessCode: code, keys: tlsKeys(),
+      spoolsOf: id => (m.print?.id !== id ? null : m.slots.length ? m.slots : [extra.ext]) })); }
     catch (_) { /* port 990 unavailable: no thumbnails, everything else works */ }
     // The X1 / X2D / H2 / P2S families stream RTSPS on :322 instead of the :6000 JPEG.
     if (model?.camera_transport === 'rtsp' && ffmpegPath) {
