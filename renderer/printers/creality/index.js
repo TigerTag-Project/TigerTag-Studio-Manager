@@ -898,6 +898,7 @@ function _creBindHoldBtns(printer) {
 }
 
 function creNotifyChange(conn, statusChanged = false) {
+  ctx.onPrinterData(conn.key);
   if (statusChanged) {
     if (!_creStatusPending) {
       _creStatusPending = true;
@@ -1976,6 +1977,22 @@ registerBrand('creality', {
      shows every machine at once, so a card has to say which one it means. */
   controlJob: (p, a) => (a === 'stop' ? creActionStop(p) : creActionPause(p)),
   getTempHtml:          creGetTempHtml,
+  // What the menu bar monitor reads and may do (docs/MONITOR.md, printers/status.js).
+  getTemps: p => {
+    const d = _creConns.get(creKey(p))?.data || {};
+    const many = Array.isArray(d.nozzles) && d.nozzles.length > 1;
+    return {
+      nozzles: many ? d.nozzles.map((n, i) => {
+        const on = d.nozzleSelected != null && n.id === d.nozzleSelected;
+        return [n.temp ?? (on ? d.nozzleTemp : null), n.target ?? (on ? d.nozzleTarget : null), `E${i + 1}`, on];
+      }) : [[d.nozzleTemp, d.nozzleTarget]],
+      bed: [d.bedTemp, d.bedTarget], chamber: d.chamberTemp > 0 ? [d.chamberTemp, d.chamberTarget] : null,
+    };
+  },
+  getLight: p => { const v = _creConns.get(creKey(p))?.data?.lightSw; return v == null ? null : v === 1; },
+  setLight: (p, on) => { if ((_creConns.get(creKey(p))?.data?.lightSw === 1) !== on) creActionLed(p); },
+  // Only the models whose mjpg-streamer answers; a WebRTC-only camera has no still.
+  getStill: p => (p.ip ? { url: `http://${p.ip}:8080/?action=snapshot` } : null),
   getUnits:             creGetUnits,
   writeSlotFilament:    creWriteSlotFilament,
   getSlots:             creGetSlots,

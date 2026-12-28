@@ -46,9 +46,9 @@ export function renderSnapJobCard(p, conn) {
             <span class="icon ${isPaused ? "icon-play" : "icon-pause"} icon-14"></span>
             <span class="hold-progress"></span>
           </button>
-          <button type="button" class="cre-action-btn cre-action-btn--stop"
-                  data-snap-print-cancel="1"
-                  title="${ctx.esc(ctx.t("snapPrintCancel") || "Cancel")}">
+          <button type="button" class="cre-action-btn cre-action-btn--stop hold-press"
+                  data-print-stop="1" data-hold-ms="${ctx.STOP_HOLD_MS}"
+                  aria-label="${ctx.esc(ctx.t("snapPrintCancel") || "Cancel")}">
             <span class="icon icon-stop icon-14"></span>
             <span class="hold-progress"></span>
           </button>

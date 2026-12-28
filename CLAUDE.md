@@ -142,6 +142,7 @@ renderer/
   rfid_protocol/restore/  — Restore TigerTag+ view (readers, what the rfidList backup writes back, held banner)
   labels/          — printed spool / product labels (templates, QR in printer dots, PNG · PDF · SVG · print)
   ai/              — the AI assistant window (sidebar button): guided first connection, live feed of the MCP calls, undo; support-tools.js = the wiki and support-request tools; screen-tools.js = guide mode (show, highlight, screenshot with blurred secrets)
+  monitor/         — the menu bar panel's own page (docs/MONITOR.md); its window is services/monitor.js, its data printers/status.js
   printers/        — one folder per brand (PROTOCOL.md + index.js + add-flow.js + probe.js …)
                      plus plugins (klipper/, octoprint/: plugin.js + main.cjs) registered via
                      plugins.js, and shared: registry.js, context.js, cam_manager.js,
@@ -213,6 +214,7 @@ ONE `ip` field, `host` or `host:port` (the form Studio and the Tiger Touch firmw
 | `tigertag.telemetryMemo.<id>` | what the launch telemetry last wrote for that account (part → `{sig, at}`, + the milestone stamps): a part is written again only when it changed or once a day (`_telDue`) |
 | `tigertag.racks.<id>` / `tigertag.printers.<id>` | that account's racks and printer records as last read, painted at launch before Firestore answers, then replaced by the first snapshot; a copied printer is drawn only, never connected nor written for (`subscribeRacks`, `subscribePrinters`) |
 | `tigertag.printCount` | `{printerKey: {file, mm, byTool, unseen, unknown, plan, map, startedAt, savedAt}}`: what each head of a Snapmaker extruded in its current job, so a network cut or a restart does not lose the split (`snapCountFilament`) |
+| `tigertag.monitor.hidden` / `tigertag.monitor.demo` | the menu bar panel's gear: the keys of the printers not shown there, and its demo mode on or off (`renderer/monitor/monitor.js`) |
 | `tigertag.header.<id>` | the header's and view bar's last figures for that account `{stats: {key: number}, coins: {balance, n}, bar: {daily, level, squad, lists, order, invite}}`, painted at launch before the data arrives, then updated where they differ |
 | `tigertag.reportTeamSeen.<id>` / `tigertag.reportTeamNotifs.<id>` | TigerMasters / admins only: per open request, the count of non-team comments last seen, and the kept "the author wrote" notices (30 days, 30 at most) (`renderer/report/index.js`) |
 

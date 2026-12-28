@@ -15,7 +15,7 @@
  */
 import { questBump } from "../../quests/index.js";
 import { ctx } from '../context.js';
-import { bambuError } from './errors.js';
+import { bambuError, bambuUserCancelled } from './errors.js';
 import { registerBrand } from '../registry.js';
 import { meta, schema, helper } from './settings.js';
 import { renderBambuJobCard, renderBambuTempCard, renderBambuFilamentCard, renderBambuControlCard, bambuBayCount, bambuHasExt } from './cards.js';
@@ -1189,6 +1189,7 @@ let _bblStatusRaf = null; // status changes → onPrinterGridChange (separate to
 let _rafStatus = false;
 
 function _bblNotify(conn, statusChanged = false) {
+  ctx.onPrinterData(conn.key);
   if (statusChanged) {
     if (!_bblStatusRaf) _bblStatusRaf = requestAnimationFrame(() => { _bblStatusRaf = null; ctx.onPrinterGridChange(); });
     return;
@@ -1807,9 +1808,29 @@ registerBrand('bambulab', {
      offer job controls ask before drawing them. Optional on a brand: a driver
      that never says so is treated as controllable, which every LAN one is. */
   isReadOnly:           bambuIsReadOnly,
+  // Bambu Lab reports a cancelled print as "failed" (printers/print-events.js asks).
+  userCancelled:        p => bambuUserCancelled(bambuGetConn(bambuKey(p))?.data),
   // Cloud ⇄ LAN in the settings form, for a machine added through the account.
   connModeSwitch:       { render: renderBambuModeSwitch, read: readBambuModeSwitch },
   getTempHtml:          bambuGetTempHtml,
+  // What the menu bar monitor reads and may do (docs/MONITOR.md, printers/status.js).
+  getTemps: p => {
+    const d = bambuGetConn(bambuKey(p))?.data || {};
+    const tools = d.tools?.length ? d.tools.map(x => [x.current, x.target, `T${x.addr + 1}`, d.mountedTool === x.addr])
+      : d.nozzles?.length > 1 ? [...d.nozzles].sort((a, b) => b.id - a.id).map(n => [n.current, n.target, n.id === 1 ? "L" : "R", n.id === d.activeNozzle])
+      : d.nozzles?.length ? [[d.nozzles[0].current, d.nozzles[0].target]] : [[d.nozzleCurrent, d.nozzleTarget]];
+    return { nozzles: tools, bed: [d.bedCurrent, d.bedTarget], chamber: [d.chamberCurrent, d.chamberTarget] };
+  },
+  getLight: p => { const d = bambuGetConn(bambuKey(p))?.data; return Object.keys(d?.lightModes || {}).length ? !!d.lightOn : null; },
+  setLight: (p, on) => bambuLight(bambuGetConn(bambuKey(p)), on),
+  // The camera streams only when asked: the first call starts it, the next ones read its newest frame.
+  getStill: p => {
+    const conn = bambuGetConn(bambuKey(p));
+    if (!conn || conn.data?.camDisabled) return null;
+    bambuConnect(p);
+    return conn.data?.lastCamBuf ? { jpeg: conn.data.lastCamBuf } : null;
+  },
+  stopStill: p => bambuStopCam(bambuKey(p)),
   getUnits:             bambuGetUnits,
   writeSlotFilament:    bambuWriteSlotFilament,
   getSlots:             bambuGetSlots,

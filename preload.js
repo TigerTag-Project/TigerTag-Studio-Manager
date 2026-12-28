@@ -234,10 +234,23 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // sitting on top of a white UI.
   setNativeTheme: (theme) => ipcRenderer.send('app:native-theme', theme),
 
-  // Close to the notification area (Windows / Linux; macOS already hides the window).
-  // getCloseToTray() → { supported, enabled }; the main process owns and persists it.
-  getCloseToTray: () => ipcRenderer.invoke('app:close-to-tray-info'),
-  setCloseToTray: (on) => ipcRenderer.send('app:set-close-to-tray', !!on),
+  // The menu bar / notification-area icon, its panel and the print notifications
+  // (docs/MONITOR.md). The main process owns the three settings; the panel has its own
+  // preload (renderer/monitor/monitor-preload.js) and reaches this page through main.
+  monitor: {
+    prefs:    ()         => ipcRenderer.invoke('monitor:prefs'),               // { platform, tray, login, notify }
+    setPref:  (name, on) => ipcRenderer.invoke('monitor:set-pref', name, !!on), // → the prefs now in force
+    printing: (busy)     => ipcRenderer.send('monitor:printing', !!busy),
+    snapshot: (snap)     => ipcRenderer.send('monitor:snapshot', snap),
+    notify:   (n)        => ipcRenderer.send('monitor:notify', n),             // { key, title, body }
+    onOpen:   (cb)       => ipcRenderer.on('monitor:open', (_, open) => cb(open)),
+    // The panel's questions, answered by the value the callback returns.
+    onAsk:    (cb)       => ipcRenderer.on('monitor:ask', async (_, id, q) => {
+      let r = null;
+      try { r = await cb(q); } catch (_e) {}
+      ipcRenderer.send('monitor:answer', id, r ?? null);
+    }),
+  },
   // The tray menu's labels, translated here (the renderer owns the app language).
   setTrayLabels: (labels) => ipcRenderer.send('app:tray-labels', labels),
 

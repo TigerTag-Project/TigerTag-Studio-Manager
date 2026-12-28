@@ -63,6 +63,7 @@ Object.assign(console, log.functions); // console.log/warn/error → log file
 autoUpdater.logger = log;               // download / install steps land in main.log too
 log.info(`Tiger Studio Manager starting — v${require('./package.json').version}`);
 const db = require('./services/tigertagDbService');
+const { createMonitor } = require('./services/monitor');
 
 // ── App display name (macOS menu bar, About dialog, Dock, etc.)
 // package.json `name` is "tigertag-inventory" (npm-friendly slug). Force the
@@ -279,6 +280,7 @@ let imgCacheDir;
 let mainWindow;
 let splashWindow = null; // lightweight launch splash, closed once renderer is ready
 let _mainRevealed = false; // guard so revealMainWindow() runs exactly once
+let _startHidden = false;  // launched by the login item: no splash, no window until asked for
 let _camWindow = null; // detached camera wall window (optional)
 
 // macOS: the red-button close should HIDE the main window (keeping the app +
@@ -296,14 +298,16 @@ app.on('before-quit', () => { _isQuitting = true; });
 // never actually quits, and the downloaded update is never installed.
 app.on('before-quit-for-update', () => { _isQuitting = true; });
 
-// ── Close to the notification area (Windows / Linux) ───────────────────────
-// OFF by default. When on, the window's close button HIDES the window instead of
-// quitting — what the macOS branch below always does — and a tray icon brings it
-// back. The renderer, the printer links and the camera streams keep running in the
-// background, exactly as on macOS. A real quit (tray "Quit", the updater, an OS
-// shutdown) still goes through. The renderer owns the setting (Settings → Window)
-// and pushes it; <userData>/tray-prefs.json = { closeToTray, labels: { open, quit } }
-// is read at launch so the icon is there before the renderer has loaded.
+// ── The menu bar / notification-area icon ──────────────────────────────────
+// One icon, two uses. Its click opens the printers panel (services/monitor.js,
+// docs/MONITOR.md) on every system; its menu opens Studio or quits.
+//   • macOS: ON by default (`menuBar`). The window hides on close whether it is there or not.
+//   • Windows / Linux: OFF by default (`closeToTray`). When on, the window's close button
+//     HIDES the window instead of quitting, and the icon is the way back. The renderer, the
+//     printer links and the camera streams keep running, exactly as on macOS. A real quit
+//     (the menu's "Quit", the updater, an OS shutdown) still goes through.
+// <userData>/tray-prefs.json = { closeToTray, menuBar, notifyPrints, labels: { open, quit,
+// printers } } is read at launch so the icon is there before the renderer has loaded.
 const _trayPrefsPath = () => path.join(app.getPath('userData'), 'tray-prefs.json');
 let _trayPrefs = null;
 function _readTrayPrefs() {
@@ -311,7 +315,11 @@ function _readTrayPrefs() {
   let o = {};
   try { o = JSON.parse(fs.readFileSync(_trayPrefsPath(), 'utf8')) || {}; } catch (_) {}
   const L = o.labels && typeof o.labels === 'object' ? o.labels : {};
-  _trayPrefs = { closeToTray: o.closeToTray === true, labels: { open: String(L.open || ''), quit: String(L.quit || '') } };
+  _trayPrefs = {
+    closeToTray: o.closeToTray === true, menuBar: o.menuBar !== false, notifyPrints: o.notifyPrints !== false,
+    ...(o.openAtLoginDev === true ? { openAtLoginDev: true } : {}),   // dev builds only (services/monitor.js)
+    labels: { open: String(L.open || ''), quit: String(L.quit || ''), printers: String(L.printers || '') },
+  };
   return _trayPrefs;
 }
 function _writeTrayPrefs() {
@@ -319,6 +327,7 @@ function _writeTrayPrefs() {
   catch (e) { console.warn('[tray] could not save the preference:', e.message); }
 }
 let _tray = null;
+const _trayWanted = () => (process.platform === 'darwin' ? _readTrayPrefs().menuBar : _readTrayPrefs().closeToTray);
 // Hide instead of close ONLY when the icon really exists — without it there would be
 // no way back to a hidden window (a Linux desktop with no tray, say).
 const _canHideToTray = () => process.platform !== 'darwin' && _readTrayPrefs().closeToTray
@@ -329,10 +338,18 @@ function _showMainWindow() {
   mainWindow.show();
   mainWindow.focus();
 }
+const _monitor = createMonitor({
+  mainWindow: () => mainWindow, showMain: _showMainWindow, tray: () => _tray,
+  quit: () => { _isQuitting = true; app.quit(); },
+  url: file => `http://localhost:${_devPort}/renderer/${file}`,
+  look: () => ({ theme: nativeTheme.themeSource === 'light' ? 'light' : 'dark', lang: _splashLang() }),
+  prefs: _readTrayPrefs, savePrefs: _writeTrayPrefs,
+});
 function _syncTray() {
-  const want = process.platform !== 'darwin' && _readTrayPrefs().closeToTray;
-  if (!want) {
+  if (!_trayWanted()) {
     if (_tray) { try { _tray.destroy(); } catch (_) {} _tray = null; console.log('[tray] removed'); }
+    _monitor.close();
+    _monitor.syncBlocker();
     return;
   }
   const L = _readTrayPrefs().labels;
@@ -340,35 +357,54 @@ function _syncTray() {
     if (!_tray || _tray.isDestroyed()) {
       const { Tray, nativeImage } = require('electron');
       const dir = path.join(__dirname, 'assets', 'img');
-      const icon = process.platform === 'win32'
-        ? nativeImage.createFromPath(path.join(dir, 'icon.ico'))
-        : nativeImage.createFromPath(path.join(dir, 'icon.png')).resize({ width: 22, height: 22 });
-      if (icon.isEmpty()) { console.warn('[tray] icon not found — close-to-tray stays off'); return; }
+      // macOS: a template picture (black + alpha, `Template` in its name, @2x beside it),
+      // which the system tints for the bar. Made from assets/svg/icons/icon_tigerstudio.svg.
+      const icon = process.platform === 'darwin'
+        ? nativeImage.createFromPath(path.join(dir, 'trayTemplate.png'))
+        : process.platform === 'win32'
+          ? nativeImage.createFromPath(path.join(dir, 'icon.ico'))
+          : nativeImage.createFromPath(path.join(dir, 'icon.png')).resize({ width: 22, height: 22 });
+      if (icon.isEmpty()) { console.warn('[tray] icon not found — the icon stays off'); return; }
       _tray = new Tray(icon);
-      _tray.on('click', _showMainWindow);
+      _tray.on('click', _monitor.toggle);
       console.log('[tray] created');
     }
     _tray.setToolTip('Tiger Studio Manager');
-    _tray.setContextMenu(Menu.buildFromTemplate([
+    const menu = Menu.buildFromTemplate([
+      // A Linux tray may only ever open its menu: the panel must be reachable from it.
+      { label: L.printers || 'Printers', click: _monitor.show },
       { label: L.open || 'Open Tiger Studio Manager', click: _showMainWindow },
       { type: 'separator' },
       { label: L.quit || 'Quit', click: () => { _isQuitting = true; app.quit(); } },
-    ]));
+    ]);
+    // On macOS a context menu set on the icon would take the plain click too.
+    if (process.platform === 'darwin') {
+      _tray.removeAllListeners('right-click');
+      _tray.on('right-click', () => _tray?.popUpContextMenu(menu));
+    } else _tray.setContextMenu(menu);
   } catch (e) {
     console.warn('[tray] could not create the icon:', e.message);
     _tray = null;
   }
+  _monitor.syncBlocker();
 }
-ipcMain.handle('app:close-to-tray-info', () => ({ supported: process.platform !== 'darwin', enabled: _readTrayPrefs().closeToTray }));
-ipcMain.on('app:set-close-to-tray', (_e, on) => {
-  if (process.platform === 'darwin') return;
-  _readTrayPrefs().closeToTray = on === true;
+// Settings → "Always on". `tray` is the icon (macOS) or "close to the notification area".
+const _monitorPrefs = () => ({
+  platform: process.platform, tray: _trayWanted(), login: _monitor.getLogin(), notify: _readTrayPrefs().notifyPrints,
+});
+ipcMain.handle('monitor:prefs', () => _monitorPrefs());
+ipcMain.handle('monitor:set-pref', (_e, name, on) => {
+  const prefs = _readTrayPrefs();
+  if (name === 'tray') prefs[process.platform === 'darwin' ? 'menuBar' : 'closeToTray'] = on === true;
+  else if (name === 'notify') prefs.notifyPrints = on === true;
+  else if (name === 'login') _monitor.setLogin(on === true);
   _writeTrayPrefs();
-  _syncTray();
+  if (name === 'tray') _syncTray();
+  return _monitorPrefs();
 });
 ipcMain.on('app:tray-labels', (_e, labels) => {
   if (!labels || typeof labels !== 'object') return;
-  _readTrayPrefs().labels = { open: String(labels.open || '').slice(0, 80), quit: String(labels.quit || '').slice(0, 80) };
+  _readTrayPrefs().labels = { open: String(labels.open || '').slice(0, 80), quit: String(labels.quit || '').slice(0, 80), printers: String(labels.printers || '').slice(0, 80) };
   _writeTrayPrefs();
   if (_tray) _syncTray();      // re-title the menu in the new language
 });
@@ -442,6 +478,15 @@ const SPLASH_FADE_MS = 220;
 function revealMainWindow() {
   if (_mainRevealed) return;
   _mainRevealed = true;
+  if (_startHidden) {   // loaded and working: shown by the icon or the dock, the way it was left
+    _startHidden = false;
+    const win = mainWindow, st = win?._restoreState || {};
+    if (win && !win.isDestroyed() && !win.isVisible()) win.once('show', () => {
+      if (st.maximized) win.maximize();
+      if (st.fullScreen) win.setFullScreen(true);
+    });
+    return;
+  }
   const splash = splashWindow;
   splashWindow = null;
   if (splash && !splash.isDestroyed()) {
@@ -5216,8 +5261,18 @@ let _ffmpegBin = null;
     try {
       const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`, { signal: ctl.signal, cache: 'no-store' });
       if (!res.ok) return { ok: false };
-      const buf = Buffer.from(await res.arrayBuffer());
-      const type = (res.headers.get('content-type') || 'image/jpeg').split(';')[0];
+      let type = (res.headers.get('content-type') || 'image/jpeg').split(';')[0], buf;
+      if (/^multipart\//i.test(type)) {   // an MJPEG stream never ends: its first whole picture is enough
+        buf = Buffer.alloc(0); type = 'image/jpeg';
+        for await (const part of res.body) {
+          buf = Buffer.concat([buf, part]);
+          const from = buf.indexOf('\xff\xd8\xff', 0, 'latin1'), to = from < 0 ? -1 : buf.indexOf('\xff\xd9--', from, 'latin1');
+          const end = to < 0 && from >= 0 ? buf.indexOf('\xff\xd9\r\n', from, 'latin1') : to;
+          if (end > 0) { buf = buf.subarray(from, end + 2); break; }
+          if (buf.length > 8_000_000) return { ok: false };
+        }
+        ctl.abort();
+      } else buf = Buffer.from(await res.arrayBuffer());
       return buf.length > 100 ? { ok: true, dataUrl: `data:${type};base64,${buf.toString('base64')}` } : { ok: false };
     } catch (_) { return { ok: false }; }
     finally { clearTimeout(k); }
@@ -5829,9 +5884,9 @@ let _ffmpegBin = null;
     return {
       login:      `${api}/v1/user-service/user/login`,
       emailCode:  `${api}/v1/user-service/user/sendemail/code`,
-      // China only — the phone-number platform. Note the host: the web domain,
-      // under /api, not the api. subdomain.
-      smsCode:    'https://bambulab.cn/api/v1/user-service/user/sendsmscode',
+      // China only — the phone-number platform. On the api. subdomain like every
+      // other call: the web domain (bambulab.cn/api/…) answers a Cloudflare page.
+      smsCode:    'https://api.bambulab.cn/v1/user-service/user/sendsmscode',
       tfaLogin:   `https://bambulab.${tld}/api/sign-in/tfa`,
       bind:       `${api}/v1/iot-service/api/user/bind`,
       // NOT /v1/user-service/my/preference — that one 404s with a NON-JSON body.
@@ -7050,7 +7105,9 @@ app.whenReady().then(async () => {
 
   // Show the splash IMMEDIATELY — it's a self-contained data: URL, so it
   // appears before the DB init / renderer server / Firebase even start.
-  createSplash();
+  // Opened by the login item: straight to the background, if there is an icon to come back by.
+  _startHidden = _monitor.startedAtLogin() && (process.platform === 'darwin' || _trayWanted());
+  if (!_startHidden) createSplash();
 
   await db.initTigerTagDB();
   splashStep(2);

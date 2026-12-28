@@ -1,0 +1,154 @@
+/* renderer/monitor/monitor.css — the menu bar panel (docs/MONITOR.md). Everything it can
+   take from the app comes from the app's own stylesheets: tokens, icons, brand logos, the
+   filament squares (.pcs-slot), the job bar tones, the hold fill (.hold-progress). */
+
+/* Ink on a light filament square: dark in both themes, like the square itself. */
+html:has(body.mon) { --mon-ink: #14161c; }
+html:has(body.mon), body.mon { height: 100%; overflow: hidden; }
+body.mon {
+  display: flex; flex-direction: column;
+  margin: 0; background: var(--bg); color: var(--text);
+  user-select: none; -webkit-user-select: none; cursor: default;
+}
+#monRoot { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.mon-view { display: flow-root; }
+.mon-view[hidden] { display: none; }
+
+.mon-head { display: flex; align-items: center; gap: 10px; min-height: 28px; padding: 13px 14px 9px; }
+.mon-title {
+  margin: 0; min-width: 0; font-size: 15px; font-weight: 700;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mon-sum { margin-left: auto; flex-shrink: 0; font-size: 12px; color: var(--muted); }
+.mon-demo {
+  flex-shrink: 0; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  background: var(--warning-soft); color: var(--warning-text);
+}
+.mon-demo[hidden] { display: none; }
+#monGear { background: none; color: var(--muted); }
+#monGear:hover { background: var(--surface-2); color: var(--text); }
+.mon-empty { margin: 0; padding: 26px 26px 34px; text-align: center; font-size: 13px; line-height: 1.45; color: var(--muted); }
+
+/* ── A printer's row: the Tiger Touch's list row ── */
+.mon-rows { display: flex; flex-direction: column; gap: 5px; padding: 0 10px; }
+.mon-row {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr) 132px 50px auto; column-gap: 10px; align-items: center;
+  min-height: 50px; padding: 4px 7px 4px 9px; box-sizing: border-box;
+  background: var(--surface); border-radius: var(--radius-sm); cursor: pointer; transition: background .15s;
+}
+.mon-row:hover { background: var(--surface-hover); }
+.mon-row:focus-visible, .mon-key:focus-visible, .mon-btn:focus-visible, .mon-back:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.mon-disc { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--surface-3); }
+.mon-disc .pt-thumb-logo[data-brand] { width: 17px; height: 17px; background-color: var(--text); }
+.mon-id { min-width: 0; }
+.mon-name { font-size: 14px; font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mon-state { margin-top: 1px; font-size: 12px; line-height: 1.2; }
+
+/* One colour for the state's word and the line. */
+.mon-tone-run  { --mon-tone: var(--info);    color: var(--info-text); }
+.mon-tone-wait { --mon-tone: var(--warning); color: var(--warning-text); }
+.mon-tone-done { --mon-tone: var(--success); color: var(--success-text); }
+.mon-tone-bad  { --mon-tone: var(--danger);  color: var(--danger-text); }
+.mon-tone-off  { --mon-tone: var(--muted);   color: var(--muted); }
+.mon-tone-idle { --mon-tone: var(--muted);   color: var(--text); }
+
+/* ── The progress: the figure and the time left, the line, the file ── */
+.mon-prog { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; row-gap: 2px; min-width: 0; }
+.mon-pct { font-size: 14px; font-weight: 600; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mon-left { text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mon-bar { height: 5px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.mon-prog .mon-bar, .mon-file { grid-column: 1 / -1; }
+.mon-bar i { display: block; height: 100%; border-radius: 3px; background: var(--mon-tone, var(--info)); transition: width .4s ease; }
+.mon-file { min-height: 14px; font-size: 11px; line-height: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.mon-temps { display: grid; row-gap: 3px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.mon-temps > span { display: flex; align-items: center; gap: 5px; }
+.mon-temps b { font-weight: 500; }
+.mon-temps .icon { color: var(--muted); }
+
+/* ── Keys: light, pause / resume, stop. Always drawn, dimmed while not possible ── */
+.mon-keys { display: flex; gap: 5px; }
+.mon-key {
+  position: relative; display: grid; place-items: center; overflow: hidden;
+  width: 38px; height: 38px; padding: 0; border: 0; border-radius: 9px; box-sizing: border-box;
+  background: var(--surface-2); color: var(--text); cursor: pointer; touch-action: none;
+}
+.mon-key .icon { position: relative; z-index: 1; }
+.mon-key--light { color: var(--muted); }
+.mon-key--light.is-on { color: var(--favorite); }
+.mon-key--stop { border: 2px solid var(--danger); color: var(--danger); }
+.mon-key--pause .hold-progress { background: var(--info); }
+.mon-key:hover { background: var(--surface-3); }
+.mon-key.is-holding { transform: scale(.96); }
+.mon-key:disabled { opacity: .4; cursor: default; background: var(--surface-2); }
+
+/* ── The job of one printer ── */
+.mon-job { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+
+/* ── The panel's settings ── */
+.mon-set {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 12px 4px 9px; box-sizing: border-box;
+  background: var(--surface); border-radius: var(--radius-sm); cursor: pointer; transition: background .15s;
+}
+.mon-set:hover { background: var(--surface-hover); }
+.mon-set .mon-id { flex: 1; }
+.mon-set .mon-id > span { display: block; }
+.mon-set .eac-toggle { flex-shrink: 0; }
+.mon-set-sub { margin-top: 2px; font-size: 12px; line-height: 1.35; color: var(--muted); }
+.mon-set-head { display: flex; justify-content: space-between; margin: 14px 14px 7px; font-size: 12px; font-weight: 600; color: var(--muted); }
+
+/* ── One printer ── */
+.mon-back {
+  display: grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; padding: 0;
+  border: 0; border-radius: 8px; background: var(--surface-2); color: var(--text); cursor: pointer;
+}
+.mon-back:hover { background: var(--surface-3); }
+.mon-head .pt-thumb-logo { flex-shrink: 0; width: 20px; height: 20px; }
+.mon-cam {
+  position: relative; height: 270px; margin: 0 10px 10px; overflow: hidden;
+  border-radius: var(--radius-sm); background: var(--media-bg);
+}
+.mon-cam[hidden] { display: none; }
+.mon-cam img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mon-cam img:not([src]) { visibility: hidden; }
+.mon-cam .pp-cam-loading-dots { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.mon-cam.is-live .pp-cam-loading-dots { display: none; }
+.mon-big { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin: 0 10px 10px; }
+.mon-big[hidden] { display: none; }
+.mon-big .mon-key { width: auto; }
+.mon-card { margin: 0 10px 10px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.mon-card[hidden] { display: none; }
+.mon-card .mon-pct { font-size: 20px; }
+.mon-card .mon-bar { height: 8px; }
+.mon-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 11px 0 0; }
+.mon-kv > div { min-width: 0; }
+.mon-kv dt { margin-bottom: 2px; font-size: 11px; color: var(--muted); }
+.mon-kv dd { margin: 0; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mon-kv .is-wide { grid-column: 1 / -1; }
+.mon-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 10px 10px; }
+.mon-tiles[hidden] { display: none; }
+.mon-tile {
+  display: flex; align-items: center; justify-content: center; gap: 6px; height: 40px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.mon-tile .icon { color: var(--muted); }
+.mon-tile small { font-size: 11px; font-weight: 600; color: var(--muted); }
+.mon-tile.is-active { border-color: color-mix(in srgb, var(--primary) 60%, transparent); }
+.mon-units { display: flex; flex-wrap: wrap; gap: 12px 18px; }
+.mon-unit-name { font-size: 11px; font-weight: 600; color: var(--muted); }
+.mon-slots { --pcs-size: 44px; display: flex; flex-wrap: wrap; gap: 7px; margin-top: 6px; }
+.mon-slots .pcs-slot::after { content: none; }
+
+/* ── Foot ── */
+.mon-foot { display: flex; gap: 8px; flex-shrink: 0; padding: 10px; }
+.mon-btn {
+  flex: 1; height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text); font: 600 13px/1 inherit; font-family: inherit; cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mon-btn:hover { background: var(--surface-2); }
+.mon-btn--quit { flex: 0 0 auto; color: var(--muted); }
+.mon-btn[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .mon-row, .mon-bar i { transition: none; } .mon-key.is-holding { transform: none; } }
