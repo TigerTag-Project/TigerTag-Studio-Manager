@@ -1918,6 +1918,8 @@ export function creGetUnits(printer) {
       index: isExt ? 0 : Math.max(0, boxId - 1),
       label: '', hwId: boxId != null ? String(boxId) : null,
       rows: 1, cols: mats.length || 1,
+      // The air in the CFS; the external tray has no sensor.
+      climate: isExt ? [] : [{ temp: Number(b?.temp) || null, humidity: Number(b?.humidity) || null }],
       slots: mats.map((m, i) => ({
         index: i,
         label: isExt ? 'Ext.' : `${boxId}${'ABCD'[i] || i + 1}`,

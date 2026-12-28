@@ -2391,6 +2391,8 @@ export function acuGetUnits(printer) {
       index: isExt ? 0 : Math.max(0, Number(b?.id ?? bi)),
       label: '', hwId: b?.id != null ? String(b.id) : null,
       rows: 1, cols: slots.length || 1,
+      // The ACE reports its temperature, not its humidity; the external box neither.
+      climate: isExt ? [] : [{ temp: b?.temp ?? null, humidity: null }],
       slots: slots.map((s, i) => ({
         index: i,
         label: isExt ? `E${i + 1}` : `${(Number(b?.id) || 0) + 1}${'ABCD'[i] || i + 1}`,

@@ -30862,7 +30862,7 @@ import { initScreenTools } from './ai/screen-tools.js';
       const drag = ctx?.drag && lrow ? ` draggable="true" data-spool-id="${esc(lrow.spoolId)}"` : "";
       const current = ctx?.current === si ? " is-current" : "";
       return `<span class="pcs-slot${cls}${link ? " is-linked" : ""}${photo ? " has-photo" : ""}${current}" data-tip="${esc(tip)}" style="${style}"${addr}${role}${drag}
-                 >${ldot}${retry}<span class="pcs-slot-txt">${esc(filled ? (s.material || "—") : "")}</span></span>`;
+                 >${ldot}${retry}<span class="pcs-slot-txt">${esc(filled ? (s.material || "—") : "")}</span>${_spoolGaugeHtml(lrow)}</span>`;
     }).join("")}</div>`;
   }
   // A spool named the way a bay's card and tip say it: "Generic PLA+ Magenta".
@@ -31061,13 +31061,29 @@ import { initScreenTools } from './ai/screen-tools.js';
     if (state.friendView) return [];
     return (state.printers || []).filter(p => p && p.brand && p.id && !brands.get(p.brand)?.noFilament);
   }
+  /* The air inside a unit (AMS, CFS, ACE), as pills beside its name: what the
+     machine reports now, `climate` = [{ temp, humidity }], one entry per drying
+     zone. Always an element, empty when there is nothing to say (no sensor, a
+     machine that is off), so a live report patches it in place. */
+  function _unitClimateHtml(u) {
+    const zones = (u?.climate || []).filter(z => z.temp > 0 || z.humidity > 0);
+    const pill = (icon, txt) => `<span class="unit-clim-pill"><span class="icon ${icon} icon-11" aria-hidden="true"></span>${txt}</span>`;
+    return `<span class="unit-clim">${zones.map((z, i) =>
+      (zones.length > 1 ? `<span class="unit-clim-zone">Z${i + 1}</span>` : "")
+      + (z.temp > 0 ? pill("icon-thermometer", `${Math.round(z.temp)}°C`) : "")
+      + (z.humidity > 0 ? pill("icon-humidity", `${Math.round(z.humidity)}%`) : "")).join("")}</span>`;
+  }
+  // The heading of a unit in a machine's card: its name, then its air.
+  function _unitHeadHtml(u) {
+    return `<div class="slots-unit-head"><div class="slots-unit-name">${esc(_unitLabel(u))}</div>${_unitClimateHtml(u)}</div>`;
+  }
   function _rackMachineBody(p) {
     const units = _printerUnits(p).filter(u => (u.slots || []).length);
     const img = printerImageUrlFor(p.brand, p.printerModelId) || printerImageUrl(findPrinterModel(p.brand, "0")) || "";
     return `<div class="rp-mach-body">
       ${img ? `<img class="rp-mach-img" src="${esc(img)}" alt="" draggable="false">` : ""}
       <div class="rp-mach-units">${units.length ? units.map(u =>
-        `<div class="slots-unit"><div class="slots-unit-name">${esc(_unitLabel(u))}</div>${
+        `<div class="slots-unit">${_unitHeadHtml(u)}${
           _slotStripHtml(u.slots, u.cols, { printer: p, unitId: _unitKey(u), photo: _rackSlotView() === "photo", drag: true })}</div>`).join("")
         : `<div class="rp-mach-none">${esc(t("rackMachineNoSlots"))}</div>`}</div>
     </div>`;
@@ -31176,6 +31192,8 @@ import { initScreenTools } from './ai/screen-tools.js';
         if (was.length && was.length === now.length
             && body.querySelectorAll(".slots-unit").length === fresh.querySelectorAll(".slots-unit").length) {
           now.forEach((n, i) => _syncBay(was[i], n));
+          const clim = body.querySelectorAll(".unit-clim");
+          fresh.querySelectorAll(".unit-clim").forEach((n, i) => _syncClimate(clim[i], n));
           body._sig = html;
         } else {
           body.replaceWith(fresh);
@@ -31191,6 +31209,9 @@ import { initScreenTools } from './ai/screen-tools.js';
     }
     if (_rackViewSig() !== _lastRackViewSig) renderRackView();
     else _markLoadedSpools();
+  }
+  function _syncClimate(old, fresh) {
+    if (old && fresh && old.innerHTML !== fresh.innerHTML) old.innerHTML = fresh.innerHTML;
   }
   /* Brings a drawn bay up to date with a freshly built one IN PLACE: its
      attributes (colour, state, tip) are copied over, and its content is touched
@@ -31501,6 +31522,7 @@ import { initScreenTools } from './ai/screen-tools.js';
                  nothing, and two machines can both have an "AMS 1". -->
             <div class="slots-card-owner">${esc(p.printerName || p.brand)}</div>
           </div>
+          ${_unitClimateHtml(u)}
           <div class="rp-rack-actions">
             <button class="rp-rack-btn rp-rack-move" data-action="move" aria-label="${esc(t("actionMove"))}"><span class="icon icon-move icon-18"></span></button>
             <button class="rp-rack-btn rp-rack-kebab" data-action="kebab" aria-label="${esc(t("rackActionMore"))}" aria-haspopup="menu" aria-expanded="false"><span class="icon icon-kebab icon-18"></span></button>
@@ -31934,7 +31956,7 @@ import { initScreenTools } from './ai/screen-tools.js';
         </div>
         ${(empty ? [{ label: "—", slots: [{ label: "", empty: true }], cols: 1 }] : units).map(u => `
           <div class="slots-unit">
-            <div class="slots-unit-name">${esc(empty ? "—" : _unitLabel(u))}</div>
+            ${_unitHeadHtml(u)}
             ${_slotStripHtml(u.slots, u.cols, empty ? null : { printer: p, unitId: _unitKey(u) })}
           </div>`).join("")}
       </div>`;
@@ -32039,6 +32061,9 @@ import { initScreenTools } from './ai/screen-tools.js';
           if (!el) { container.insertAdjacentHTML("beforeend", _makeUnitWidget(p, u)); added = true; return; }
           // The link coming up changes the card's standing, not just its colours.
           el.classList.toggle("is-stale", !!u.stale);
+          const air = document.createElement("div");
+          air.innerHTML = _unitClimateHtml(u);
+          _syncClimate(el.querySelector(".unit-clim"), air.firstElementChild);
           const strip = el.querySelector(".printer-card-slots");
           const next = _slotStripHtml(u.slots, u.cols, { printer: p, unitId: _unitKey(u) });
           if (strip && next && strip.outerHTML !== next) strip.outerHTML = next;
@@ -40766,18 +40791,26 @@ import { initScreenTools } from './ai/screen-tools.js';
     }
     return `<div class="rp-fill" style="height:${pct}%;background:${bg}"></div>`;
   }
-  // Slot content in "photo" view — a purely aesthetic tile: a FULL solid square
-  // in the filament colour (no weight bar → no at-a-glance usage info), with the
-  // material illustration layered on top when there is one. Same treatment for
-  // spools with or without an image.
+  /* What is left on a spool, as a small bar under its picture: a rack slot in
+     picture view, and a machine's bay holding a linked spool. Same colours as
+     every other weight bar (`fillBarColor`). Nothing when the weight is unknown. */
+  function _spoolGaugeHtml(row) {
+    if (row?.weightAvailable == null) return "";
+    const pct = Math.max(0, Math.min(100, Math.round(row.weightAvailable / (row.capacity || 1000) * 100)));
+    return `<span class="spool-gauge" aria-hidden="true"><i style="width:${pct}%;background:${fillBarColor(pct)}"></i></span>`;
+  }
+  // Slot content in "photo" view: a FULL solid square in the filament colour,
+  // the material illustration on top when there is one, and under it the bar of
+  // what is left. Same treatment for spools with or without an image.
   function slotPhotoInnerHTML(row) {
     const base = `<div class="rp-fill rp-fill--full" style="background:${colorBg(row)}"></div>`;
     const src = row.imgUrl ? resolvedImg(cdnImg(row.imgUrl, 128)) : null;
-    if (!src) return base;
+    const gauge = _spoolGaugeHtml(row);
+    if (!src) return base + gauge;
     const fb = (row.imgUrl && src !== row.imgUrl)
       ? ` data-remote="${esc(row.imgUrl)}" onerror="if(this.dataset.remote){this.src=this.dataset.remote;this.removeAttribute('data-remote')}"`
       : "";
-    return `${base}<img class="rp-photo" src="${esc(src)}" loading="lazy" alt=""${fb} />`;
+    return `${base}<img class="rp-photo" src="${esc(src)}" loading="lazy" alt=""${fb} />${gauge}`;
   }
   /* ── Depth spacing — a personal view preference ─────────────────────────
      How far the rows behind are pushed up and sideways. It changes how the

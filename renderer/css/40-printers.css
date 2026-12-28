@@ -274,6 +274,35 @@
     color: var(--muted);
   }
 
+  /* A unit's name, then the air inside it (temperature, humidity) as pills. */
+  .slots-unit-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+  .unit-clim { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+  .unit-clim:empty { display: none; }
+  .unit-clim-pill {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 2px 6px; border-radius: 99px;
+    background: var(--surface-3); color: var(--text);
+    font-size: 10.5px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .unit-clim-pill .icon-thermometer { background: var(--danger); }
+  .unit-clim-pill .icon-humidity { background: var(--info); }
+  .unit-clim-zone { font-size: 10px; font-weight: 700; color: var(--muted); }
+  .slots-card-head > .unit-clim { margin-left: auto; justify-content: flex-end; }
+
+  /* What is left on the spool, under its picture (rack slot in picture view,
+     machine bay). The track is dark with a light edge: the tile behind is the
+     filament's own colour, which can be anything. */
+  .spool-gauge {
+    position: absolute; left: 10%; right: 10%; bottom: 5%; z-index: 1;
+    height: 6px; padding: 1px; border-radius: 99px;
+    background: var(--gauge-track); box-shadow: 0 0 0 1px var(--gauge-edge);
+    pointer-events: none;
+  }
+  .spool-gauge > i { display: block; height: 100%; border-radius: inherit; }
+  /* The picture gives up the room the bar takes. */
+  .rp-slot .rp-photo:has(+ .spool-gauge),
+  .pcs-slot.has-photo:has(.spool-gauge) .pcs-slot-photo { top: 5%; left: 10%; width: 80%; height: 80%; }
+
   /* ── Feed slots ──────────────────────────────────────────────────────────
      What the machine is holding right now, under its progress bar. Colour is
      the message; the name comes on hover. The strip only exists while connected,
