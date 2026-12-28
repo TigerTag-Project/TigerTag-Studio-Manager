@@ -24,6 +24,7 @@ const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { Aedes } = require('aedes');
 const { listen } = require('./common');
+const { FPS, FRAME_MS } = require('../library');
 
 const CERT = path.join(__dirname, '..', 'certs');
 const FILE = id => `${id}.gcode`;
@@ -64,7 +65,7 @@ const aceReport = (m, action = 'getInfo') => ({ type: 'multiColorBox', action, s
 /** FLV camera: ffmpeg turns the print's JPEG frames into an endless FLV stream. */
 function flvStream(res, m, library, ffmpegPath, live) {
   if (!ffmpegPath) { res.writeHead(503); return res.end(); }
-  const ff = spawn(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-f', 'mjpeg', '-framerate', '5', '-i', 'pipe:0',
+  const ff = spawn(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-f', 'mjpeg', '-framerate', String(FPS), '-i', 'pipe:0',
     '-c:v', 'flv1', '-q:v', '5', '-f', 'flv', 'pipe:1'], { windowsHide: true });
   res.writeHead(200, { 'Content-Type': 'video/x-flv', 'Cache-Control': 'no-cache' });
   ff.stdout.pipe(res);
@@ -73,7 +74,7 @@ function flvStream(res, m, library, ffmpegPath, live) {
     if (f && f.type === 'image/jpeg' && ff.stdin.writable) ff.stdin.write(f.data);
   };
   feed(); feed();   // two frames at once, so the FLV header leaves right away
-  const t = setInterval(feed, 200);
+  const t = setInterval(feed, FRAME_MS);
   const stop = () => { clearInterval(t); live.delete(stop); try { ff.stdin.end(); } catch (_) {} try { ff.kill('SIGKILL'); } catch (_) {} };
   live.add(stop);
   ff.stdin.on('error', () => {});

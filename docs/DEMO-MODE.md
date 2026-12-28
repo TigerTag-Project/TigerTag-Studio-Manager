@@ -46,7 +46,7 @@ renderer
 ├─ printers/demo-badge.js  Demo tag + syncDemoPrinters() (records → simulator)
 └─ inventory.js            "Demo printers" section of the Add-a-printer card
                            (_renderDemoPrinterRows, addDemoPrinter)
-scripts/demo-render-prints.mjs   draws the placeholder prints (thumbnail + timelapse)
+scripts/demo-render-prints.mjs   renders the demo prints (path tracer in scripts/demo-render/)
 ```
 
 Window bridge: `window.demoMode.{faces, allocate, sync, state, set}` (preload).
@@ -81,9 +81,9 @@ One state per demo printer, the same shape whatever the brand:
   "Select Color" sheet, `COLOR_PALETTE` in `engine.js`, kept in step with
   `SNAP_FIL_COLOR_PRESETS`): every slot at start-up (material weighted towards PLA),
   and the slots a print uses at each new print (its materials kept). Distinct within
-  one printer. A **filmed** print (`videoMode: "loop"`) keeps the colours declared in
-  its `print.json` for the slots it uses — they are on camera; only the other slots
-  are drawn.
+  one printer. A print whose camera shows its filaments (`videoMode` `"loop"` or
+  `"live"`) keeps the colours declared in its `print.json` for the slots it uses; only
+  the other slots are drawn.
 - **Colour changes**: the active slot follows the print's `slotStarts` (a 4-colour
   tower walks through four slots).
 - **Booth events** (opt-in, `set(id, { events: true })` — off by default, since a demo
@@ -115,12 +115,17 @@ A print is defined once and plays on any brand:
 ```
 services/demo/prints/<id>/
   print.json      { name, durationReal, layersTotal, nozzleTemp, bedTemp,
-                    slots: [{ material, color }], slotStarts: [0, …], videoMode }
+                    slots: [{ material, color }], slotStarts: [0, …], videoMode,
+                    loopFrames }
   thumbnail.png   what the job card and the board show
   video.mp4       the camera picture
 ```
 
 `videoMode`:
+- `"live"` — the rendered prints: the video is a row of **stages**, one per height,
+  `loopFrames` pictures each. A stage is the toolhead printing at that height, played in a
+  loop in real time; the stage follows the progress. So the head moves like a real one
+  **and** the object grows. The next stage starts with a new lap of the loop.
 - `"loop"` — ~1 minute of a REAL print, filmed, played in a loop by time (the booth set).
 - `"progress"` — a timelapse: the frame shown is the one matching the print's
   progress, so the object grows on screen as the print advances.
@@ -128,9 +133,9 @@ services/demo/prints/<id>/
 **Before printing** (idle, heating, leveling), a demo printer of a model we filmed
 (A1, Ender-3 V4, Centauri Carbon 2, U1, Kobra X: a ~3 s clip looped; X1C, AD5X: a
 still — `services/demo/idle/`) shows that real printer's own camera instead of the
-next print's plate. Real printing footage replaces the drawn prints later (§3.2).
+next print's plate.
 
-Optional stills, for filmed loops (whose last frame is mid-print, not the result):
+Optional stills, for loops (whose last frame is mid-print, not the result):
 `empty.jpg` (shown idle / heating / leveling) and `finished.jpg` (shown when complete).
 
 **Adding a filmed print** — no code, one command (bundled ffmpeg):
@@ -145,12 +150,17 @@ It cuts a 60 s loop from `--start`, re-encodes everything to what the simulator 
 (640×480 letterboxed, 10 fps H.264, JPEG stills, a 300×300 thumbnail — a frame of the
 loop when no `--thumb`), writes `print.json` (`videoMode: "loop"`, colour changes spread
 evenly over `--slots`) and the demo printers pick it up at the next start.
-`npm run demo:render-prints` redraws the four placeholders.
 
-Today the library holds four **placeholders** drawn by `scripts/demo-render-prints.mjs`
-(calibration cube, spiral vase, 4-colour tower, two-colour planter; 640×480, 120
-frames, `progress` mode, ~40 kB each). The founder's filmed loops and objects (with
-their slicer thumbnails) replace them for the booth set — drop a folder in, no code.
+**The rendered prints.** The library holds four prints (calibration cube, spiral vase,
+4-colour tower with its prime tower, two-colour planter) filmed in a printer that does not
+exist: `npm run demo:render-prints` draws them with a small path tracer
+(`scripts/demo-render/scene.glsl`, run on the GPU by a hidden Electron window), about 40 min
+on an Apple M1, `--draft` for a quick look, a print id to redraw only that one. The machine is
+nobody's: a CoreXY chamber with no brand on it. The toolhead follows the object's own outline
+at a real speed, then the infill, and visits the prime tower; the bed goes down as the object
+grows; open-shutter blur, wide lens, bloom around the LED bar. 600 pictures of 640×480 per
+print (30 stages × 20), plus `empty.jpg`, `finished.jpg` and the slicer-like thumbnail. A
+print filmed with `demo:add-print` sits beside them, no code.
 
 ### 3.3 Camera — the video follows the print
 
@@ -160,15 +170,15 @@ brand's client expects (JPEG over TLS, MJPEG over HTTP, snapshots…).
 
 | Phase | Picture |
 |---|---|
-| printing | the print's loop plays |
+| printing | the print's loop plays (`live`: the loop of the height reached) |
 | **paused** | **the loop stops on the current frame**, resumes from there |
-| heating / leveling | the loop's first frame, held |
-| complete | the loop's last frame (the finished object on the plate) |
+| heating / leveling | the model's real camera at rest, else `empty.jpg`, else the first frame |
+| complete | `finished.jpg`, else the last frame |
 | **cancelled (Stop)** | frozen where it was |
-| idle | the first frame of the next print (the empty plate) |
+| idle | as heating |
 
 Frames are decoded once per print (ffmpeg → JPEG at 10 fps, kept in memory) and
-served as MJPEG at 5 frames a second; until a video is decoded the thumbnail
+served at 10 frames a second; until a video is decoded the thumbnail
 stands in.
 
 ### 3.4 Addresses — one local address per demo printer

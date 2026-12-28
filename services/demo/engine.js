@@ -188,10 +188,10 @@ class Machine extends EventEmitter {
     this.print = pr; this.progress = 0; this.message = ''; this.event = null;
     this._runoutAt = this.auto && this.events && Math.random() < RUNOUT_CHANCE ? 0.25 + Math.random() * 0.5 : null;
     this.jobId = (this.jobId || 0) + 1;   // a new job number per print (PrusaLink's job id)
-    // The operator loaded the print's materials in the first slots. A FILMED print
-    // (videoMode "loop") keeps the colours declared for it — the camera shows them;
-    // a drawn placeholder gets colours from the palette, so it never looks the same twice.
-    const colors = pr.videoMode === 'loop' ? pr.slots.map(s => s.color) : drawColors(pr.slots.length);
+    // The operator loaded the print's materials in the first slots. A print whose camera
+    // shows its filaments (filmed "loop", rendered "live") keeps the colours declared for
+    // it; a plain timelapse ("progress") gets colours from the palette.
+    const colors = pr.videoMode !== 'progress' ? pr.slots.map(s => s.color) : drawColors(pr.slots.length);
     // A slot a client has told what it holds (Studio, a TigerSpool…) keeps it, like a real printer.
     pr.slots.forEach((s, i) => { if (this.slots[i] && !this.told.has(i)) this.slots[i] = { material: s.material, color: colors[i], empty: false }; });
     this.activeSlot = this.slots.length ? 0 : -1;

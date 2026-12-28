@@ -9,7 +9,11 @@
  * Which frame (§3.3):
  *   printing      the loop plays            — videoMode "loop": by time;
  *                                             "progress": the frame matching the
- *                                             progress (a timelapse)
+ *                                             progress (a timelapse);
+ *                                             "live": the video is a row of stages, one
+ *                                             per height, loopFrames each — the stage
+ *                                             follows the progress and plays in a loop,
+ *                                             in real time (the rendered prints)
  *   paused        stays on the current frame, resumes from there
  *   idle, heating, leveling   the model's real camera at rest (idle/<name>.mp4 played
  *                 in a loop, else idle/<name>.jpg) when there is one; else empty.jpg
@@ -34,6 +38,7 @@ const IDLE_PHOTOS = {
   'anycubic/5': 'anycubic-kobra-x',
 };
 const FPS = 10;
+const FRAME_MS = 1000 / FPS;   // how often a face sends a picture
 
 function createLibrary({ ffmpegPath, log = () => {} } = {}) {
   const prints = [];
@@ -127,7 +132,7 @@ function createLibrary({ ffmpegPath, log = () => {} } = {}) {
     // printer's own camera at rest, its clip looped by time.
     if (m.model && ['idle', 'heating', 'leveling'].includes(m.phase)) {
       const f = idleFrames(m.model.brand, m.model.id);
-      if (f) return { data: f[Math.floor(Date.now() / (1000 / FPS)) % f.length], type: 'image/jpeg' };
+      if (f) return { data: f[Math.floor(Date.now() / FRAME_MS) % f.length], type: 'image/jpeg' };
     }
     const print = m.print || prints[m.nextIndex % prints.length];
     if (!print) return null;
@@ -154,6 +159,15 @@ function createLibrary({ ffmpegPath, log = () => {} } = {}) {
       if (m.phase === 'printing') h.pos = (h.pos + (Date.now() - h.at) / 1000 * FPS) % f.length;
       h.at = Date.now();
       i = Math.floor(h.pos);
+      if (print.videoMode === 'live') {
+        const n = print.loopFrames, stages = Math.max(1, Math.floor(f.length / n));
+        const stage = Math.min(stages - 1, Math.floor(m.progress * stages)), lap = Math.floor(i / n);
+        // The next stage starts with a new lap, where the head is back at its first point
+        // (at once when the progress jumped: a new print, a scripted state).
+        if (h.stage == null || (lap !== h.lap && m.phase === 'printing') || Math.abs(stage - h.stage) > 1) h.stage = stage;
+        h.lap = lap;
+        i = h.stage * n + i % n;
+      }
     }
     return { data: f[Math.max(0, Math.min(last, i))], type: 'image/jpeg' };
   }
@@ -182,4 +196,4 @@ function splitJpegs(buf) {
   return out;
 }
 
-module.exports = { createLibrary };
+module.exports = { createLibrary, FPS, FRAME_MS };
