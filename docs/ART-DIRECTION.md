@@ -41,6 +41,9 @@ hard-edged shadow tone, tiny white glints — chunky, rounded, friendly, readabl
   shading, no realistic lighting, no ambient occlusion.
 - Shadows on the ground: none (assets sit on a transparent background).
 
+- **One exception, the spool pictures** (founder, 2026-12-28): a filament without a photo is drawn
+  photo-real, because it stands in for a catalogue photo. `docs/SPOOL-ART.md` has its own rules.
+
 ### Shapes
 - Chunky, rounded, slightly simplified: corners softened, proportions a little "toy-like".
 - At most **2–3 elements per icon**; one main object, optionally one badge.

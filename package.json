@@ -40,6 +40,7 @@
     "moonraker:mock": "node scripts/moonraker-mock.mjs",
     "octoprint:mock": "node scripts/octoprint-mock.mjs",
     "demo:add-print": "node scripts/demo-add-print.mjs",
+    "art:spools": "node scripts/spool-render.mjs",
     "demo:render-prints": "node scripts/demo-render-prints.mjs"
   },
   "dependencies": {

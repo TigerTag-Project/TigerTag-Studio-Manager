@@ -124,6 +124,7 @@ renderer/
     60-modals.css       — rack-edit / friend / account / login / alert modals
     70-detail-misc.css  — icons, stats, table/grid, detail panel, debug, toolbox, TD1S …
     72-hero-scene.css   — the ecosystem scene (iMac + flipping devices), shared with the splash
+  spool-art.js     — the photo-like spool drawn for a filament without a photo, in its colour and on its empty spool; coloured in spool-art-worker.js (docs/SPOOL-ART.md)
   hero-scene.js    — draws that scene into every [data-hero-scene]
   qr-link.js       — the QR links (qr.tigertag.io): build them, read them back offline (TigerSystem-Docs spool-ids-and-qr-links.md)
   color-pop.js     — the in-app colour picker that opens beside what was clicked (SV area, hue, HEX) — used for the theme colours instead of the OS colour panel
@@ -354,6 +355,7 @@ is stored as `googleName` / `firstName` / `lastName` for admin reference, never 
 - **What's New**: `npm run whatsnew:add`, `npm run whatsnew:check`.
 - **Theme**: `npm run theme:check` (raw colours outside tokens).
 - **Art ladder**: `npm run art:build` / `art:check` (`scripts/build-art-ladder.mjs`) — masters ≥ 1024 px → 128/256/512/1024 WebP + `renderer/art-ladder.js`; drawn with `artImg()` (`renderer/art.js`, srcset + `sizes="auto"`). Rules in `docs/ART-DIRECTION.md` "Size".
+- **Spool pictures**: `npm run art:spools` (`scripts/spool-render.mjs`) — renders the pictures `renderer/spool-art.js` colours, about 25 min; `-- --pack` only packs renders already made.
 - **Agent rules**: `node scripts/check-agent-rules.mjs` (index ↔ rule files, cited paths, plugin
   string tables).
 - **Pre-commit** (`.githooks/pre-commit`, enabled by `npm prepare`): i18n, syntax, ESLint
