@@ -6,7 +6,7 @@
  * tcp`, Studio's main.js `bambulab:cam-start-rtsp` among them).
  *
  * One ffmpeg per viewer: the machine's camera frames (library.frameFor, JPEG,
- * 5 fps) go in on stdin, H.264 RTP comes out on a local UDP port, and each RTP
+ * 10 fps) go in on stdin, H.264 RTP comes out on a local UDP port, and each RTP
  * packet is relayed to the viewer as an interleaved `$` frame. The SDP is the one
  * ffmpeg writes, with the address blanked and a control URL added.
  *
@@ -21,6 +21,7 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 const { routeLowPortTcp } = require('./common');
+const { FPS, FRAME_MS } = require('../library');
 
 const REALM = 'Bambu Lab';
 
@@ -32,16 +33,16 @@ function startViewer({ m, library, ffmpegPath, onRtp }) {
       const port = udp.address().port;
       const sdpFile = path.join(os.tmpdir(), `tigertag-demo-rtsp-${process.pid}-${port}.sdp`);
       const ff = spawn(ffmpegPath, ['-hide_banner', '-loglevel', 'error',
-        '-f', 'mjpeg', '-framerate', '5', '-i', 'pipe:0',
+        '-f', 'mjpeg', '-framerate', String(FPS), '-i', 'pipe:0',
         '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-pix_fmt', 'yuv420p',
-        '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'zerolatency', '-g', '10',
+        '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'zerolatency', '-g', String(FPS),
         '-f', 'rtp', '-sdp_file', sdpFile, `rtp://127.0.0.1:${port}?pkt_size=1300`], { windowsHide: true });
       const feed = () => {
         const f = library.frameFor(m);
         if (f && f.type === 'image/jpeg' && ff.stdin.writable) ff.stdin.write(f.data);
       };
       feed();
-      const t = setInterval(feed, 200);
+      const t = setInterval(feed, FRAME_MS);
       ff.stdin.on('error', () => {});
       const stop = () => {
         clearInterval(t);

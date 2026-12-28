@@ -6,6 +6,7 @@
 'use strict';
 
 const http = require('http');
+const { FRAME_MS } = require('../library');
 
 /** Listen on host:port; resolves with the server, rejects on EADDRINUSE / EADDRNOTAVAIL… */
 function listen(server, host, port) {
@@ -25,7 +26,7 @@ function readBody(req) {
 }
 
 /**
- * Serve the machine's camera as an MJPEG stream on `res` (5 frames a second).
+ * Serve the machine's camera as an MJPEG stream on `res` (10 frames a second).
  * `streams` collects open responses so a face can cut them when it closes.
  */
 function mjpeg(res, library, machine, streams, extraHeaders = {}) {
@@ -38,7 +39,7 @@ function mjpeg(res, library, machine, streams, extraHeaders = {}) {
     res.write('\r\n');
   };
   push();
-  const t = setInterval(push, 200);
+  const t = setInterval(push, FRAME_MS);
   streams.add(res);
   res.on('close', () => { clearInterval(t); streams.delete(res); });   // not req: it closes once its body is read
 }

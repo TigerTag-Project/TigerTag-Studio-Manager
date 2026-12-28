@@ -13,5 +13,6 @@
   "slotStarts": [
     0
   ],
-  "videoMode": "progress"
+  "videoMode": "live",
+  "loopFrames": 20
 }

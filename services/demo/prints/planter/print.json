@@ -18,5 +18,6 @@
     0,
     0.82
   ],
-  "videoMode": "progress"
+  "videoMode": "live",
+  "loopFrames": 20
 }

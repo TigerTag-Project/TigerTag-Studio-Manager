@@ -22,6 +22,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { Aedes } = require('aedes');
 const { listen, runGcode } = require('./common');
+const { FRAME_MS } = require('../library');
 const { startBambuFtps } = require('./bambu-ftps');
 const { startBambuRtsp } = require('./bambu-rtsp');
 
@@ -209,7 +210,7 @@ async function start({ machine: m, address, library, record, model, ffmpegPath }
         sock.write(Buffer.concat([hdr, f.data]));
       };
       send();
-      t = setInterval(send, 200);
+      t = setInterval(send, FRAME_MS);
     });
     const end = () => { clearInterval(t); camSockets.delete(sock); };
     sock.on('close', end);
