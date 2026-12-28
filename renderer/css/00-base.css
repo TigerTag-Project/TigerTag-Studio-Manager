@@ -89,6 +89,9 @@
     --warning-soft: #fff5dc;
     --info: #386ecf;
     --info-soft: rgba(56,110,207,.10);
+    /* The small bar of what is left on a spool, over the filament's own colour: same in both themes. */
+    --gauge-track: rgba(15,17,24,.78);
+    --gauge-edge: rgba(255,255,255,.35);
     --neutral: #737a8f;
     --violet: #7c4dff;          /* cloud / premium accent, distinct from brand */
     --violet-hover: #6a3de0;

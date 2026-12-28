@@ -312,7 +312,7 @@ export function renderBambuFilamentCard(_p, conn) {
 
   // AMS humidity / temp meta — shown in the title, PER unit (a machine can carry
   // several AMS: the H2C reports 2). AMS Lite has NO sensor → skipped. Real
-  // humidity % comes ONLY from `humidity_raw` (AMS 2 Pro / HT); the `humidity`
+  // humidity % comes ONLY from `humidity_raw`; the `humidity`
   // field is a 1-5 desiccant grade and must never be shown as a %. Temperature
   // is shown only when it's a real reading (> 0). With more than one unit, each
   // segment is prefixed by its row letter (A / B / …) to match the slot rows.

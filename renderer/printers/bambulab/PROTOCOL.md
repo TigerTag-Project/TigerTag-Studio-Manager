@@ -575,7 +575,7 @@ Le type d'AMS est déterminé depuis le message `info` (commande `get_version`),
 
 | Champ | Type | Description |
 |-------|------|-------------|
-| `humidity_raw` | int | Humidité réelle en % (AMS 2 Pro / AMS HT uniquement) |
+| `humidity_raw` | int | Humidité réelle en % (AMS 2 Pro, AMS HT, et AMS standard sur une X1C) |
 | `dry_time` | int | Temps de séchage restant (minutes) |
 | `dry_setting.dry_temperature` | int | Température de séchage active (°C) |
 | `dry_setting.dry_duration` | int | Durée de séchage active (h) |

@@ -1083,7 +1083,7 @@ function _bblMerge(conn, msg) {
         d.ams.push(dm);
       }
       // `humidity` is a 1-5 desiccant GRADE (not a %); `humidity_raw` is the real
-      // humidity % (AMS 2 Pro / AMS HT only — absent on standard AMS / AMS Lite).
+      // humidity % (AMS 2 Pro, AMS HT, and a standard AMS on an X1C; absent on an AMS Lite).
       if (mod.humidity     !== undefined) dm.humidity    = String(mod.humidity ?? "");
       if (mod.humidity_raw !== undefined) dm.humidityRaw = String(mod.humidity_raw ?? "");
       if (mod.temp         !== undefined) dm.temp        = String(mod.temp ?? "");
@@ -1696,6 +1696,15 @@ export function bambuGetSlots(printer) {
 }
 
 
+/* The air in a unit, [{ temp, humidity }]: one entry, or one per drying zone on an
+   AMS 3H. The percentage comes from `humidity_raw` only: `humidity`
+   is a 1-5 grade. An AMS Lite has no sensor. */
+function bambuUnitClimate(m, d) {
+  if (d.amsType?.[m?.id] === 'lite') return [];
+  const zones = m?.zones?.length ? m.zones : [m];
+  return zones.map(z => ({ temp: parseFloat(z?.temp) || null, humidity: parseFloat(z?.humidityRaw) || null }));
+}
+
 /* ── Storage units ────────────────────────────────────────────────────────
    One rule for the whole range: every Bambu speaks the same MQTT, so an A1, a
    P2, an X1 or an H2 needs no special case here. */
@@ -1741,6 +1750,7 @@ export function bambuGetUnits(printer) {
       // An AMS 3H (9 bays) is drawn 4 + 4 + 1 and an AMS 3P (7) 4 + 3, never as one long row:
       // the board strip honours `cols`, and four across is exactly the board's one card width.
       rows: n > 4 ? Math.ceil(n / 4) : 1, cols: n > 4 ? 4 : n,
+      climate: bambuUnitClimate(m, d),
       slots: Array.from({ length: n }, (_, ti) => ({
         ...slot(`${'ABCDEFGH'[mi] || mi + 1}${ti + 1}`, (m?.tray || [])[ti] ?? null,
                 { amsId, trayId: ti }),
