@@ -334,6 +334,21 @@ import { isSpoolArt, spoolArtKey, spoolArtUrl, spoolArtCached } from './spool-ar
     const docs = new Map(Object.entries(base).map(([id, d]) => [id, _reviveTimestamps(d)]));
     const since = firebase.firestore.Timestamp.fromMillis(syncedAt - SYNC_MARGIN_MS);
     let checked = false, lastSnap = null;
+    // A document that left the query was deleted elsewhere — or a write made here was
+    // refused: undone, it has its old syncAt again. The server says which.
+    const recheck = async (snap, ids) => {
+      const got = await Promise.all(ids.map(id => col.doc(id).get({ source: "server" }).catch(() => null)));
+      if (stopped) return;
+      const changes = [];
+      ids.forEach((id, i) => {
+        const d = got[i];
+        if (!d || !docs.has(id)) return;   // no answer: kept; deleted here meanwhile: stays out
+        const was = docs.get(id);
+        if (d.exists) docs.set(id, d.data()); else docs.delete(id);
+        changes.push({ type: d.exists ? "modified" : "removed", doc: { id, exists: d.exists, data: () => (d.exists ? d.data() : was) } });
+      });
+      if (changes.length) onSnap(view(lastSnap || snap, changes));
+    };
     _syncForget.set(col.path, id => {
       if (stopped || !docs.has(id)) return;
       const d = docs.get(id);
@@ -347,10 +362,11 @@ import { isSpoolArt, spoolArtKey, spoolArtUrl, spoolArtCached } from './spool-ar
     };
     unsub = col.where("syncAt", ">", since).onSnapshot({ includeMetadataChanges: true }, snap => {
       lastSnap = snap;
-      const changes = snap.docChanges();
-      // A document leaving the query was deleted (syncAt only moves forward).
-      for (const c of changes) if (c.type === "removed") docs.delete(c.doc.id); else docs.set(c.doc.id, c.doc.data());
+      const all = snap.docChanges(), changes = all.filter(c => c.type !== "removed");
+      const left = all.filter(c => c.type === "removed" && docs.has(c.doc.id)).map(c => c.doc.id);
+      for (const c of changes) docs.set(c.doc.id, c.doc.data());
       if (pass(snap)) onSnap(view(snap, changes));
+      if (left.length) recheck(snap, left);
       if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
       onSynced?.(Date.now());
       if (checked) return;
@@ -49322,13 +49338,12 @@ import { isSpoolArt, spoolArtKey, spoolArtUrl, spoolArtCached } from './spool-ar
   }
 
   // Census every physical chip already in the inventory. Runs once per account
-  // session (first live snapshot). Reads NOTHING from rfidList — it relies on the
-  // per-doc `rfidListed` marker (already in `state.inventory`) to know which UIDs
-  // still need recording, and sets the markers as it creates each entry so later
-  // sessions skip them with zero ops. On the first-ever run rfidList is empty so
-  // the merge-create can't clobber anything; the only un-marked-yet-existing case
-  // (delete+rescan) is handled later by the scan path, which runs after the
-  // census once-guard is set, so the census never races it.
+  // session (first live snapshot). The per-doc `rfidListed` marker (already in
+  // `state.inventory`) says which UIDs still need recording, and is set with each
+  // entry so later sessions skip them with zero ops. Only those are looked up in
+  // rfidList: a chip already there (spool deleted then added again) gets its marker
+  // and nothing else — the rules refuse a new `firstSeenAt`, and one refused entry
+  // would refuse its whole batch.
   async function censusRfidListFromInventory(uid) {
     if (!uid || state.friendView) return;
     if (_rfidCensusDoneFor === uid) return;
@@ -49341,22 +49356,28 @@ import { isSpoolArt, spoolArtKey, spoolArtUrl, spoolArtCached } from './spool-ar
       const col = _rfidListCol(uid), inv = _invCol(uid);
       // ≤200 chips/batch → ≤400 writes (rfidList entry + inventory markers),
       // under the 500 hard cap.
+      let created = 0;
       for (let i = 0; i < fresh.length; i += 200) {
+        const part = fresh.slice(i, i + 200);
+        const known = await Promise.all(part.map(r => col.doc(r.spoolId).get({ source: "server" })));
         const batch = fbDb(uid).batch();
-        for (const r of fresh.slice(i, i + 200)) {
-          batch.set(col.doc(r.spoolId), {
-            firstSeenAt: FV.serverTimestamp(),
-            lastSeenAt:  FV.serverTimestamp(),
-            seenCount:   1,
-          }, { merge: true });
+        part.forEach((r, k) => {
+          if (!known[k].exists) {
+            created++;
+            batch.set(col.doc(r.spoolId), {
+              firstSeenAt: FV.serverTimestamp(),
+              lastSeenAt:  FV.serverTimestamp(),
+              seenCount:   1,
+            }, { merge: true });
+          }
           // Listed now; the backup is captured later on a physical read. Never
           // `rfidBackup: false` here: a chip read at launch (TigerPOD) may have
           // just set it true, and this batch would land after and undo it.
-          batch.set(inv.doc(r.spoolId), { rfidListed: true }, { merge: true });
-        }
+          batch.set(inv.doc(r.spoolId), { rfidListed: true, ...(known[k].data()?.backup && { rfidBackup: true }) }, { merge: true });
+        });
         await batch.commit();
       }
-      bumpStudioCounters({ rfidChipsTotal: fresh.length });
+      if (created) bumpStudioCounters({ rfidChipsTotal: created });
     } catch (e) {
       console.warn("[rfidList] census failed:", e.code || e.message);
       _rfidCensusDoneFor = null; // allow a retry on a later snapshot
