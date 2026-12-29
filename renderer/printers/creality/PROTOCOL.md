@@ -433,6 +433,8 @@ Plusieurs params dans la même trame acceptés.
 >
 > **Conséquence dans Tiger Studio** : `type`, `vendor`, `name` et `rfid` ne sont plus composés à partir du libellé choisi. La bibliothèque (`retMaterials`, demandée à la connexion) est conservée dans `conn.data.materialLibrary`, et `resolveCrealityMaterial` (`material-frame.js`) cherche dans l'ordre : le profil dont l'`id` est le `crealityID` de la base **et** dont la marque est celle choisie ; puis le profil `"<vendor> <famille>"` de cette marque ; puis un profil portant exactement ce nom et cette famille sous une autre marque (la gamme « Hyper » est rangée sous `Creality`). Le profil trouvé est repris **tel quel**. Sinon `rfid` part à `"0"`, volontairement.
 >
+> **Bobine envoyée depuis l'inventaire** (`creWriteSlotFilament`) : le `crealityID` du filament lui-même passe avant tout, sans condition de marque ; s'il n'en a pas, celui de sa matière sert quand aucun profil de sa marque ne convient (une bobine R3D part en `"Generic PETG"`, `00003`, au lieu de `"0"`). Températures : celles du filament (`renderer/printers/filament.js`).
+>
 > Mesuré sur 1D : *Creality + PLA High Speed* → `01001 · Creality · PLA · "Hyper PLA"` → **relu `01001`** ; *Hyper + PETG* → `06002 · Creality · PETG · "Hyper PETG"` → **relu `06002`** ; l'ancienne composition (`type "PLA High Speed"`, `name "Creality PLA High Speed"`) → **`rfid` relu `0`**. Sur les 23 combinaisons du sélecteur, le `rfid` est conservable dans 11 cas (4 avant) et `type` est une famille valide dans les 23 (18 avant).
 
 ### 6.2 Pause / reprise impression ✅

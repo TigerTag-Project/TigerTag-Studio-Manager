@@ -1787,9 +1787,8 @@ export function bambuGetTempHtml(printer) {
 
 /* #186 — the spool the owner just linked to a bay, told to the machine the way
    this brand's own filament sheet tells it: same command, same fields. `hw` is
-   the bay as the record keys it, `fil` the spool's material read from the
-   TigerTag tables ({ label, type, color "#RRGGBB", vendor, tempMin, tempMax,
-   bambuID, snapType, snapSubType }). Resolves to { ok, error }. */
+   the bay as the record keys it, `fil` what the spool says of itself, completed by the
+   material list (printers/filament.js). Resolves to { ok, error }. */
 export async function bambuWriteSlotFilament(printer, hw, fil) {
   const conn = _bambuConns.get(bambuKey(printer));
   if (!conn || conn.status !== 'connected') return { ok: false, error: 'offline' };

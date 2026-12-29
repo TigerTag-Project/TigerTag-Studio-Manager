@@ -118,22 +118,30 @@ export function creMaterialFamily(dbRecord, fallback = "") {
  *              database has no record to derive a family from
  *   dbRecord — the id_material.json record for that label (may be null)
  *   library  — creParseMaterialLibrary() output, or null if not received yet
+ *   spoolId  — a spool sent to a bay: its Creality profile id. `spoolOwn` when it
+ *              is the filament's own: that profile first, whatever its brand. Else
+ *              it is the material's, used when no profile of the spool's brand fits,
+ *              so the machine gets a "Generic PETG" rather than no profile
  *
  * Returns { rfid, type, vendor, name, match } where `match` says how it was
- * resolved: "id" (the database's Creality id is a profile of this vendor),
+ * resolved: "spool" (the filament's own profile), "generic" (the spool's brand is
+ * unknown to the machine: the generic profile of its material), "id" (the
+ * database's Creality id is a profile of this vendor),
  * "family" (the vendor's plain "<vendor> <family>" profile), "name" (a profile
  * with that exact name and family under another brand), "none" (no
  * profile fits — rfid "0"), or "no-library" (library not received — best
  * effort, the firmware decides).
  */
-export function resolveCrealityMaterial({ vendor, label = "", dbRecord = null, library = null }) {
+export function resolveCrealityMaterial({ vendor, label = "", dbRecord = null, library = null, spoolId = null, spoolOwn = false }) {
   const family = creMaterialFamily(dbRecord, label);
   const dbId   = dbRecord?.metadata?.crealityID != null ? String(dbRecord.metadata.crealityID) : null;
   const plainName = `${vendor} ${family}`;
 
   if (!Array.isArray(library) || library.length === 0) {
-    return { rfid: dbId ?? "0", type: family, vendor, name: plainName, match: "no-library" };
+    return { rfid: spoolId ?? dbId ?? "0", type: family, vendor, name: plainName, match: "no-library" };
   }
+  const bySpool  = spoolId ? library.find(p => p.id === spoolId) : null;
+  if (bySpool && spoolOwn) return { rfid: bySpool.id, type: bySpool.type, vendor: bySpool.vendor, name: bySpool.name, match: "spool" };
   const byId     = dbId ? library.find(p => p.id === dbId && p.vendor === vendor) : null;
   const byFamily = library.find(p => p.vendor === vendor && p.type === family && p.name === plainName);
   // A product line filed under another brand: "Hyper PLA" is a profile of
@@ -146,5 +154,7 @@ export function resolveCrealityMaterial({ vendor, label = "", dbRecord = null, l
     return { rfid: profile.id, type: profile.type, vendor: profile.vendor, name: profile.name,
              match: byId ? "id" : byFamily ? "family" : "name" };
   }
+  const generic = spoolId ? bySpool ?? library.find(p => p.vendor === "Generic" && p.type === family && p.name === `Generic ${family}`) : null;
+  if (generic) return { rfid: generic.id, type: generic.type, vendor: generic.vendor, name: generic.name, match: "generic" };
   return { rfid: "0", type: family, vendor, name: plainName, match: "none" };
 }

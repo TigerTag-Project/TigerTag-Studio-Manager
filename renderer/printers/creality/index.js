@@ -1947,21 +1947,21 @@ export function creGetTempHtml(printer) {
 
 /* #186 — the spool the owner just linked to a bay, told to the machine the way
    this brand's own filament sheet tells it: same command, same fields. `hw` is
-   the bay as the record keys it, `fil` the spool's material read from the
-   TigerTag tables ({ label, type, color "#RRGGBB", vendor, tempMin, tempMax,
-   bambuID, snapType, snapSubType }). Resolves to { ok, error }. */
+   the bay as the record keys it, `fil` what the spool says of itself, completed by the
+   material list (printers/filament.js). Resolves to { ok, error }. */
 export async function creWriteSlotFilament(printer, hw, fil) {
   const conn = _creConns.get(creKey(printer));
   if (!conn?.ws || conn.ws.readyState !== WebSocket.OPEN) return { ok: false, error: "offline" };
   const meta = creGetMaterialMeta(fil.label);
   const mat = resolveCrealityMaterial({
-    vendor: fil.vendor || "Generic", label: fil.label, dbRecord: meta.record, library: conn.data?.materialLibrary,
+    vendor: fil.vendor, label: fil.label, dbRecord: meta.record, library: conn.data?.materialLibrary,
+    spoolId: fil.crealityID, spoolOwn: fil.crealityOwn,
   });
   const cmd = buildModifyMaterialFrame({
     id: Number(hw.slotId), boxId: Number(hw.boxId),
     rfid: mat.rfid, type: mat.type, vendor: mat.vendor, name: mat.name,
     color: "#0" + fil.color.replace("#", "").toLowerCase().slice(0, 6),   // #0rrggbb
-    minTemp: meta.minTemp, maxTemp: meta.maxTemp, pressure: meta.pressure,
+    minTemp: fil.tempMin, maxTemp: fil.tempMax, pressure: fil.crealityPressure ?? meta.pressure,
     selected: 1, percent: 100, editStatus: 1, state: 1,
   });
   try {

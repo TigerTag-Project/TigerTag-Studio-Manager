@@ -63,6 +63,7 @@ import {
 import { ctx as _printerCtx } from './printers/context.js';
 import { brands } from './printers/registry.js';
 import { requestPrinterRefind } from './printers/refind.js';
+import { spoolFilament } from './printers/filament.js';
 import {
   bambuKey, bambuGetConn, bambuIsOnline,
   bambuConnect, bambuDisconnect, bambuStopCam,
@@ -39999,23 +40000,8 @@ import { isSpoolArt, spoolArtKey, spoolArtUrl, spoolArtCached } from './spool-ar
     const slots = rec?.units?.[unitId]?.slots || [];
     if (slots.length >= 4 && slots.every((s0, i) => _slotLinkSpool(_slotLinkCarry(s0, rec, unitId, i))?.row)) _appTrophy("slotFullHouse");
   }
-  /* The spool's material as the brands' sheets speak it, read from the TigerTag
-     tables (the label, its family, the profile ids each brand keys on). */
-  function _spoolFilament(row) {
-    const mats = state.db.material || [];
-    const mat = mats.find(m => m.id === row.materialId) || mats.find(m => m.label === row.material) || null;
-    const md = mat?.metadata || {}, rec = mat?.recommended || {};
-    const hex = String(row.colorHex || "").replace("#", "");
-    return {
-      label:   mat?.label || row.material || "PLA",
-      type:    mat?.material_type || mat?.label || row.material || "PLA",
-      color:   /^[0-9a-f]{6}/i.test(hex) ? "#" + hex.slice(0, 6).toUpperCase() : "#FFFFFF",
-      vendor:  v(row.brand) !== "-" ? row.brand : "Generic",
-      tempMin: rec.nozzleTempMin ?? 190,
-      tempMax: rec.nozzleTempMax ?? 240,
-      bambuID: md.bambuID || null, snapType: md.snapType || null, snapSubType: md.snapSubType || null,
-    };
-  }
+  // What a printer is told about this spool: its own data first, the material list for the rest.
+  const _spoolFilament = row => spoolFilament(row, state.db.material || []);
   /* A bay out of step with the spool linked to it: the machine, online and able
      to take the command, reports another colour (past a rounding — each brand
      stores colours its own way) or none. Not in the seconds after a send, while
