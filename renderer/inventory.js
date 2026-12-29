@@ -29886,6 +29886,30 @@ import { isSpoolArt, spoolArtKey, spoolArtUrl, spoolArtCached } from './spool-ar
       .then(() => console.log(`[racks] removed ${ghosts.length} empty ghost rack document(s) (#302)`))
       .catch(e => console.warn("[racks] ghost cleanup failed:", e.code || e.message));
   }
+  /* A rack that never had a colour (made before colours, or by something that gives
+     none) gets one, saved on it. `color: ""` = none, by choice: left alone. The
+     server is asked first: this snapshot may be an old local copy. Once per rack
+     and session. */
+  const _plainRacksSeen = new Set();
+  async function _colorPlainRacks(uid, racks) {
+    const plain = racks.filter(r => r.color == null && !_plainRacksSeen.has(r.id));
+    if (!plain.length) return;
+    plain.forEach(r => _plainRacksSeen.add(r.id));
+    const col = fbDb(uid).collection("users").doc(uid).collection("racks");
+    const worn = racks.filter(r => r.color != null);
+    await Promise.all(plain.map(async r => {
+      try {
+        const d = await col.doc(r.id).get({ source: "server" });
+        if (!d.exists || d.data().color != null) return;
+        const color = randomRackColor(worn);
+        worn.push({ color });
+        await col.doc(r.id).update({ color });
+      } catch (e) {
+        _plainRacksSeen.delete(r.id);   // offline: at a later snapshot
+        console.warn("[racks] colour not saved:", e.code || e.message);
+      }
+    }));
+  }
   function subscribeRacks(uid) {
     unsubscribeRacks();
     state.racksLoading = true;   // spinner until the first snapshot lands (own view)
@@ -29928,6 +29952,7 @@ import { isSpoolArt, spoolArtKey, spoolArtUrl, spoolArtCached } from './spool-ar
         const racks = _sortRacks(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(_isRealRack));
         if (!snap.metadata.fromCache) _sweepGhostRacks(uid, snap.docs);
         state.racks = racks;
+        _colorPlainRacks(uid, racks);
         // What the next launch paints. Every snapshot counts: the listener asks
         // for no metadata changes, so a cache → server flip with nothing new
         // raises no second snapshot and a fromCache one may be all there is.
@@ -40407,14 +40432,15 @@ import { isSpoolArt, spoolArtKey, spoolArtUrl, spoolArtCached } from './spool-ar
 
 
   /* A rack's colour (`color`, "#rrggbb") tints its card, so shelves are told
-     apart at a glance. Racks made before it have none and keep the plain card. */
+     apart at a glance. Racks made before it get one too (_colorPlainRacks); "" = a
+     plain card, by choice. */
   const RACK_COLORS = Object.entries(ACCOUNT_COLORS).filter(([k]) => k !== "slate").map(([name, [hex]]) => ({ name, hex }));
   function rackColorOf(rack) {
     return /^#[0-9a-f]{6}$/i.test(rack?.color || "") ? rack.color.toLowerCase() : null;
   }
-  // A colour for a new rack: at random among those the fewest racks wear.
-  function randomRackColor() {
-    const used = hex => (state.racks || []).filter(r => rackColorOf(r) === hex).length;
+  // A colour for a rack: at random among those the fewest racks wear.
+  function randomRackColor(racks = state.racks || []) {
+    const used = hex => racks.filter(r => rackColorOf(r) === hex).length;
     const least = Math.min(...RACK_COLORS.map(c => used(c.hex)));
     const free = RACK_COLORS.filter(c => used(c.hex) === least);
     return free[Math.floor(Math.random() * free.length)].hex;
@@ -40442,7 +40468,7 @@ import { isSpoolArt, spoolArtKey, spoolArtUrl, spoolArtCached } from './spool-ar
     // Row / column names only when the user gave some (rackSlotLabel).
     if (Array.isArray(levelLabels)) payload.levelLabels = levelLabels;
     if (Array.isArray(positionLabels)) payload.positionLabels = positionLabels;
-    if (color) payload.color = color;
+    payload.color = color || "";
     console.log(`[createRack] writing to users/${user.uid}/racks/`, payload);
     const doc = await fbDb().collection("users").doc(user.uid)
       .collection("racks").add(payload);
@@ -45226,7 +45252,7 @@ import { isSpoolArt, spoolArtKey, spoolArtUrl, spoolArtCached } from './spool-ar
         await updateRack(_editingRackId, {
           name, subtitle, level, position, depth,
           levelLabels: levelLabels || del, positionLabels: positionLabels || del,
-          color: _recColor || del,
+          color: _recColor || "",
         });
       } else {
         await createRack({ name, subtitle, level, position, depth, levelLabels, positionLabels, color: _recColor });
