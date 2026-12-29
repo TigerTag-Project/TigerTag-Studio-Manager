@@ -1446,6 +1446,13 @@
     background: var(--border);
     flex-shrink: 0;
   }
+  /* Names a group of rows (Bambu Lab: a search goes through every maker). */
+  .sfe-fil-group {
+    padding: 12px 16px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
   /* Rows match the iOS bottom-sheet feel: roomy padding, light grey
      for unselected, bold dark for selected vendor, light blue pill +
      primary colour + green check for selected material. */

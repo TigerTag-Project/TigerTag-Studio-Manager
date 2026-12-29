@@ -370,22 +370,6 @@ function getLookups() {
   };
 }
 
-/** Returns all filament materials that have a Bambu Lab bambuID, sorted alphabetically by label. */
-function getBambuMaterials() {
-  const all = Object.values(_cache.filament_materials || {});
-  return all
-    .filter(m => m?.metadata?.bambuID)
-    .sort((a, b) => (a.label || '').localeCompare(b.label || ''))
-    .map(m => ({
-      id: m.id,
-      label: m.label || '',
-      tray_type: m.material_type || m.label || '',
-      bambuID: m.metadata.bambuID,
-      tempMin: m.recommended?.nozzleTempMin ?? 190,
-      tempMax: m.recommended?.nozzleTempMax ?? 240,
-    }));
-}
-
 // ── Exports ───────────────────────────────────────────────────────────────────
 
 module.exports = {
@@ -402,6 +386,5 @@ module.exports = {
   getLabel,
   getMaterialLabel,
   getPublicKeyForId,
-  getBambuMaterials,
   getLookups,
 };

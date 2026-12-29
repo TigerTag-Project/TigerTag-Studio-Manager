@@ -117,6 +117,8 @@ contextBridge.exposeInMainWorld('bambulab', {
   // Fetch the current print's model preview via FTPS + .3mf (PROTOCOL.md §11).
   // opts = { ip, accessCode, fileHint, plateIdx } → { ok, dataUri } | { ok:false, error }
   fetchThumbnail: (opts) => ipcRenderer.invoke('bambulab:fetch-thumbnail', opts),
+  // The owner's own filament profiles, from Bambu Studio's folder on this computer.
+  studioProfiles: () => ipcRenderer.invoke('bambulab:studio-profiles'),
 
   /* Cloud mode (docs/bambu_connect_cloud.md). Telemetry deliberately arrives on
      the LAN `onMessage` above — the cloud broker sends the same payload — so a
@@ -572,7 +574,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getLookups:               ()             => ipcRenderer.invoke('db:getLookups'),
     getLabel:                 (category, id) => ipcRenderer.invoke('db:getLabel', category, id),
     getMaterialLabel:         (id)           => ipcRenderer.invoke('db:getMaterialLabel', id),
-    getBambuMaterials:        ()             => ipcRenderer.invoke('db:getBambuMaterials'),
     getPublicKeyForId:        (id)           => ipcRenderer.invoke('db:getPublicKeyForId', id),
     getAllLastUpdateTimestamps: ()            => ipcRenderer.invoke('db:getAllLastUpdateTimestamps'),
     isUpdateAvailable:        ()             => ipcRenderer.invoke('db:isUpdateAvailable'),

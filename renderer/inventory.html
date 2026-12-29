@@ -1384,7 +1384,7 @@
     <button type="button" class="sfe-back" id="bblFilamentBack" aria-label="Back">
       <span class="icon icon-chevron-l icon-14"></span>
     </button>
-    <span class="sfe-title" data-i18n="snapFilSelectFilament">Select Filament</span>
+    <span class="sfe-title" id="bblFilamentTitle" data-i18n="snapFilSelectFilament">Select Filament</span>
     <button class="modal-close" id="bblFilamentClose">✕</button>
   </header>
   <div class="sfe-body sfe-body--picker">
@@ -1393,7 +1393,7 @@
         <div class="sfe-fil-mat-search">
           <span class="icon icon-search icon-13 sfe-fil-mat-search-icon" aria-hidden="true"></span>
           <input type="search" id="bblMatSearch" class="sfe-fil-mat-search-input"
-                 placeholder="Search…" autocomplete="off" spellcheck="false"/>
+                 data-i18n-placeholder="searchShort" placeholder="Search…" autocomplete="off" spellcheck="false"/>
         </div>
         <div class="sfe-fil-materials" id="bblMaterialList" role="listbox" aria-label="Filament"></div>
       </div>

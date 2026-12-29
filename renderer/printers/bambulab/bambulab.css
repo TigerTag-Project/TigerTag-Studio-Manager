@@ -193,6 +193,14 @@
   min-height: 320px;
   background: var(--surface);
 }
+/* Bambu Lab: one list at a time, the makers then a maker's filaments; the header's
+   back button returns to the makers. The list scrolls without a scrollbar. */
+#bblFilamentSheet.sfe-sheet--in-vendor .sfe-back { display: flex; }
+#bblFilamentSheet.sfe-sheet--in-vendor .sfe-screen-head { grid-template-columns: 32px 1fr 32px; }
+#bblFilamentSheet.sfe-sheet--in-vendor .sfe-title { grid-column: 2; }
+#bblFilamentSheet.sfe-sheet--in-vendor .modal-close { grid-column: 3; }
+#bblMaterialList { scrollbar-width: none; }
+#bblMaterialList::-webkit-scrollbar { display: none; }
 
 /* ── Cloud connection = read-only ────────────────────────────────────────
    Only the light answers over the account broker, so the control card keeps

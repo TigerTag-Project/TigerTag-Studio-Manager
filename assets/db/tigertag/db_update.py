@@ -18,6 +18,7 @@
 # Implementing the TigerTag protocol requires no licence and no payment.
 # See LICENSING.md.
 
+import hashlib
 import json
 import os
 import sys
@@ -182,6 +183,50 @@ def sync_catalog():
     return len(items), newest
 
 
+# ── The printers' filament profiles ─────────────────────────────────────────
+# One file per printer brand, published by TigerTag-RFID-Guide with an index that
+# gives each file's sha256. The app refreshes them by itself (renderer/printers/
+# profiles.js); these copies are what it uses offline and on a first launch. They
+# are taken as published, byte for byte.
+PROFILES_URL = "https://raw.githubusercontent.com/TigerTag-Project/TigerTag-RFID-Guide/main/database/printer_profiles"
+PROFILES_DIR = "printer_profiles"
+
+
+def sync_printer_profiles():
+    """Copy the published files whose content differs; returns their names."""
+    def get(name):
+        response = requests.get(f"{PROFILES_URL}/{name}", timeout=HTTP_TIMEOUT)
+        response.raise_for_status()
+        return response.content
+
+    index = get("index.json")
+    texts = {"index.json": index.decode("utf-8")}
+    for entry in json.loads(index)["printers"]:
+        name = entry["file"]
+        if os.path.basename(name) != name:
+            raise RuntimeError(f"{PROFILES_DIR}: unexpected file name {name!r}")
+        raw = get(name)
+        if hashlib.sha256(raw).hexdigest() != entry["sha256"]:
+            raise RuntimeError(f"{PROFILES_DIR}/{name}: does not match the index, run again in a few minutes")
+        validate_dataset(json.loads(raw), name)
+        texts[name] = raw.decode("utf-8")
+
+    folder = os.path.join(TARGET_FOLDER, PROFILES_DIR)
+    os.makedirs(folder, exist_ok=True)
+    changed = []
+    for name, text in texts.items():
+        path = os.path.join(folder, name)
+        current = None
+        if os.path.exists(path):
+            with open(path, "r", encoding="utf-8") as f:
+                current = f.read()
+        if current != text:
+            write_atomic(path, text)
+            changed.append(f"{PROFILES_DIR}/{name}")
+    print(f"[{'sync' if changed else 'ok'}]   {PROFILES_DIR}/: {len(texts) - 1} printer brands")
+    return changed
+
+
 def sync():
     remote_data, remote_text = fetch_remote_last_update()
     local_data = load_local_last_update()
@@ -208,6 +253,8 @@ def sync():
     catalog_count, catalog_newest = sync_catalog()
     if catalog_count is not None:
         updated.append(CATALOG_FILE)
+
+    updated += sync_printer_profiles()
 
     # `products` is OURS, not the API's — `all/last_update` has no such key. It
     # carries the catalogue's own newest `updated_at`, so it means the same thing

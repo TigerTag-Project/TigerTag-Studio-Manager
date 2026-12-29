@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "printers": [
+    {
+      "printer_brand_id": 35123,
+      "printer_brand": "Bambu Lab",
+      "file": "bambu_lab.json",
+      "entries": 104,
+      "bytes": 41634,
+      "sha256": "e54fb86dc0640df7562503dbc2fefd6b09c671b5c0bacf405808525e400fef15"
+    },
+    {
+      "printer_brand_id": 26956,
+      "printer_brand": "Creality",
+      "file": "creality.json",
+      "entries": 108,
+      "bytes": 42808,
+      "sha256": "7ae162111a0b5302e2b73e86cbc10c02911ab02873bd9d34ad7ff1dad2ad8a22"
+    },
+    {
+      "printer_brand_id": 12635,
+      "printer_brand": "Snapmaker",
+      "file": "snapmaker.json",
+      "entries": 53,
+      "bytes": 21315,
+      "sha256": "0cde113302e40b9707cdd5185d00c9e2ab27f95c3e4ab13cbcb58fe58f19750f"
+    }
+  ]
+}

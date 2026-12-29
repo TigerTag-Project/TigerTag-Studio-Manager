@@ -21,6 +21,7 @@ import { meta, schema, helper } from './settings.js';
 import { renderBambuJobCard, renderBambuTempCard, renderBambuFilamentCard, renderBambuControlCard, bambuBayCount, bambuHasExt } from './cards.js';
 import { schemaWidget } from '../modal-helpers.js';
 import { morphInner } from '../dom-morph.js';
+import { loadProfiles, refreshProfiles } from '../profiles.js';
 import { bambuModelIdFromCode } from './probe.js';
 import { renderBambuModeSwitch, readBambuModeSwitch } from './mode-switch.js';
 import { bambuChamberLightNodes, bambuMergeLights, bambuLightOn } from './lights.js';
@@ -183,6 +184,7 @@ export function bambuConnect(printer, { skipCam = false } = {}) {
     if (existing.data?.lastCamUrl) URL.revokeObjectURL(existing.data.lastCamUrl);
     bambuDisconnect(key);
   }
+  refreshProfiles(BBL_PROFILES);
 
   const serial   = printer.serialNumber || "";
 
@@ -1114,6 +1116,7 @@ function _bblMerge(conn, msg) {
           }
           if (t.tray_color !== undefined) dt.color  = _parseColor(t.tray_color);
           if (t.tray_type  !== undefined) dt.type   = String(t.tray_type || "");
+          if (t.tray_info_idx !== undefined) dt.profileId = String(t.tray_info_idx || "");
           if (t.is_active  !== undefined || t.state !== undefined)
             dt.active = t.is_active === true || t.state === 11;
         }
@@ -1130,6 +1133,7 @@ function _bblMerge(conn, msg) {
     if (!d.externalTray) d.externalTray = { color: null, type: "", active: false };
     if (ext2.tray_color !== undefined) d.externalTray.color  = _parseColor(ext2.tray_color);
     if (ext2.tray_type  !== undefined) d.externalTray.type   = String(ext2.tray_type || "");
+    if (ext2.tray_info_idx !== undefined) d.externalTray.profileId = String(ext2.tray_info_idx || "");
     if (ext2.is_active  !== undefined || ext2.state !== undefined)
       d.externalTray.active = ext2.is_active === true || ext2.state === 11;
   }
@@ -1382,37 +1386,92 @@ export function renderBambuLogInner(p) {
 
 // ── Filament edit sheet ────────────────────────────────────────────────────
 
-let _bblMatCache = null;   // loaded once via IPC, refreshed on sheet open
+let _bblMatCache = [];     // Bambu Studio's own filament profiles (../profiles.js)
+let _bblProfiles = [];     // the owner's own Bambu Studio profiles, read again at each opening
 let _bblFilEdit  = null;   // { printer, amsId, trayId }
 let _bblSelMat   = null;   // { label, tray_type, bambuID, tempMin, tempMax }
+let _bblSelVendor = '';    // the maker opened in the sheet ('' = the list of makers)
 let _bblSelColor = '#FF5722';
 
+const BBL_PROFILES = 'bambu_lab.json', BRAND_GENERIC = 65535;
+// Bambu Studio lists Fiberon's filaments under its owner, Polymaker.
+const BBL_LISTED_UNDER = { 56780: { brand_id: 50604, brand: 'Polymaker' } };
+const BBL_OTHER_MAKER = 2;   // listed after Bambu Lab (0) and Generic (1)
 async function _bblLoadMaterials() {
-  if (_bblMatCache) return _bblMatCache;
-  try {
-    const mats = await window.electronAPI?.db?.getBambuMaterials?.();
-    _bblMatCache = Array.isArray(mats) ? mats : [];
-  } catch (e) {
-    console.warn('[BBL] Could not load materials:', e);
-    _bblMatCache = [];
-  }
-  return _bblMatCache;
+  const rank = p => p.brand_id === p.printer_brand_id ? 0 : p.brand_id === BRAND_GENERIC ? 1 : BBL_OTHER_MAKER;
+  _bblMatCache = (await loadProfiles(BBL_PROFILES)).map(p => ({ ...p, brand: p.brand || '', ...BBL_LISTED_UNDER[p.brand_id] }))
+    .sort((a, b) => rank(a) - rank(b) || a.brand.localeCompare(b.brand) || a.label.localeCompare(b.label))
+    .map(p => ({
+      bambuID: p.value, label: p.label, vendor: p.brand, rank: rank(p),
+      tray_type: p.value2 || p.material_type,
+      tempMin: p.nozzle_temp_min || 190, tempMax: p.nozzle_temp_max || 240,
+    }));
+  refreshProfiles(BBL_PROFILES);   // for the next opening; also looked for at each new connection
 }
 
+/* The printer keeps a profile's id only; the names are in Bambu Studio's folder on
+   this computer (services/bambuStudioProfiles.js). None in Studio Web. */
+async function _bblLoadProfiles() {
+  try { _bblProfiles = await window.bambulab?.studioProfiles?.() || []; }
+  catch (e) { console.warn('[BBL] Could not read the Bambu Studio profiles:', e); _bblProfiles = []; }
+}
+
+// The makers and their filaments, the owner's own profiles filed under theirs as in Bambu Studio
+// ("SUNLU" and "Sunlu" are one maker): Bambu Lab, Generic, then the others by name.
+let _bblMakers = new Map();
+function _bblGroupByMaker() {
+  const key = m => m.vendor.toLowerCase(), byName = (a, b) => a.localeCompare(b);
+  const makers = new Map();
+  for (const m of [..._bblMatCache, ..._bblProfiles]) {
+    if (!makers.has(key(m))) makers.set(key(m), { name: m.vendor, rank: m.rank ?? BBL_OTHER_MAKER, rows: [] });
+    makers.get(key(m)).rows.push(m);
+  }
+  _bblMakers = new Map([...makers.values()].sort((a, b) => a.rank - b.rank || byName(a.name, b.name))
+    .map(k => [k.name, k.rows.sort((a, b) => byName(a.label, b.label))]));
+}
+const _bblVendors = () => [..._bblMakers.keys()];
+const _bblOfVendor = v => _bblMakers.get(v) || [];
+
+function _bblRenderVendorList() {
+  return _bblVendors().map(v => {
+    const inUse = _bblOfVendor(v).some(m => m.bambuID === _bblSelMat?.bambuID);
+    return `<button type="button" class="sfe-fil-row${inUse ? ' is-selected' : ''}" data-bbl-vendor="${ctx.esc(v)}">
+      <span class="sfe-fil-row-text">${ctx.esc(v)}</span>
+      <span class="icon icon-chevron-r icon-13"></span>
+    </button>`;
+  }).join('');
+}
+
+// The opened maker's filaments. A search from the list of makers goes through all of them, each one named.
 function _bblRenderMaterialList(filter) {
-  const mats = _bblMatCache || [];
   const q = (filter || '').trim().toLowerCase();
-  const list = q ? mats.filter(m => m.label.toLowerCase().includes(q)) : mats;
-  if (!list.length) return `<div class="sfe-fil-empty">${ctx.esc(ctx.t('noMatch') || 'No match')}</div>`;
-  return list.map(m => {
+  if (!q && !_bblSelVendor) return _bblRenderVendorList();
+  const found = (_bblSelVendor ? [_bblSelVendor] : _bblVendors())
+    .map(v => [v, _bblOfVendor(v).filter(m => m.label.toLowerCase().includes(q))]).filter(([, rows]) => rows.length);
+  if (!found.length) return `<div class="sfe-fil-empty">${ctx.esc(ctx.t('noMatch') || 'No match')}</div>`;
+  const row = m => {
     const isSel = _bblSelMat?.bambuID === m.bambuID;
     const tempHint = `<span class="sfe-fil-row-temp">${m.tempMin}–${m.tempMax}°</span>`;
-    return `<button type="button" class="sfe-fil-row${isSel ? ' is-selected' : ''}" data-bbl-mat='${JSON.stringify({label:m.label,tray_type:m.tray_type,bambuID:m.bambuID,tempMin:m.tempMin,tempMax:m.tempMax})}'>
+    return `<button type="button" class="sfe-fil-row${isSel ? ' is-selected' : ''}" data-bbl-mat="${ctx.esc(JSON.stringify({label:m.label,tray_type:m.tray_type,bambuID:m.bambuID,tempMin:m.tempMin,tempMax:m.tempMax}))}">
       <span class="sfe-fil-row-text">${ctx.esc(m.label)}</span>
       ${tempHint}
       ${isSel ? `<span class="sfe-fil-row-check">✓</span>` : ''}
     </button>`;
-  }).join('');
+  };
+  return found.map(([v, rows]) => (!_bblSelVendor ? `<div class="sfe-fil-group">${ctx.esc(v)}</div>` : '') + rows.map(row).join('')).join('');
+}
+
+// One list at a time: '' = the makers, else that maker's filaments.
+function _bblShowVendor(v) {
+  _bblSelVendor = v;
+  const search = $('bblMatSearch'); if (search) search.value = '';
+  const title = $('bblFilamentTitle'); if (title) title.textContent = v || ctx.t('snapFilSelectFilament');
+  $('bblFilamentSheet')?.classList.toggle('sfe-sheet--in-vendor', !!v);
+  const list = $('bblMaterialList');
+  if (!list) return;
+  list.innerHTML = _bblRenderMaterialList('');
+  list.scrollTop = 0;
+  if (v) list.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
 }
 
 function _bblRenderColorGrid(currentColor) {
@@ -1500,9 +1559,7 @@ function _bblCloseColorSheet() {
   $('bblColorSheet')?.setAttribute('aria-hidden', 'true');
 }
 function _bblOpenFilamentSheet() {
-  const search = $('bblMatSearch'); if (search) search.value = '';
-  const matList = $('bblMaterialList');
-  if (matList) matList.innerHTML = _bblRenderMaterialList('');
+  _bblShowVendor('');
   $('bblFilamentSheet')?.classList.add('open');
   $('bblFilamentSheet')?.setAttribute('aria-hidden', 'false');
 }
@@ -1532,13 +1589,14 @@ export async function openBambuFilamentEdit(printer, amsId, trayId) {
   const hex6 = String(existingTray?.color || '').replace(/^#/, '').slice(0, 6);
   _bblSelColor = /^[0-9a-fA-F]{6}$/.test(hex6) ? '#' + hex6.toUpperCase() : '#FF5722';
 
-  await _bblLoadMaterials();
+  await Promise.all([_bblLoadMaterials(), _bblLoadProfiles()]);
+  _bblGroupByMaker();
 
-  // Pre-select material by tray_type match
-  const trayType = existingTray?.type || '';
-  _bblSelMat = (_bblMatCache || []).find(m => m.label === trayType)
-            || (_bblMatCache || []).find(m => m.tray_type === trayType)
-            || _bblMatCache?.[0]
+  // Pre-select the profile the machine names, else the generic one of its material
+  const id = existingTray?.profileId, trayType = existingTray?.type || 'PLA', mats = _bblMatCache;
+  _bblSelMat = (id && [..._bblProfiles, ...mats].find(m => m.bambuID === id))
+            || mats.find(m => m.label === `Generic ${trayType}`)
+            || mats.find(m => m.tray_type === trayType)
             || null;
 
   _bblCloseColorSheet();
@@ -1569,7 +1627,7 @@ $('bblSpoolTrigger')?.addEventListener('click', _bblPickSpool);
 
 $('bblColorBack')?.addEventListener('click', () => { _bblUpdateSummary(); _bblCloseColorSheet(); });
 $('bblColorClose')?.addEventListener('click', () => { _bblUpdateSummary(); _bblCloseColorSheet(); });
-$('bblFilamentBack')?.addEventListener('click', () => { _bblUpdateSummary(); _bblCloseFilamentSheet(); });
+$('bblFilamentBack')?.addEventListener('click', () => _bblShowVendor(''));
 $('bblFilamentClose')?.addEventListener('click', () => { _bblUpdateSummary(); _bblCloseFilamentSheet(); });
 
 $('bblColorGrid')?.addEventListener('click', e => {
@@ -1599,6 +1657,8 @@ $('bblColorInput')?.addEventListener('input', e => {
 });
 
 $('bblMaterialList')?.addEventListener('click', e => {
+  const vendor = e.target.closest('[data-bbl-vendor]');
+  if (vendor) { _bblShowVendor(vendor.dataset.bblVendor); return; }
   const row = e.target.closest('[data-bbl-mat]');
   if (!row) return;
   try { _bblSelMat = JSON.parse(row.dataset.bblMat); } catch (_) { return; }

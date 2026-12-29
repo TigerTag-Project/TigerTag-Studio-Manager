@@ -193,7 +193,11 @@ Envoyé après lecture d'un tag NFC pour enregistrer la couleur et le type de fi
 | `nozzle_temp_min` | int | Température minimale buse (°C) |
 | `nozzle_temp_max` | int | Température maximale buse (°C) |
 | `tray_type` | string | Type de filament Bambu (ex. `"PLA"`, `"PETG"`, `"ABS"`, `"PLA-CF"`) |
-| `tray_info_idx` | string | Identifiant interne Bambu du matériau (ex. `"GFA00"`) |
+| `tray_info_idx` | string | Identifiant du profil : Bambu ou générique (`"GF…"`, ex. `"GFA00"`), ou profil personnel (`"P"` + 7 hexadécimaux) |
+
+**Profil personnel** : la machine accepte l'identifiant d'un profil créé dans Bambu Studio et le garde tel quel, sans connaître son nom ; Bambu Studio y reconnaît le profil (vérifié sur une X1C en LAN). Le nom est dans les fichiers de Bambu Studio, `<données d'application>/BambuStudio/user/<compte>/filament/base/*.json` (`filament_id`, `name`, `filament_vendor`, `filament_type`, `nozzle_temperature_range_low` / `_high`), un fichier par modèle et par buse. `services/bambuStudioProfiles.js` les lit, la feuille « Modifier le filament » les range sous leur marque (`filament_vendor`, sans tenir compte des majuscules), avec les autres. Un profil bâti sur un profil Bambu n'a pas d'identifiant à lui : il n'est pas listé.
+
+**Profils de Bambu Studio** : la même feuille propose la liste de Bambu Studio lui-même, et non la liste des matières TigerTag : d'abord les marques (Bambu Lab, Generic, Polymaker, eSUN…), puis les filaments de la marque ouverte ; une recherche faite depuis les marques porte sur toutes. Elle est gérée dans le Manager (Printer profiles) et publiée sur GitHub (TigerTag-RFID-Guide, `database/printer_profiles/`) ; `renderer/printers/profiles.js` garde la dernière copie reçue, `assets/db/tigertag/printer_profiles/bambu_lab.json` sert hors ligne. `scripts/bambu-filament-profiles.mjs` liste ce que Bambu Studio a de plus ou de différent. `tray_type` d'un support PLA ou PA : `"PLA-S"`, `"PA-S"`, comme l'envoie Bambu Studio.
 
 **Bobine externe** :
 ```json
@@ -532,6 +536,7 @@ Logique de priorité : `gcode_state` > `print_type` > `state` > `status` > `upgr
 | `id` | string/int | Index du slot dans ce module (0-based) |
 | `tray_color` | string | Couleur RRGGBBAA hex (ex. `"FF0000FF"`) |
 | `tray_type` | string | Type de filament (`"PLA"`, `"PETG"`, `"ABS"`, etc.) |
+| `tray_info_idx` | string | Identifiant du profil (voir §5.4) |
 | `tray_sub_brands` | string | Sous-marque |
 | `is_active` | bool | `true` si ce slot est actif/en cours d'utilisation |
 | `state` | int | `11` = actif/en cours, `0` = inactif, `2` = chargé non actif |
