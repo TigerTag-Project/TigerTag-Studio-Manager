@@ -107,3 +107,19 @@ test('Creality: modifyMaterial on the CFS and on the external holder, read back 
     assert.equal(b.find(x => x.id === 0).materials[0].color, '#0ff9933');
   } finally { ws.close(); face.close(); m.dispose(); }
 });
+
+test('Creality CFS: a profile of its library is kept, an unknown one is reset; temperatures need a decimal point', async () => {
+  const m = machine('creality');
+  const face = await require('../services/demo/faces/creality.js').start({ machine: m, address: '127.0.0.1', library, record: { cameraUrl: 'http://127.0.0.1:18080/' } });
+  const ws = new WebSocket('ws://127.0.0.1:9999');
+  try {
+    await new Promise((res, rej) => { ws.once('open', res); ws.once('error', rej); });
+    const reply = (text, key) => new Promise(r => { const on = raw => { const o = JSON.parse(String(raw)); if (key in o) { ws.off('message', on); r(o[key]); } }; ws.on('message', on); ws.send(text); });
+    assert.equal((await reply('{"method":"get","params":{"reqMaterials":1}}', 'retMaterials')).length, 18);
+    const slot = async (vendor, name, min) => (await reply(`{"method":"set","params":{"modifyMaterial":{"id":2,"boxId":1,"rfid":"00003","type":"PETG","vendor":"${vendor}","name":"${name}","color":"#0009639","minTemp":${min},"maxTemp":270.0,"pressure":0.04}}}`, 'boxsInfo')).materialBoxs[1].materials[2];
+    const kept = await slot('Generic', 'Generic PETG', '230.0');
+    assert.deepEqual([kept.rfid, kept.minTemp, kept.maxTemp], ['00003', 230, 270]);
+    const reset = await slot('R3D', 'R3D PETG', '230');
+    assert.deepEqual([reset.rfid, reset.minTemp, reset.maxTemp], ['0', 0, 270]);
+  } finally { ws.close(); face.close(); m.dispose(); }
+});

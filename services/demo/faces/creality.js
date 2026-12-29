@@ -25,6 +25,21 @@ const CUBES = [0, 1, 2, 3].map(i => {
   const cx = BED / 2 + (i % 2 ? 14 : -14), cy = BED / 2 + (i < 2 ? 14 : -14);
   return { name: `CUBE_ID_${i}_COPY_0`, center: [cx, cy], polygon: [[cx - 13, cy - 13], [cx + 13, cy - 13], [cx + 13, cy + 13], [cx - 13, cy + 13], [cx - 13, cy - 13]] };
 });
+// The material profiles of a real Ender-3 V4 (`reqMaterials`), in its own spelling ("meterialType").
+const MATERIALS = [
+  ['01001', 'Creality', 'PLA', 'Hyper PLA'], ['02001', 'Creality', 'PLA-CF', 'Hyper PLA-CF'], ['06002', 'Creality', 'PETG', 'Hyper PETG'],
+  ['03001', 'Creality', 'ABS', 'Hyper ABS'], ['04001', 'Creality', 'PLA', 'CR-PLA'], ['05001', 'Creality', 'PLA', 'CR-Silk'],
+  ['06001', 'Creality', 'PETG', 'CR-PETG'], ['07001', 'Creality', 'ABS', 'CR-ABS'], ['00001', 'Generic', 'PLA', 'Generic PLA'],
+  ['00002', 'Generic', 'PLA', 'Generic PLA-Silk'], ['00003', 'Generic', 'PETG', 'Generic PETG'], ['00004', 'Generic', 'ABS', 'Generic ABS'],
+  ['00005', 'Generic', 'TPU', 'Generic TPU'], ['00006', 'Generic', 'PLA-CF', 'Generic PLA-CF'], ['08001', 'Creality', 'PLA', 'Ender-PLA'],
+  ['10001', 'Creality', 'TPU', 'HP-TPU'], ['14001', 'Creality', 'PLA', 'CR-PLA Matte'], ['01601', 'Creality', 'PLA', 'Soleyin Ultra PLA'],
+].map(([id, brand, meterialType, name]) => ({ base: { id, brand, name, meterialType } }));
+/** What the firmware keeps of a modifyMaterial (PROTOCOL.md §6): the id only when brand + type + name are one of its profiles, a temperature only when written with a decimal point. */
+function keptMaterial(mm, text) {
+  const known = MATERIALS.some(({ base: b }) => b.id === mm.rfid && b.brand === mm.vendor && b.meterialType === mm.type && b.name === mm.name);
+  const temp = key => (new RegExp(`"${key}":\\s*\\d+\\.\\d`).test(text) ? Number(mm[key]) : 0);
+  return { rfid: known ? mm.rfid : '0', name: mm.name || '', minTemp: temp('minTemp'), maxTemp: temp('maxTemp'), pressure: Number(mm.pressure) || 0 };
+}
 const cfsColor = c => `#0${String(c || '').replace(/^#/, '').slice(-6).toLowerCase()}`;
 
 function status(m, fans, skipped = [], pushObjects = true) {
@@ -54,13 +69,13 @@ function status(m, fans, skipped = [], pushObjects = true) {
   };
 }
 
-/** `cfs.vendor[i]` and `cfs.ext` hold what modifyMaterial last wrote (the Machine keeps material + colour of the CFS slots). */
+/** `cfs.vendor[i]`, `cfs.kept[i]` and `cfs.ext` hold what modifyMaterial last wrote (the Machine keeps material + colour of the CFS slots). */
 function boxsInfo(m, cfs) {
   return { boxsInfo: { materialBoxs: [
     // The external spool (type 1), then the CFS (type 0) — absent on a model without one.
-    { id: 0, type: 1, materials: [{ id: 0, vendor: cfs.ext.vendor, type: cfs.ext.type, color: cfs.ext.color, state: 1, selected: m.slots.length ? 0 : 1 }] },
+    { id: 0, type: 1, materials: [{ id: 0, ...cfs.ext.kept, vendor: cfs.ext.vendor, type: cfs.ext.type, color: cfs.ext.color, state: 1, selected: m.slots.length ? 0 : 1 }] },
     ...(m.slots.length ? [{ id: 1, type: 0, temp: 27, humidity: 41, materials: m.slots.map((s, i) => ({
-      id: i, vendor: s.empty ? '' : cfs.vendor[i] || 'Generic', type: s.empty ? '' : s.material, color: s.empty ? '' : cfsColor(s.color),
+      id: i, ...(s.empty ? {} : cfs.kept[i]), vendor: s.empty ? '' : cfs.vendor[i] || 'Generic', type: s.empty ? '' : s.material, color: s.empty ? '' : cfsColor(s.color),
       state: s.empty ? 0 : 1, selected: i === m.activeSlot ? 1 : 0,
     })) }] : []),
   ] } };
@@ -79,7 +94,7 @@ async function start({ machine: m, address: host, library, record = {} }) {
   // The camera port is the one the record names (8080 unless told otherwise).
   const camPort = Number(String(record.cameraUrl || '').match(/:(\d+)\//)?.[1]) || 8080;
   const fans = { case: 0, aux: 0 };
-  const cfs = { vendor: [], ext: { vendor: 'Generic', type: 'PLA', color: '#0ffffff' } };
+  const cfs = { vendor: [], kept: [], ext: { vendor: 'Generic', type: 'PLA', color: '#0ffffff' } };
   const mode = { relative: false };
   const skipped = [];                                  // names the print has dropped (EXCLUDE_OBJECT)
   const pushObjects = !record.moonrakerOnly;           // a model that only answers through Moonraker
@@ -109,6 +124,7 @@ async function start({ machine: m, address: host, library, record = {} }) {
         }
         ws.send(JSON.stringify(status(m, fans, skipped, pushObjects)));
         if (p.boxsInfo) ws.send(JSON.stringify(boxsInfo(m, cfs)));
+        if (p.reqMaterials) ws.send(JSON.stringify({ retMaterials: MATERIALS }));
         if (p.getGcodeFileInfo2 || p.reqGcodeList) ws.send(JSON.stringify(fileList(library)));
         return;
       }
@@ -127,8 +143,11 @@ async function start({ machine: m, address: host, library, record = {} }) {
         const mm = p.modifyMaterial;
         const color = `#${String(mm.color || '').replace(/^#/, '').slice(-6)}`;
         if (Number(mm.boxId) >= 1) {
-          if (m.setSlot(Number(mm.id), { material: mm.type, color, empty: false }) && mm.vendor != null) cfs.vendor[Number(mm.id)] = mm.vendor;
-        } else cfs.ext = { vendor: mm.vendor || 'Generic', type: mm.type || '', color: `#0${color.slice(1).toLowerCase()}` };
+          if (m.setSlot(Number(mm.id), { material: mm.type, color, empty: false })) {
+            if (mm.vendor != null) cfs.vendor[Number(mm.id)] = mm.vendor;
+            cfs.kept[Number(mm.id)] = keptMaterial(mm, text);
+          }
+        } else cfs.ext = { vendor: mm.vendor || 'Generic', type: mm.type || '', color: `#0${color.slice(1).toLowerCase()}`, kept: keptMaterial(mm, text) };
       }
       ws.send(JSON.stringify(status(m, fans, skipped, pushObjects)));
       if (p.modifyMaterial || p.feedInOrOut) ws.send(JSON.stringify(boxsInfo(m, cfs)));

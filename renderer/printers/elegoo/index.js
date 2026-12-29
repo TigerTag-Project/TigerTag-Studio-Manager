@@ -1667,9 +1667,8 @@ export function elegooGetTempHtml(printer) {
 
 /* #186 — the spool the owner just linked to a bay, told to the machine the way
    this brand's own filament sheet tells it: same command, same fields. `hw` is
-   the bay as the record keys it, `fil` the spool's material read from the
-   TigerTag tables ({ label, type, color "#RRGGBB", vendor, tempMin, tempMax,
-   bambuID, snapType, snapSubType }). Resolves to { ok, error }. */
+   the bay as the record keys it, `fil` what the spool says of itself, completed by the
+   material list (printers/filament.js). Resolves to { ok, error }. */
 export async function elegooWriteSlotFilament(printer, hw, fil) {
   if (sdcpIsPrinter(printer)) return { ok: false, error: "unsupported" };
   const conn = _elegooConns.get(elegooKey(printer));
@@ -1687,8 +1686,8 @@ export async function elegooWriteSlotFilament(printer, hw, fil) {
     filament_name:     fil.label,
     filament_code:     cur.code || "0x0000",
     filament_color:    fil.color.toUpperCase().slice(0, 7),
-    filament_min_temp: preset?.tempMin ?? fil.tempMin ?? 190,
-    filament_max_temp: preset?.tempMax ?? fil.tempMax ?? 230,
+    filament_min_temp: fil.tempMin,
+    filament_max_temp: fil.tempMax,
   };
   try {
     elgLogPush(conn, "→", payload, `→ method:${method} tray:${payload.tray_id}`);
