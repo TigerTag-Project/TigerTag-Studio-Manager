@@ -654,7 +654,7 @@ Two booleans on the **inventory** doc are the dedup signals — read them from t
 
 The markers live on the inventory doc, so they vanish if that doc is deleted; a **delete-then-rescan** therefore re-enters unmarked → always re-verify the `rfidList` entry's existence before creating it, so an existing `firstSeenAt`/`backup` is never overwritten.
 
-**Census** (run once per session, e.g. on the first inventory snapshot): for each physical spool whose inventory doc has no `rfidListed`, create `rfidList/{UID}` with `firstSeenAt`/`lastSeenAt = serverTimestamp` and `seenCount = 1`, and set `{ rfidListed: true, rfidBackup: false }` on the inventory doc. No `backup` here (no raw pages at snapshot time). On the first-ever run the collection is empty so a merge-create can't clobber anything.
+**Census** (run once per session, e.g. on the first inventory snapshot): for each physical spool whose inventory doc has no `rfidListed`, `get()` the `rfidList` doc; if absent create it with `firstSeenAt`/`lastSeenAt = serverTimestamp` and `seenCount = 1`. Then set `rfidListed: true` on the inventory doc (plus `rfidBackup: true` when the entry holds a backup). An existing entry is never written here: the rules refuse a changed `firstSeenAt`, and one refused entry refuses its whole batch. No `backup` here (no raw pages at snapshot time).
 
 **On physical scan** (raw pages 0x04-0x27 in hand):
 - `rfidListed && (rfidBackup || !certified)` → fully synced → do nothing.

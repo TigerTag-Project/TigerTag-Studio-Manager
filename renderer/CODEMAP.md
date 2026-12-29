@@ -287,7 +287,7 @@ Manual spool creation: full chip-schema editor with bottom-sheets. All helpers p
 
 ---
 
-## Racks + printers subscriptions (L27947-30050)
+## Racks + printers subscriptions (L27947-30250)
 | L | What | Anchors |
 |---|---|---|
 | 9219-9261 | Racks subscription | `subscribeRacks`, `unsubscribeRacks` |
