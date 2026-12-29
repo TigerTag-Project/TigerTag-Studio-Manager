@@ -147,9 +147,9 @@ renderer/
   printers/        — one folder per brand (PROTOCOL.md + index.js + add-flow.js + probe.js …)
                      plus plugins (klipper/, octoprint/: plugin.js + main.cjs) registered via
                      plugins.js, and shared: registry.js, context.js, cam_manager.js,
-                     cam-snapshot.js, modal-helpers.js, model-list.js, scan-pick.js, extra-subnets.js
+                     profiles.js, cam-snapshot.js, modal-helpers.js, model-list.js, scan-pick.js, extra-subnets.js
 services/          — tigertagDbService, MCP server + stdio bridge, NFC process, NDEF encoder (ndef.js), demo/ (printer simulator)
-assets/db/tigertag/ — reference tables id_*.json + id_catalog.json + last_update.json (db_update.py)
+assets/db/tigertag/ — reference tables id_*.json + id_catalog.json + last_update.json, printer_profiles/ (filament profiles per printer brand) (db_update.py)
 data/              — static assets fetched by the renderer
   container_spool/spools_filament.json, rack-presets.json, printers/ (model catalogues)
   whatsnew.json    — What's New, keyed by version, 12 locales
@@ -202,6 +202,7 @@ ONE `ip` field, `host` or `host:port` (the form Studio and the Tiger Touch firmw
 | `tigertag.nfc.contact` | the NFC tools' contact card as last typed `{name, phone, email, org, url}` |
 | `tigertag.label` | the label card's last choices `{template, slots, kind, note, sheet}` (`sheet`: `label` \| `a4corner` \| `a4grid`, Print / PDF) (`renderer/labels`; exports always 300 dpi, an old `dpi` is ignored) |
 | `tigertag.blePrinter` | the label printers `{name, net, templates: {modelName: templateId}}`: the default printer (used or chosen last; a print goes straight to it) — a Bluetooth name, or `net:<host>` for a Brother QL on the network, described by `net` `{host, port, model, name}` — and each printer model's roll template; older entries keyed by a Bluetooth name are still read (`renderer/labels/ble-printer.js`, `renderer/labels/ql-printer.js`) |
+| `tigertag.printerProfiles.<file>` | `{at, sha256, items}`: a printer brand's filament profiles last read from GitHub (`bambu_lab.json`), used instead of the bundled copy; the index is asked at most every 6 h (`renderer/printers/profiles.js`) |
 | `tigertag.containers` | `{at, items}`: the empty-spool list last read from the server (GitHub mirror, else the API), merged over the bundled file; used only while `CONTAINERS_FROM_SERVER` is on |
 | `tigertag.trophies.<id>` | the trophy ids already celebrated on this device for that account (`renderer/quests/trophies.js`) |
 | `tigertag.trophyAlbum.<id>` | that account's album `{at, earned: {id: {at, event, ctx}}}`: painted at once, then only trophies with a later `earnedAt` are read (+ a COUNT catches one taken back) |
