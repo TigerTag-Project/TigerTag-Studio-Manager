@@ -10,7 +10,7 @@ It is neutral and agnostic by design: TigerTag takes no side between filament br
 distributors. The protocol is open and anyone can build a different ecosystem on it; nothing in this repo is a
 prerequisite for doing so.
 
-Current version: **2.66.0** — macOS 13+ (Intel + Apple Silicon, signed & notarized), Windows, Linux.
+Current version: **2.67.0** — macOS 13+ (Intel + Apple Silicon, signed & notarized), Windows, Linux.
 
 Showcase site (12 languages, built from `site/`, deployed by `.github/workflows/pages.yml`): https://tigertag-project.github.io/TigerTag-Studio-Manager/ — downloads: https://github.com/TigerTag-Project/TigerTag-Studio-Manager/releases/latest
 
@@ -41,6 +41,8 @@ Showcase site (12 languages, built from `site/`, deployed by `.github/workflows/
 - `renderer/color-search.js` — the colour search side card (HEX / RAL / photo, CIEDE2000 ΔE), in the catalogue and the inventory views
 - `renderer/rfid_protocol/eraser/` — the NFC tools view (format, NDEF writing, Auto mode) of the new-chip card
 - `renderer/rfid_protocol/restore/` — the Restore TigerTag+ view (rewrites a chip from its `rfidList` backup)
+- `services/monitor.js` + `renderer/monitor/` — the menu bar panel (docs/MONITOR.md); its data and four commands go through `renderer/printers/status.js`
+- `renderer/printers/profiles.js` — filament profiles per printer brand, from TigerTag-RFID-Guide `database/printer_profiles/`, bundled in `assets/db/tigertag/printer_profiles/`
 - `renderer/labels/` — printed spool and filament labels: nine templates, each one SVG in printer dots (`buildLabel`), Print / PDF / PNG / SVG through `main.js` `label:render`
 - `renderer/qr-link.js` — the QR links of the TigerSystem-Docs contract (`spool-ids-and-qr-links.md`): build them and read them back offline (`qr.tigertag.io/<lang>/<spool id>`, product links `/p/<10 digit decimal id_product>`, an optional `/<lang>/` prefix); the label pill reads TigerQR (spool, no catalogue product) or TigerQR+ (catalogue product); links open a spool from Studio Web `?spool=`, `tigertag://spool/<id>` or a pasted link, and a pasted link to someone else's spool opens its product
 - `renderer/qr-scan.js` — reads a TigerQR label with the computer's camera (search bar QR button, add chooser "Add from QR code" tile): `mountQrScanner`, system `BarcodeDetector` else vendored `renderer/lib/jsqr/`; hosted by `#qrScanPanel` in `renderer/inventory.js`
@@ -131,6 +133,8 @@ users/{uid}                → { displayName, email, publicKey, privateKey, isPu
                                weight_available, container_weight, container_id, capacity,
                                updatedAt, deleted, twin_tag_uid,
                                tag_index, tag_count }   ← chip i of n (byte +39, protocol v2.2; 0 = unknown)
+                               + printLog[] (v2.67.0): the 30 newest prints charged to the spool,
+                               { at, g, printer, printerKey, file, cost }
   /telemetry/studio        → { sessionsCount, versionsUsed[], platformsUsed[], lastSeen,
                                td1sUsed, rfidReadersMax }
   /friends/{friendUid}     → { displayName, addedAt, key }
@@ -140,7 +144,7 @@ users/{uid}                → { displayName, email, publicKey, privateKey, isPu
                                buyUrl + price (HT/TTC), min stock, note, tags, favourite,
                                attachments[] (web links, tier-capped 1/2/5)
   /lists/{listId}          → user-made lists of product identities (itemKeys[]), shareable
-  /racks/{rackId}          → rack layout docs
+  /racks/{rackId}          → rack layout docs; `color` "#rrggbb" tints the card ("" = none by choice)
   /stats/current           → server-written rollup (stock value, counts) — client read-only
   /dataHistory/{autoId}    → server-written time series (≤ 1 point / 15 min) — client read-only
   /printers/{brand}/devices/{id}
@@ -338,7 +342,7 @@ All brands: printer discovery (mDNS + port scan + manual IP), camera; filament e
 npm run i18n:add -- myKey --after existingKey en="..." fr="..." de="..." es="..." it="..." zh="..." pt="..." pt-pt="..." pl="..." ru="..." nl="..."
 npm run i18n:check   # validates consistency (also runs as pre-commit hook)
 ```
-3350 keys × 12 locales as of v2.66.0
+3387 keys × 12 locales as of v2.67.0
 
 ## CSS conventions
 

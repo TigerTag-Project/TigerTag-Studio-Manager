@@ -5,6 +5,30 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
+## v2.67.0 — 2026-12-29
+
+### Added
+- **Menu bar monitor** (`docs/MONITOR.md`, `services/monitor.js`, `renderer/monitor/`): a click on the menu bar icon (Windows / Linux: notification area) opens a panel with every printer in the Tiger Touch's list row; a row opens the printer (camera picture once a second, layers, end time, chamber, slots with their linked spool). It reads one normalised snapshot and sends four commands (light, pause, resume, stop) through `printers/status.js`, over the optional brand hooks `getTemps`, `getLight`, `setLight`, `getStill`, `stopStill`; pause / resume held 1.2 s, stop 1.5 s. A gear picks the printers shown and a demo mode. Settings → "Always on": icon (on by default on macOS, off on Windows / Linux), Open at login (off), Print notifications (on). While a printer prints and the icon is there, the computer does not sleep, except on battery. Not checked: a notification from a signed build, Windows, Linux, light / pause / stop from the panel on every brand.
+- **Prints followed with the window closed**: drivers call `ctx.onPrinterData(key)` as data arrives, which feeds `printers/print-events.js` (finished / failed / problem), the system notifications and the quests' `print100` (missed before with the window closed, and always for an Elegoo CC2).
+- **Filament a print used is taken off its spool, with its cost** (PR #423 by AKurka, extended at review; refs #186). At the end of a job (finished, cancelled, failed) on a bay with a linked spool, the grams are taken off `weight_available` and logged in `printLog` on the spool doc (30 newest `{at, g, printer, printerKey, file, cost}`, mirrored on the twin), in one transaction per spool, not repeated within 15 min for the same printer + file. Sources: Klipper and Creality, the length extruded; Snapmaker, the machine's total split by active head and kept in `tigertag.printCount` through a restart; Bambu Lab LAN, the plate's planned grams per filament × the progress. Nothing usable yet: Elegoo, FlashForge, Anycubic, Prusa. "Prints" section on the spool panel and the printer's side card, "Print history" board widget (off by default). Checked on a real Snapmaker U1; Bambu Lab on demo printers only; Klipper and Creality not checked. A multicolour Bambu print stopped halfway charges every planned colour at the same percentage; a print that ends while Studio is closed is not charged.
+- **A photo-like picture for every filament without one** (`docs/SPOOL-ART.md`): path traced once (`npm run art:spools`), coloured in a worker (`renderer/spool-art.js`, `spool-art-worker.js`) in the filament's exact colours, on the empty spool it is linked to (MasterSpool, cardboard, plastic, bare coil), with its TigerTag when the spool has a chip.
+- **A colour for each rack**: field `color` ("#rrggbb", `""` = none by choice) of `users/{uid}/racks/{rackId}`, tint and border of its card, set in the rack's side card. A rack without the field gets a preset at random, the least used first, saved once after asking the server (`_colorPlainRacks`, `randomRackColor`).
+- **The air in an AMS, CFS or ACE**: temperature and humidity pills beside the unit's name, in the Storage view and on the printers board (`climate` in `getUnits`, `_unitClimateHtml`). Anycubic ACE: temperature only.
+- **What is left on each spool**: a gauge under its picture in the racks (picture view) and in machine bays (`_spoolGaugeHtml`).
+- **Bambu Lab: a bay's filament is picked from Bambu Studio's list, by brand**, the owner's own Bambu Studio profiles included (`services/bambuStudioProfiles.js`, read-only, desktop app only). The list is published in TigerTag-RFID-Guide `database/printer_profiles/`, read at most every 6 h (`renderer/printers/profiles.js`), bundled for offline use. The sheet opens on the profile the printer names. `db.getBambuMaterials` removed.
+- Demo printers: path-traced camera videos (`scripts/demo-render/`), Bambu Lab reports shaped like the real ones (partial on P1 / A1, whole on X1 / H2).
+
+### Changed
+- `db_update.py` also refreshes `assets/db/tigertag/printer_profiles/`. Bundled catalogue: 33,577 products.
+
+### Fixed
+- **Spools disappearing after a refused write**: the chip census rewrote `firstSeenAt` of chips already listed, which the rules refuse for the whole batch; the rollback made those spools leave the delta query and they were read as deleted. `_listenSynced` now asks the server before dropping a document, and the census only creates missing entries. Nothing was deleted on the server.
+- **A filament sent to a printer uses its own temperatures and profile first** (`spoolFilament`, `renderer/printers/filament.js`): the generic material only fills what is missing, for the six brands that take a filament; nozzle temperatures go as a whole range. Creality: the filament's own profile id, then its brand's, then the generic one of its material, instead of `0` (`resolveCrealityMaterial`). Checked on a real Bambu Lab X1C, the other brands on demo printers.
+- **Stopping a print from the side panel is held 1.5 s** on Bambu Lab, Anycubic, FlashForge and Snapmaker (#457); one click ended the print (`data-print-stop`).
+- **Letting go of a held button always cancels it**, even when a printer's report redraws the card during the hold (`setupHoldToConfirm`).
+- **Snapmaker: Stop on the printers board** sent a command Moonraker does not have; it now sends `cancel`.
+- **Bambu Lab, China mainland: the SMS login code** is asked on `api.bambulab.cn` (PR #462 by AABBDZSEV, refs #187). Not yet confirmed on a real China account.
+
 ## v2.66.0 — 2026-12-13
 
 ### Added

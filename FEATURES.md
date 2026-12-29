@@ -1,11 +1,13 @@
 # Tiger Studio Manager — Feature Catalogue
 
-Tiger Studio Manager is the Electron desktop companion to the TigerTag ecosystem: a filament-inventory manager built around RFID/NFC-tagged spools ("TigerTag" chips), a fully-digital "TigerData" tier (and its catalogue-identified "TigerData+" rung), live 3D-printer integration across seven brands plus Klipper and OctoPrint, physical storage/rack management, a Firebase-backed social layer (friends, shareable wishlists, public profiles), and companion hardware (TD1S color sensor, TigerScale, TigerSpool printer reader, TigerPOD dual-reader stand). This document catalogues every **shipped** feature, grouped by domain, current as of **v2.66.0**. Per-version release detail lives in `CHANGELOG.md`; forward-looking / in-progress work lives in `ROADMAP.md`.
+Tiger Studio Manager is the Electron desktop companion to the TigerTag ecosystem: a filament-inventory manager built around RFID/NFC-tagged spools ("TigerTag" chips), a fully-digital "TigerData" tier (and its catalogue-identified "TigerData+" rung), live 3D-printer integration across seven brands plus Klipper and OctoPrint, physical storage/rack management, a Firebase-backed social layer (friends, shareable wishlists, public profiles), and companion hardware (TD1S color sensor, TigerScale, TigerSpool printer reader, TigerPOD dual-reader stand). This document catalogues every **shipped** feature, grouped by domain, current as of **v2.67.0**. Per-version release detail lives in `CHANGELOG.md`; forward-looking / in-progress work lives in `ROADMAP.md`.
 
 ---
 
 ## Inventory & spools
 
+- **Print consumption** — when a print ends, the grams it used come off the spool linked to that slot, with their cost, and are kept in a "Prints" history on the spool and the printer; Snapmaker, Bambu Lab (LAN), Creality, Klipper; contributed by AKurka (v2.67.0).
+- **Remaining-filament gauge** — a small bar under each spool's picture, on the racks (picture view) and in machine bays (v2.67.0).
 - **Spool pictures** — a filament without a photo is shown as a photo-like spool in its exact colours (bicolour, tricolour, gradient, rainbow, silk, matt, glitter included), on the empty spool it is linked to: cardboard, plastic, a clear MasterSpool with the filament showing through, or the bare coil when it has none; its TigerTag shows too, glued on the flange or held inside a MasterSpool (v2.66.1).
 - **Refill tag** — refill spools (`info1`) wear a green Refill pill on cards, thumbnails, the spool detail and the catalogue product card (v2.37.0); the catalogue grid and list show it before the card opens, and badges sit in the same corners on every illustration (v2.52.0).
 - Real-time Firestore sync of the inventory — table view + grid view, column sort, full-text search (v1.0+).
@@ -222,6 +224,7 @@ Tiger Studio Manager is the Electron desktop companion to the TigerTag ecosystem
 
 ## Storage / Racks
 
+- **Rack colours** — each rack's card wears its own colour: given at random (the least used first), changed in the rack's edit card to a preset, a custom colour or none (v2.67.0).
 - Rack create/edit as a right side-card in three numbered steps — identity, layout (− / + steppers), and a live preview grid that shows an existing rack's real contents (v1.4+ as a modal with presets; side-card + presets removed + preview v2.12.0).
 - **Named rows and columns** — "Name the rows and columns" in a rack's edit card (6 / 4 characters); the names replace the letters and numbers in the Storage view, the spool's storage line, the .xlsx export and the TigerScale card, without moving a spool (v2.64.0).
 - Optional rack subtitle — a second descriptive line under the rack name (v2.12.0).
@@ -240,6 +243,10 @@ Tiger Studio Manager is the Electron desktop companion to the TigerTag ecosystem
 
 ## 3D printer integration
 
+- **Menu bar monitor** — a panel in the macOS menu bar (Windows / Linux: notification area, off by default) with every printer's progress, temperatures, light, pause and stop; a row opens the camera picture and the filaments (v2.67.0).
+- **Print notifications** — a system notification when a print ends, fails or needs attention, even with the window closed (v2.67.0).
+- **Unit climate** — temperature and humidity of an AMS or CFS, temperature of an ACE, beside the unit's name (v2.67.0).
+- **Bambu Studio's filament list** — a Bambu Lab slot is edited from Bambu Studio's own profiles, brand first, the user's personal profiles included; the list refreshes itself from GitHub (v2.67.0).
 Live integrations across seven brands, each with real-time temperatures, per-slot filament, active print job data, and (where hardware supports it) a camera feed and machine controls:
 
 - **Bambu Lab** — LAN (MQTTS 8883 TLS) **and cloud**: sign in with a Bambu account and every printer on it is offered with its picture, ticked one or several at a time, arriving with the LAN access code the cloud hands over; cloud machines report from anywhere and learn their own address from telemetry, so their camera starts unattended on the same network (cloud v2.26.0; **China-mainland accounts, phone-number sign-in by SMS** v2.29.0). Job/temp/AMS cards, camera (JPEG-TCP + RTSP by model), full machine controls over LAN (jog/home/light/fans/speed/heated chamber where supported), print-plate thumbnails via FTPS+3mf extraction, H2-series dual-nozzle display (v1.6.0; full controls v1.10.7; thumbnails v2.1.0). A CLOUD connection is read-only — the machine accepts no command but its light, so only that one is offered (v2.27.3).

@@ -17295,5 +17295,351 @@
         }
       }
     ]
+  },
+  "2.67.0": {
+    "date": "2026-12-29",
+    "items": [
+      {
+        "icon": "printer",
+        "title": {
+          "en": "Your printers, up in the menu bar",
+          "fr": "Tes imprimantes, là-haut dans la barre des menus",
+          "de": "Deine Drucker, oben in der Menüleiste",
+          "es": "Tus impresoras, arriba en la barra de menús",
+          "it": "Le tue stampanti, lassù nella barra dei menu",
+          "zh": "打印机就在菜单栏里",
+          "pt": "Suas impressoras, lá em cima na barra de menus",
+          "pt-pt": "As tuas impressoras, lá em cima na barra de menus",
+          "pl": "Twoje drukarki na pasku menu",
+          "ru": "Ваши принтеры в строке меню",
+          "nl": "Je printers, boven in de menubalk",
+          "tr": "Yazıcıların menü çubuğunda"
+        },
+        "body": {
+          "en": "Click the tiger: progress, time left, temperatures, light, pause and stop, for every printer. On Windows and Linux, switch it on in the settings, under \"Always on\".",
+          "fr": "Clique sur le tigre : avancement, temps restant, températures, lumière, pause et stop, pour chaque imprimante. Sous Windows et Linux, active-le dans les réglages, « Toujours actif ».",
+          "de": "Klick auf den Tiger: Fortschritt, Restzeit, Temperaturen, Licht, Pause und Stopp, für jeden Drucker. Unter Windows und Linux schaltest du ihn in den Einstellungen ein.",
+          "es": "Haz clic en el tigre: progreso, tiempo restante, temperaturas, luz, pausa y parada de cada impresora. En Windows y Linux, actívalo en los ajustes.",
+          "it": "Clicca sulla tigre: avanzamento, tempo rimasto, temperature, luce, pausa e stop, per ogni stampante. Su Windows e Linux attivala nelle impostazioni.",
+          "zh": "点一下老虎：每台打印机的进度、剩余时间、温度、灯光、暂停和停止都在这里。Windows 和 Linux 上请在设置里打开。",
+          "pt": "Clique no tigre: progresso, tempo restante, temperaturas, luz, pausa e parada de cada impressora. No Windows e no Linux, ative nas configurações.",
+          "pt-pt": "Clica no tigre: progresso, tempo restante, temperaturas, luz, pausa e paragem de cada impressora. No Windows e no Linux, ativa-o nas definições.",
+          "pl": "Kliknij tygrysa: postęp, pozostały czas, temperatury, światło, pauza i stop dla każdej drukarki. W Windows i Linuxie włącz go w ustawieniach.",
+          "ru": "Щёлкните тигра: ход печати, оставшееся время, температуры, свет, пауза и стоп для каждого принтера. В Windows и Linux включите его в настройках.",
+          "nl": "Klik op de tijger: voortgang, resterende tijd, temperaturen, licht, pauze en stop, voor elke printer. Op Windows en Linux zet je hem aan in de instellingen.",
+          "tr": "Kaplana tıkla: her yazıcının ilerlemesi, kalan süresi, sıcaklıkları, ışığı, duraklat ve durdur. Windows ve Linux'ta ayarlardan aç."
+        }
+      },
+      {
+        "icon": "bell",
+        "title": {
+          "en": "A nudge when the print is done",
+          "fr": "Un petit signe quand l'impression est finie",
+          "de": "Ein Stups, wenn der Druck fertig ist",
+          "es": "Un aviso cuando la impresión termina",
+          "it": "Un cenno quando la stampa è finita",
+          "zh": "打印完成，叫你一声",
+          "pt": "Um toque quando a impressão termina",
+          "pt-pt": "Um toque quando a impressão acaba",
+          "pl": "Szturchnięcie, gdy wydruk gotowy",
+          "ru": "Сигнал, когда печать закончена",
+          "nl": "Een seintje als de print klaar is",
+          "tr": "Baskı bitince bir dürtme"
+        },
+        "body": {
+          "en": "Finished, failed, or asking for you: Studio tells you, even with its window closed. You can stop walking to the printer every ten minutes.",
+          "fr": "Finie, ratée, ou elle t'appelle : Studio te prévient, même fenêtre fermée. Tu peux arrêter d'aller voir l'imprimante toutes les dix minutes.",
+          "de": "Fertig, misslungen oder sie braucht dich: Studio sagt Bescheid, auch bei geschlossenem Fenster. Der Kontrollgang alle zehn Minuten entfällt.",
+          "es": "Terminada, fallida o te necesita: Studio te avisa, incluso con la ventana cerrada. Ya no hace falta ir a mirar cada diez minutos.",
+          "it": "Finita, fallita o ha bisogno di te: Studio ti avvisa, anche a finestra chiusa. Puoi smettere di andare a controllare ogni dieci minuti.",
+          "zh": "完成了、失败了，或者需要你：窗口关着 Studio 也会告诉你。不用每十分钟跑去看一次了。",
+          "pt": "Terminou, falhou ou precisa de você: o Studio avisa, mesmo com a janela fechada. Dá para parar de ir olhar a cada dez minutos.",
+          "pt-pt": "Acabou, falhou ou precisa de ti: o Studio avisa, mesmo com a janela fechada. Podes deixar de ir espreitar de dez em dez minutos.",
+          "pl": "Gotowe, nieudane albo cię woła: Studio da znać, nawet przy zamkniętym oknie. Koniec spacerów do drukarki co dziesięć minut.",
+          "ru": "Готово, не вышло или нужна ваша помощь: Studio сообщит, даже если окно закрыто. Можно не ходить к принтеру каждые десять минут.",
+          "nl": "Klaar, mislukt of hij heeft je nodig: Studio meldt het, ook met het venster dicht. Je hoeft niet meer elke tien minuten te gaan kijken.",
+          "tr": "Bitti, bozuldu ya da seni çağırıyor: pencere kapalıyken bile Studio haber verir. On dakikada bir yazıcıya bakmaya gitmene gerek yok."
+        }
+      },
+      {
+        "icon": "scale",
+        "title": {
+          "en": "Your prints weigh themselves",
+          "fr": "Tes impressions se pèsent toutes seules",
+          "de": "Deine Drucke wiegen sich selbst",
+          "es": "Tus impresiones se pesan solas",
+          "it": "Le tue stampe si pesano da sole",
+          "zh": "打印用了多少，自动扣",
+          "pt": "Suas impressões se pesam sozinhas",
+          "pt-pt": "As tuas impressões pesam-se sozinhas",
+          "pl": "Twoje wydruki ważą się same",
+          "ru": "Ваша печать взвешивает себя сама",
+          "nl": "Je prints wegen zichzelf",
+          "tr": "Baskıların kendini tartıyor"
+        },
+        "body": {
+          "en": "Link a spool to its printer slot: when the print ends, the filament it used comes off the spool, with what it cost. For Snapmaker, Bambu Lab on your local network, Creality and Klipper. Thanks to AKurka.",
+          "fr": "Associe une bobine à son slot : à la fin de l'impression, le filament utilisé est retiré de la bobine, avec ce qu'il a coûté. Pour Snapmaker, Bambu Lab en réseau local, Creality et Klipper. Merci à AKurka.",
+          "de": "Verknüpfe eine Spule mit ihrem Slot: Nach dem Druck wird das verbrauchte Filament abgezogen, samt Kosten. Für Snapmaker, Bambu Lab im lokalen Netz, Creality und Klipper. Danke an AKurka.",
+          "es": "Vincula una bobina a su slot: al terminar, el filamento usado se descuenta de la bobina, con lo que ha costado. Para Snapmaker, Bambu Lab en red local, Creality y Klipper. Gracias a AKurka.",
+          "it": "Collega una bobina al suo slot: a fine stampa il filamento usato viene tolto dalla bobina, con il suo costo. Per Snapmaker, Bambu Lab in rete locale, Creality e Klipper. Grazie ad AKurka.",
+          "zh": "把耗材关联到槽位：打印结束后，用掉的耗材会从这卷里扣除，并显示花费。支持 Snapmaker、局域网 Bambu Lab、Creality 和 Klipper。感谢 AKurka。",
+          "pt": "Vincule uma bobina ao slot: no fim da impressão, o filamento usado sai da bobina, com o custo. Para Snapmaker, Bambu Lab na rede local, Creality e Klipper. Valeu, AKurka.",
+          "pt-pt": "Associa uma bobina ao seu slot: no fim da impressão, o filamento usado é descontado da bobina, com o custo. Para Snapmaker, Bambu Lab na rede local, Creality e Klipper. Obrigado a AKurka.",
+          "pl": "Połącz szpulę ze slotem: po wydruku zużyty filament znika ze stanu szpuli, razem z kosztem. Dla Snapmakera, Bambu Lab w sieci lokalnej, Creality i Klippera. Dzięki, AKurka.",
+          "ru": "Свяжите катушку со слотом: после печати израсходованный филамент списывается с катушки вместе со стоимостью. Для Snapmaker, Bambu Lab в локальной сети, Creality и Klipper. Спасибо AKurka.",
+          "nl": "Koppel een spoel aan zijn slot: na de print gaat het gebruikte filament van de spoel af, met wat het kostte. Voor Snapmaker, Bambu Lab op je lokale netwerk, Creality en Klipper. Dank aan AKurka.",
+          "tr": "Makarayı slotuna bağla: baskı bitince harcanan filament, maliyetiyle birlikte makaradan düşer. Snapmaker, yerel ağdaki Bambu Lab, Creality ve Klipper için. Teşekkürler AKurka."
+        }
+      },
+      {
+        "icon": "image",
+        "title": {
+          "en": "No photo? It gets a portrait",
+          "fr": "Pas de photo ? Elle a droit à son portrait",
+          "de": "Kein Foto? Dann gibt's ein Porträt",
+          "es": "¿Sin foto? Se lleva un retrato",
+          "it": "Niente foto? Ecco il ritratto",
+          "zh": "没有照片？给它画一张",
+          "pt": "Sem foto? Ganha um retrato",
+          "pt-pt": "Sem foto? Tem direito a um retrato",
+          "pl": "Brak zdjęcia? Będzie portret",
+          "ru": "Нет фото? Будет портрет",
+          "nl": "Geen foto? Dan een portret",
+          "tr": "Fotoğrafı yok mu? Portresi var"
+        },
+        "body": {
+          "en": "Every filament without a picture now looks like a real spool, in its exact colours, on its own MasterSpool, cardboard or plastic spool. Rainbow and glitter included.",
+          "fr": "Chaque filament sans image ressemble maintenant à une vraie bobine, dans ses couleurs exactes, sur sa MasterSpool, sa bobine carton ou plastique. Arc-en-ciel et paillettes compris.",
+          "de": "Jedes Filament ohne Bild sieht jetzt aus wie eine echte Spule, in seinen genauen Farben, auf MasterSpool, Karton oder Kunststoff. Regenbogen und Glitzer inklusive.",
+          "es": "Cada filamento sin imagen parece ahora una bobina de verdad, en sus colores exactos, en su MasterSpool, cartón o plástico. Arcoíris y purpurina incluidos.",
+          "it": "Ogni filamento senza immagine ora sembra una bobina vera, nei suoi colori esatti, su MasterSpool, cartone o plastica. Arcobaleno e glitter compresi.",
+          "zh": "没有图片的耗材现在看起来就像真的一卷：颜色准确，配上它的 MasterSpool、纸盘或塑料盘。彩虹和闪粉也有。",
+          "pt": "Todo filamento sem imagem agora parece uma bobina de verdade, nas cores exatas, na sua MasterSpool, papelão ou plástico. Arco-íris e glitter inclusos.",
+          "pt-pt": "Cada filamento sem imagem parece agora uma bobina a sério, nas cores exatas, na sua MasterSpool, cartão ou plástico. Arco-íris e brilhantes incluídos.",
+          "pl": "Każdy filament bez zdjęcia wygląda teraz jak prawdziwa szpula, w dokładnych kolorach, na MasterSpoolu, kartonie lub plastiku. Tęcza i brokat też.",
+          "ru": "Каждый филамент без фото теперь выглядит как настоящая катушка: точные цвета, MasterSpool, картон или пластик. Радуга и блёстки тоже.",
+          "nl": "Elk filament zonder foto ziet er nu uit als een echte spoel, in zijn exacte kleuren, op MasterSpool, karton of plastic. Regenboog en glitter inbegrepen.",
+          "tr": "Resmi olmayan her filament artık gerçek bir makara gibi: tam renginde, MasterSpool, karton ya da plastik makarasında. Gökkuşağı ve sim dahil."
+        }
+      },
+      {
+        "icon": "rack-grid",
+        "title": {
+          "en": "Racks in colour",
+          "fr": "Des rangements en couleur",
+          "de": "Regale in Farbe",
+          "es": "Estanterías a color",
+          "it": "Scaffali a colori",
+          "zh": "彩色货架",
+          "pt": "Estantes coloridas",
+          "pt-pt": "Estantes a cores",
+          "pl": "Regały w kolorze",
+          "ru": "Стеллажи в цвете",
+          "nl": "Rekken in kleur",
+          "tr": "Renkli raflar"
+        },
+        "body": {
+          "en": "Each rack now wears its own colour, so you head for the right one. Not a fan of yours? Change it when you edit the rack.",
+          "fr": "Chaque rangement porte maintenant sa couleur : tu vas droit vers le bon. Elle ne te plaît pas ? Change-la en modifiant le rangement.",
+          "de": "Jedes Regal trägt jetzt seine eigene Farbe, du findest das richtige sofort. Gefällt sie dir nicht? Beim Bearbeiten des Regals änderst du sie.",
+          "es": "Cada estantería lleva ahora su color y vas directo a la buena. ¿No te gusta? Cámbialo al editar la estantería.",
+          "it": "Ogni scaffale ha ora il suo colore: vai dritto a quello giusto. Non ti piace? Cambialo modificando lo scaffale.",
+          "zh": "每个货架都有自己的颜色，一眼找到要找的。不喜欢？编辑货架时换一个。",
+          "pt": "Cada estante agora tem sua cor, e você vai direto à certa. Não gostou? Troque ao editar a estante.",
+          "pt-pt": "Cada estante tem agora a sua cor e vais direto à certa. Não gostas? Muda-a ao editar a estante.",
+          "pl": "Każdy regał ma teraz swój kolor, więc od razu trafiasz do właściwego. Nie podoba się? Zmień go w edycji regału.",
+          "ru": "У каждого стеллажа теперь свой цвет, нужный видно сразу. Не нравится? Смените его при редактировании стеллажа.",
+          "nl": "Elk rek heeft nu zijn eigen kleur, dus je loopt meteen naar het juiste. Niet jouw kleur? Verander hem bij het bewerken van het rek.",
+          "tr": "Her rafın artık kendi rengi var, doğru olana hemen gidersin. Beğenmedin mi? Rafı düzenlerken değiştir."
+        }
+      },
+      {
+        "icon": "humidity",
+        "title": {
+          "en": "Is your AMS too humid? Now you know",
+          "fr": "Ton AMS est trop humide ? Maintenant tu le sais",
+          "de": "Dein AMS zu feucht? Jetzt weißt du's",
+          "es": "¿Tu AMS está húmedo? Ahora lo sabes",
+          "it": "Il tuo AMS è umido? Ora lo sai",
+          "zh": "AMS 太潮？现在你知道了",
+          "pt": "Seu AMS está úmido? Agora você sabe",
+          "pt-pt": "O teu AMS está húmido? Agora sabes",
+          "pl": "Wilgoć w AMS? Teraz już wiesz",
+          "ru": "В AMS сыро? Теперь вы в курсе",
+          "nl": "Is je AMS te vochtig? Nu weet je het",
+          "tr": "AMS'in nemli mi? Artık biliyorsun"
+        },
+        "body": {
+          "en": "Temperature and humidity sit next to the name of your AMS or CFS, and the temperature next to your ACE. Your PETG says thank you.",
+          "fr": "Température et humidité s'affichent à côté du nom de ton AMS ou CFS, et la température à côté de ton ACE. Ton PETG te remercie.",
+          "de": "Temperatur und Feuchte stehen neben dem Namen deines AMS oder CFS, die Temperatur neben deinem ACE. Dein PETG sagt danke.",
+          "es": "Temperatura y humedad junto al nombre de tu AMS o CFS, y la temperatura junto a tu ACE. Tu PETG te lo agradece.",
+          "it": "Temperatura e umidità accanto al nome del tuo AMS o CFS, e la temperatura accanto al tuo ACE. Il tuo PETG ringrazia.",
+          "zh": "AMS 或 CFS 名称旁显示温度和湿度，ACE 旁显示温度。你的 PETG 说谢谢。",
+          "pt": "Temperatura e umidade ao lado do nome do seu AMS ou CFS, e a temperatura ao lado do seu ACE. Seu PETG agradece.",
+          "pt-pt": "Temperatura e humidade ao lado do nome do teu AMS ou CFS, e a temperatura ao lado do teu ACE. O teu PETG agradece.",
+          "pl": "Temperatura i wilgotność obok nazwy AMS lub CFS, a przy ACE temperatura. Twój PETG dziękuje.",
+          "ru": "Температура и влажность рядом с названием AMS или CFS, а у ACE температура. Ваш PETG благодарит.",
+          "nl": "Temperatuur en vochtigheid naast de naam van je AMS of CFS, en de temperatuur naast je ACE. Je PETG zegt dankjewel.",
+          "tr": "AMS veya CFS adının yanında sıcaklık ve nem, ACE'nin yanında sıcaklık. PETG'n teşekkür ediyor."
+        }
+      },
+      {
+        "icon": "battery",
+        "title": {
+          "en": "A fuel gauge for your spools",
+          "fr": "Une jauge d'essence pour tes bobines",
+          "de": "Eine Tankanzeige für deine Spulen",
+          "es": "Un indicador de gasolina para tus bobinas",
+          "it": "Una spia del carburante per le tue bobine",
+          "zh": "耗材也有油量表",
+          "pt": "Um marcador de combustível para suas bobinas",
+          "pt-pt": "Um indicador de combustível para as tuas bobinas",
+          "pl": "Wskaźnik paliwa dla szpul",
+          "ru": "Указатель топлива для катушек",
+          "nl": "Een benzinemeter voor je spoelen",
+          "tr": "Makaralarına yakıt göstergesi"
+        },
+        "body": {
+          "en": "A small bar under each spool shows what's left, on the shelves and in the printers. Running dry at 98% becomes a choice.",
+          "fr": "Une petite barre sous chaque bobine montre ce qu'il reste, sur les étagères et dans les imprimantes. Tomber à sec à 98 % devient un choix.",
+          "de": "Ein kleiner Balken unter jeder Spule zeigt den Rest, im Regal und im Drucker. Bei 98 % leerzulaufen ist ab jetzt Absicht.",
+          "es": "Una barrita bajo cada bobina muestra lo que queda, en los estantes y en las impresoras. Quedarte seco al 98 % pasa a ser decisión tuya.",
+          "it": "Una barretta sotto ogni bobina mostra quanto resta, sugli scaffali e nelle stampanti. Restare a secco al 98% diventa una scelta.",
+          "zh": "每卷耗材下面的小条显示剩余量，货架上和打印机里都有。打到 98% 断料，从此算你自愿。",
+          "pt": "Uma barrinha sob cada bobina mostra o que resta, nas prateleiras e nas impressoras. Ficar sem filamento em 98% vira escolha sua.",
+          "pt-pt": "Uma barrinha por baixo de cada bobina mostra o que resta, nas prateleiras e nas impressoras. Ficar a seco aos 98% passa a ser escolha tua.",
+          "pl": "Mały pasek pod każdą szpulą pokazuje, ile zostało, na regale i w drukarce. Pustka przy 98% to już twój wybór.",
+          "ru": "Полоска под каждой катушкой показывает остаток, на полках и в принтерах. Закончиться на 98 % теперь можно только нарочно.",
+          "nl": "Een balkje onder elke spoel laat zien wat er over is, in het rek en in de printer. Droogvallen op 98% is voortaan een keuze.",
+          "tr": "Her makaranın altındaki küçük çubuk kalanı gösterir, rafta da yazıcıda da. %98'de filamentin bitmesi artık senin tercihin."
+        }
+      },
+      {
+        "icon": "list-check",
+        "title": {
+          "en": "Bambu Studio's filaments, in Studio",
+          "fr": "Les filaments de Bambu Studio, dans Studio",
+          "de": "Bambu Studios Filamente, in Studio",
+          "es": "Los filamentos de Bambu Studio, en Studio",
+          "it": "I filamenti di Bambu Studio, in Studio",
+          "zh": "Bambu Studio 的耗材列表，搬进 Studio",
+          "pt": "Os filamentos do Bambu Studio, no Studio",
+          "pt-pt": "Os filamentos do Bambu Studio, no Studio",
+          "pl": "Filamenty z Bambu Studio w Studio",
+          "ru": "Филаменты Bambu Studio в Studio",
+          "nl": "De filamenten van Bambu Studio, in Studio",
+          "tr": "Bambu Studio'nun filamentleri, Studio'da"
+        },
+        "body": {
+          "en": "Editing a slot on a Bambu Lab? Pick the brand, then the filament. The ones you created yourself in Bambu Studio on this computer are there too.",
+          "fr": "Tu modifies un slot de ta Bambu Lab ? Choisis la marque, puis le filament. Ceux que tu as créés dans Bambu Studio sur cet ordinateur y sont aussi.",
+          "de": "Slot an deinem Bambu Lab ändern? Erst die Marke, dann das Filament. Auch die, die du in Bambu Studio auf diesem Computer angelegt hast.",
+          "es": "¿Editas un slot de tu Bambu Lab? Elige la marca y luego el filamento. Los que creaste en Bambu Studio en este ordenador también están.",
+          "it": "Modifichi uno slot della tua Bambu Lab? Scegli la marca, poi il filamento. Ci sono anche quelli creati da te in Bambu Studio su questo computer.",
+          "zh": "要改 Bambu Lab 的槽位？先选品牌，再选耗材。你在这台电脑的 Bambu Studio 里自建的也在。",
+          "pt": "Editando um slot da sua Bambu Lab? Escolha a marca, depois o filamento. Os que você criou no Bambu Studio neste computador também estão lá.",
+          "pt-pt": "A editar um slot da tua Bambu Lab? Escolhe a marca, depois o filamento. Os que criaste no Bambu Studio neste computador também lá estão.",
+          "pl": "Zmieniasz slot w Bambu Lab? Wybierz markę, potem filament. Te, które stworzyłeś w Bambu Studio na tym komputerze, też tu są.",
+          "ru": "Меняете слот Bambu Lab? Выберите бренд, затем филамент. Созданные вами в Bambu Studio на этом компьютере тоже здесь.",
+          "nl": "Een slot van je Bambu Lab aanpassen? Kies het merk, dan het filament. Wat je zelf in Bambu Studio op deze computer maakte, staat er ook bij.",
+          "tr": "Bambu Lab'inde bir slot mu düzenliyorsun? Önce markayı, sonra filamenti seç. Bu bilgisayardaki Bambu Studio'da kendi oluşturdukların da burada."
+        }
+      },
+      {
+        "icon": "send",
+        "title": {
+          "en": "Your filament, its own settings",
+          "fr": "Ton filament, ses propres réglages",
+          "de": "Dein Filament, seine eigenen Werte",
+          "es": "Tu filamento, sus propios ajustes",
+          "it": "Il tuo filamento, le sue impostazioni",
+          "zh": "你的耗材，用它自己的参数",
+          "pt": "Seu filamento, seus próprios ajustes",
+          "pt-pt": "O teu filamento, as suas próprias definições",
+          "pl": "Twój filament, jego własne ustawienia",
+          "ru": "Ваш филамент, его собственные настройки",
+          "nl": "Jouw filament, zijn eigen instellingen",
+          "tr": "Senin filamentin, kendi ayarları"
+        },
+        "body": {
+          "en": "Send a spool to a printer and its own temperatures go with it. Generic values only fill the blanks.",
+          "fr": "Envoie une bobine à une imprimante : ses propres températures partent avec. Les valeurs génériques ne font que boucher les trous.",
+          "de": "Schick eine Spule an den Drucker, und ihre eigenen Temperaturen reisen mit. Allgemeine Werte füllen nur die Lücken.",
+          "es": "Envía una bobina a una impresora y sus propias temperaturas van con ella. Los valores genéricos solo rellenan huecos.",
+          "it": "Invia una bobina alla stampante e le sue temperature partono con lei. I valori generici riempiono solo i vuoti.",
+          "zh": "把一卷耗材发送到打印机，它自己的温度会一起过去。通用参数只用来补空缺。",
+          "pt": "Envie uma bobina para a impressora e as temperaturas dela vão junto. Os valores genéricos só preenchem as lacunas.",
+          "pt-pt": "Envia uma bobina para a impressora e as temperaturas dela vão com ela. Os valores genéricos só preenchem as falhas.",
+          "pl": "Wyślij szpulę do drukarki, a jej własne temperatury pojadą z nią. Wartości ogólne tylko uzupełniają luki.",
+          "ru": "Отправьте катушку на принтер, и её собственные температуры уйдут вместе с ней. Общие значения лишь заполняют пробелы.",
+          "nl": "Stuur een spoel naar een printer en zijn eigen temperaturen gaan mee. Algemene waarden vullen alleen de gaten.",
+          "tr": "Bir makarayı yazıcıya gönder, kendi sıcaklıkları da onunla gider. Genel değerler sadece boşlukları doldurur."
+        }
+      },
+      {
+        "icon": "stop",
+        "title": {
+          "en": "Stop now takes a second thought",
+          "fr": "Stop demande maintenant réflexion",
+          "de": "Stopp braucht jetzt einen zweiten Gedanken",
+          "es": "Parar ahora se piensa dos veces",
+          "it": "Lo stop ora chiede un ripensamento",
+          "zh": "停止前，先想一秒",
+          "pt": "Parar agora pede uma segunda opinião",
+          "pt-pt": "Parar agora pede uma segunda opinião",
+          "pl": "Stop wymaga teraz chwili namysłu",
+          "ru": "Стоп теперь требует раздумий",
+          "nl": "Stoppen vraagt nu bedenktijd",
+          "tr": "Durdurmak artık bir an düşündürüyor"
+        },
+        "body": {
+          "en": "Hold the Stop button to end a print. Let go, and nothing happens: one stray click no longer costs you eleven hours of printing.",
+          "fr": "Garde le bouton Stop appuyé pour arrêter une impression. Tu relâches, il ne se passe rien : un clic égaré ne te coûte plus onze heures.",
+          "de": "Halte Stopp gedrückt, um einen Druck zu beenden. Loslassen, und nichts passiert: Ein verirrter Klick kostet keine elf Stunden Druck mehr.",
+          "es": "Mantén pulsado Parar para terminar una impresión. Si sueltas, no pasa nada: un clic perdido ya no te cuesta once horas.",
+          "it": "Tieni premuto Stop per chiudere una stampa. Se lasci, non succede nulla: un clic distratto non ti costa più undici ore.",
+          "zh": "按住停止键才会结束打印。松手就什么都不发生：手滑一下不再赔上十一个小时。",
+          "pt": "Segure o botão Parar para encerrar uma impressão. Soltou, nada acontece: um clique perdido não custa mais onze horas.",
+          "pt-pt": "Mantém o botão Parar premido para terminar uma impressão. Largas e nada acontece: um clique perdido já não custa onze horas.",
+          "pl": "Przytrzymaj Stop, żeby zakończyć wydruk. Puścisz i nic się nie stanie: przypadkowe kliknięcie nie kosztuje już jedenastu godzin.",
+          "ru": "Удерживайте «Стоп», чтобы завершить печать. Отпустите, и ничего не случится: случайный щелчок больше не стоит одиннадцати часов.",
+          "nl": "Houd Stop ingedrukt om een print te beëindigen. Laat je los, dan gebeurt er niets: een verdwaalde klik kost je geen elf uur meer.",
+          "tr": "Baskıyı bitirmek için Durdur'u basılı tut. Bırakırsan hiçbir şey olmaz: yanlış bir tık artık on bir saatine mal olmaz."
+        }
+      },
+      {
+        "icon": "eye-on",
+        "title": {
+          "en": "No more spools playing hide and seek",
+          "fr": "Fini les bobines qui jouent à cache-cache",
+          "de": "Keine Spulen mehr, die Verstecken spielen",
+          "es": "Se acabó el escondite de las bobinas",
+          "it": "Basta bobine che giocano a nascondino",
+          "zh": "耗材不再玩捉迷藏",
+          "pt": "Chega de bobinas brincando de esconde-esconde",
+          "pt-pt": "Acabaram-se as bobinas a jogar às escondidas",
+          "pl": "Koniec szpul bawiących się w chowanego",
+          "ru": "Катушки больше не играют в прятки",
+          "nl": "Geen spoelen meer die verstoppertje spelen",
+          "tr": "Saklambaç oynayan makaralara son"
+        },
+        "body": {
+          "en": "A few spools could vanish from the inventory while sitting safely in your account. They are all back on their shelves, weights included.",
+          "fr": "Quelques bobines pouvaient disparaître de l'inventaire alors qu'elles étaient bien sur ton compte. Elles sont toutes de retour, poids compris.",
+          "de": "Ein paar Spulen konnten aus dem Inventar verschwinden, obwohl sie sicher in deinem Konto lagen. Alle sind zurück, samt Gewicht.",
+          "es": "Algunas bobinas podían desaparecer del inventario aunque seguían a salvo en tu cuenta. Todas han vuelto, peso incluido.",
+          "it": "Alcune bobine potevano sparire dall'inventario pur essendo al sicuro nel tuo account. Sono tornate tutte, peso compreso.",
+          "zh": "有几卷耗材会从库存里消失，其实一直好好待在你的账户里。现在全都回来了，重量也在。",
+          "pt": "Algumas bobinas podiam sumir do inventário mesmo estando seguras na sua conta. Todas voltaram, com peso e tudo.",
+          "pt-pt": "Algumas bobinas podiam desaparecer do inventário apesar de estarem seguras na tua conta. Voltaram todas, com peso e tudo.",
+          "pl": "Kilka szpul potrafiło zniknąć z magazynu, choć były bezpieczne na koncie. Wszystkie wróciły, razem z wagą.",
+          "ru": "Некоторые катушки могли пропасть из инвентаря, хотя спокойно лежали в вашем аккаунте. Все вернулись, вместе с весом.",
+          "nl": "Een paar spoelen konden uit de voorraad verdwijnen terwijl ze veilig in je account zaten. Ze zijn allemaal terug, met gewicht en al.",
+          "tr": "Bazı makaralar hesabında güvendeyken envanterden kaybolabiliyordu. Hepsi geri döndü, ağırlıklarıyla birlikte."
+        }
+      }
+    ]
   }
 }

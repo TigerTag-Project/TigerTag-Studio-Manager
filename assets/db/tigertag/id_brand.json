@@ -59,7 +59,15 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=1621&v=1798023662"
+  },
+  {
+    "id": 1636,
+    "name": "Reprapper",
+    "type_ids": [
+      142
+    ],
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=1636&v=1798023341"
   },
   {
     "id": 2049,
@@ -108,7 +116,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=3308&v=1796701740"
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=3308&v=1798029602"
   },
   {
     "id": 3575,
@@ -118,6 +126,14 @@
       173
     ],
     "logo_url": "https://cdn.tigertag.io/img?type=brand&id=3575&v=1796701743"
+  },
+  {
+    "id": 3608,
+    "name": "Filazoo",
+    "type_ids": [
+      142
+    ],
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=3608&v=1798023459"
   },
   {
     "id": 3924,
@@ -197,7 +213,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=5942&v=1798030116"
   },
   {
     "id": 6112,
@@ -205,7 +221,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=6112&v=1798029167"
   },
   {
     "id": 6305,
@@ -221,7 +237,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=7432&v=1798028571"
   },
   {
     "id": 7674,
@@ -253,7 +269,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=8163&v=1798023588"
   },
   {
     "id": 8182,
@@ -342,7 +358,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=9192&v=1798028506"
   },
   {
     "id": 9299,
@@ -430,7 +446,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=12373&v=1798029308"
   },
   {
     "id": 12498,
@@ -457,7 +473,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=13061&v=1798023304"
   },
   {
     "id": 13667,
@@ -497,7 +513,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=15248&v=1798022852"
   },
   {
     "id": 15899,
@@ -517,6 +533,14 @@
       173
     ],
     "logo_url": "https://cdn.tigertag.io/img?type=brand&id=15962&v=1794706933"
+  },
+  {
+    "id": 16162,
+    "name": "Material4Print",
+    "type_ids": [
+      142
+    ],
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=16162&v=1798023445"
   },
   {
     "id": 16433,
@@ -541,6 +565,14 @@
       142
     ],
     "logo_url": "https://cdn.tigertag.io/img?type=brand&id=17689&v=1796701783"
+  },
+  {
+    "id": 18065,
+    "name": "Forward AM",
+    "type_ids": [
+      142
+    ],
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=18065&v=1798030134"
   },
   {
     "id": 18629,
@@ -589,7 +621,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=20644&v=1798023213"
   },
   {
     "id": 20851,
@@ -624,12 +656,20 @@
     "logo_url": "https://cdn.tigertag.io/img?type=brand&id=21492&v=1796701792"
   },
   {
+    "id": 21569,
+    "name": "3Dmensionals",
+    "type_ids": [
+      142
+    ],
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=21569&v=1798028010"
+  },
+  {
     "id": 22239,
     "name": "Aurapol",
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=22239&v=1798023607"
   },
   {
     "id": 22652,
@@ -638,6 +678,22 @@
       142
     ],
     "logo_url": "https://cdn.tigertag.io/img?type=brand&id=22652&v=1794706959"
+  },
+  {
+    "id": 22997,
+    "name": "Majkl3D",
+    "type_ids": [
+      142
+    ],
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=22997&v=1798023680"
+  },
+  {
+    "id": 23180,
+    "name": "Matter3D",
+    "type_ids": [
+      142
+    ],
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=23180&v=1798023232"
   },
   {
     "id": 23181,
@@ -716,6 +772,22 @@
     "printer": true
   },
   {
+    "id": 27187,
+    "name": "California Filament",
+    "type_ids": [
+      142
+    ],
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=27187&v=1798023322"
+  },
+  {
+    "id": 27793,
+    "name": "Justmaker",
+    "type_ids": [
+      142
+    ],
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=27793&v=1798029439"
+  },
+  {
     "id": 28055,
     "name": "TAGin3D",
     "type_ids": [
@@ -762,6 +834,22 @@
       142
     ],
     "logo_url": "https://cdn.tigertag.io/img?type=brand&id=29302&v=1796701806"
+  },
+  {
+    "id": 30075,
+    "name": "Uzy Filament",
+    "type_ids": [
+      142
+    ],
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=30075&v=1798023359"
+  },
+  {
+    "id": 30128,
+    "name": "Princore",
+    "type_ids": [
+      142
+    ],
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=30128&v=1798023285"
   },
   {
     "id": 31367,
@@ -872,6 +960,22 @@
       142
     ],
     "logo_url": "https://cdn.tigertag.io/img?type=brand&id=35501&v=1794707021"
+  },
+  {
+    "id": 35517,
+    "name": "NFIL3D",
+    "type_ids": [
+      142
+    ],
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=35517&v=1798029290"
+  },
+  {
+    "id": 35740,
+    "name": "Nabaili 3D",
+    "type_ids": [
+      142
+    ],
+    "logo_url": null
   },
   {
     "id": 35857,
@@ -992,7 +1096,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=41564&v=1798029273"
   },
   {
     "id": 41847,
@@ -1046,6 +1150,14 @@
     "logo_url": "https://cdn.tigertag.io/img?type=brand&id=44630&v=1796701847"
   },
   {
+    "id": 45233,
+    "name": "NEXAFORGE",
+    "type_ids": [
+      142
+    ],
+    "logo_url": null
+  },
+  {
     "id": 45589,
     "name": "iBOSS",
     "type_ids": [
@@ -1075,7 +1187,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=45993&v=1798023625"
   },
   {
     "id": 46010,
@@ -1197,7 +1309,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=50600&v=1798023252"
   },
   {
     "id": 50604,
@@ -1255,7 +1367,15 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=52300&v=1798023643"
+  },
+  {
+    "id": 52412,
+    "name": "Phaetus",
+    "type_ids": [
+      142
+    ],
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=52412&v=1798030152"
   },
   {
     "id": 52467,
@@ -1323,7 +1443,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=54744&v=1798029185"
   },
   {
     "id": 55195,
@@ -1381,7 +1501,15 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=57209&v=1798023570"
+  },
+  {
+    "id": 57221,
+    "name": "Filamentcore",
+    "type_ids": [
+      142
+    ],
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=57221&v=1798035321"
   },
   {
     "id": 57632,
@@ -1408,7 +1536,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=58231&v=1794707147"
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=58231&v=1798029641"
   },
   {
     "id": 58351,
@@ -1416,7 +1544,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=58351&v=1798029132"
   },
   {
     "id": 58410,
@@ -1441,6 +1569,14 @@
       142
     ],
     "logo_url": "https://cdn.tigertag.io/img?type=brand&id=58972&v=1794707158"
+  },
+  {
+    "id": 59210,
+    "name": "YourDroid",
+    "type_ids": [
+      142
+    ],
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=59210&v=1798023698"
   },
   {
     "id": 59597,
@@ -1472,7 +1608,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=62276&v=1798029203"
   },
   {
     "id": 62436,
@@ -1496,7 +1632,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=62754&v=1798029221"
   },
   {
     "id": 62835,
@@ -1504,7 +1640,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=62835&v=1798029149"
   },
   {
     "id": 62968,
@@ -1512,7 +1648,7 @@
     "type_ids": [
       142
     ],
-    "logo_url": null
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=62968&v=1798028065"
   },
   {
     "id": 63024,
@@ -1523,6 +1659,14 @@
     "logo_url": "https://cdn.tigertag.io/img?type=brand&id=63024&v=1796701897"
   },
   {
+    "id": 63141,
+    "name": "Redline-Filament",
+    "type_ids": [
+      142
+    ],
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=63141&v=1798024457"
+  },
+  {
     "id": 63340,
     "name": "Flashforge",
     "type_ids": [
@@ -1531,12 +1675,36 @@
     "logo_url": "https://cdn.tigertag.io/img?type=brand&id=63340&v=1794707175"
   },
   {
+    "id": 63438,
+    "name": "MECPOW",
+    "type_ids": [
+      142
+    ],
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=63438&v=1798023378"
+  },
+  {
     "id": 63757,
     "name": "Copper3D",
     "type_ids": [
       142
     ],
     "logo_url": "https://cdn.tigertag.io/img?type=brand&id=63757&v=1796701899"
+  },
+  {
+    "id": 64012,
+    "name": "ColorVision",
+    "type_ids": [
+      142
+    ],
+    "logo_url": null
+  },
+  {
+    "id": 64036,
+    "name": "Synbotron",
+    "type_ids": [
+      142
+    ],
+    "logo_url": "https://cdn.tigertag.io/img?type=brand&id=64036&v=1798030171"
   },
   {
     "id": 64457,

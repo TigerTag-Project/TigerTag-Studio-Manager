@@ -164,6 +164,8 @@ The **TigerTag SDK** is the low-level library that handles all NFC chip operatio
 - Manufacturing date, twin-tag detection and manual repair — chips written as a twin say so ("chip 1 of 2"), and the app asks for the second chip when only one has been scanned
 - Spool toolbox — scan color (TD1S), scan TD, link twin, remove from rack, delete
 - **One action row on every card** — the product card, the spool detail and the stack of identical spools all offer the same buttons, including a shopping button that opens the shop when the filament has a buy link (and takes you to where you'd add one when it hasn't)
+- **Every filament has its picture** *(new in 2.67.0)* — no photo? Studio draws the spool in the filament's exact colours, on its own MasterSpool, cardboard or plastic spool
+- **Prints weighed for you** *(new in 2.67.0)* — when a print ends, the filament it used comes off the linked spool, with its cost (Snapmaker, Bambu Lab on the local network, Creality, Klipper)
 - **Multi-select** — tick several spools (or printers) and delete them together, with a hold-to-confirm
 - **Create and write the chip in one go** *(new in 2.31.0)* — with a TigerPOD or ACR122U reader plugged in, adding a material goes straight on to writing its NFC chip: a TigerTag by hand, a TigerTag+ from the catalogue
 - **Link the chips already on your spools** *(new in 2.45.0, every brand in 2.46.1)* — any spool with a MIFARE Classic 1K chip (Bambu Lab, Creality, Qidi, Anycubic…) placed on the reader is linked to your material by its chip's ID (nothing written into it); from then on, placing it opens it like a TigerTag — alongside its TigerTag chips or on its own
@@ -182,6 +184,8 @@ The **TigerTag SDK** is the low-level library that handles all NFC chip operatio
 Live integrations for 7 brands, plus **any Klipper printer** and **any Marlin printer behind OctoPrint** *(new in 2.41.0, beta)* — real-time temperatures, filament per slot, active print job, camera. **Bambu Lab printers can be added by signing in with your Bambu account**: your email, the code they send back, and every machine on the account is offered with its picture — reachable from anywhere, not only from your own network. Accounts on Bambu's **China mainland** platform sign in with their phone number.
 
 **No printer yet? Try a demo one** *(new in 2.42.0)* — pick any of the ~400 models and Tiger Studio simulates it on its brand's real connection: it prints on its own, with temperatures, filament slots, camera, pause and stop. Each demo matches its model (an A1 mini has no AMS, an H2D two nozzles, a Prusa XL five heads).
+
+**Your printers in the menu bar** *(new in 2.67.0)* — one click on the tiger shows every printer's progress, temperatures, light, pause and stop, and a notification tells you when a print ends, even with the window closed. On Windows and Linux it lives in the notification area.
 
 Every brand at a glance:
 

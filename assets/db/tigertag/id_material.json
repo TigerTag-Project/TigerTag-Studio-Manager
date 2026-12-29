@@ -1,5 +1,24 @@
 [
   {
+    "id": 10222,
+    "label": "MABS",
+    "material_type": "ABS",
+    "filled_type": null,
+    "aspect_id": null,
+    "density": null,
+    "filled": false,
+    "product_type_id": 142,
+    "recommended": {
+      "nozzleTempMin": 230,
+      "nozzleTempMax": 260,
+      "dryTemp": 0,
+      "dryTime": 0,
+      "bedTempMin": 70,
+      "bedTempMax": 100
+    },
+    "metadata": {}
+  },
+  {
     "id": 12844,
     "label": "ASA",
     "material_type": "ASA",
@@ -241,6 +260,25 @@
     }
   },
   {
+    "id": 33173,
+    "label": "Conductive",
+    "material_type": "None",
+    "filled_type": null,
+    "aspect_id": null,
+    "density": null,
+    "filled": false,
+    "product_type_id": 142,
+    "recommended": {
+      "nozzleTempMin": 0,
+      "nozzleTempMax": 0,
+      "dryTemp": 0,
+      "dryTime": 0,
+      "bedTempMin": 0,
+      "bedTempMax": 0
+    },
+    "metadata": {}
+  },
+  {
     "id": 8345,
     "label": "PLA+ Silk",
     "material_type": "PLA",
@@ -314,6 +352,25 @@
     }
   },
   {
+    "id": 37101,
+    "label": "PEBU",
+    "material_type": "TPU",
+    "filled_type": null,
+    "aspect_id": null,
+    "density": null,
+    "filled": false,
+    "product_type_id": 142,
+    "recommended": {
+      "nozzleTempMin": 0,
+      "nozzleTempMax": 0,
+      "dryTemp": 0,
+      "dryTime": 0,
+      "bedTempMin": 0,
+      "bedTempMax": 0
+    },
+    "metadata": {}
+  },
+  {
     "id": 1173,
     "label": "PA6-GF",
     "material_type": "PA6",
@@ -359,6 +416,25 @@
       "crealityPressureAdvance": 0.04,
       "snapType": "PA"
     }
+  },
+  {
+    "id": 33514,
+    "label": "PEBU H Foam",
+    "material_type": "TPU",
+    "filled_type": null,
+    "aspect_id": null,
+    "density": null,
+    "filled": false,
+    "product_type_id": 142,
+    "recommended": {
+      "nozzleTempMin": 0,
+      "nozzleTempMax": 0,
+      "dryTemp": 0,
+      "dryTime": 0,
+      "bedTempMin": 0,
+      "bedTempMax": 0
+    },
+    "metadata": {}
   },
   {
     "id": 62335,
